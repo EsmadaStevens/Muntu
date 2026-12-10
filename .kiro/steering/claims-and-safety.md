@@ -30,7 +30,7 @@ Muntu must never give an employer the impression that they've fulfilled a legal 
 - Each record belongs to one employer account. No query may return another account's data.
 - Payslip links: cryptographically random token; **store only a hash of the token**; no personal information in the URL; expiry and revocation enforced on the server; one token opens one payslip only; can be revoked by the employer.
 - Offline payslips: saved only when the user explicitly chooses to; nothing else from the account is cached; private cached data is cleared on sign-out; show a warning about shared devices when saving.
-- Demo households: each is its own isolated account. `expiresAt` is the access deadline and is checked on every request; DynamoDB TTL is only eventual cleanup. Demo creation is rate-limited. Cleanup removes the demo's sign-in account as well as its records.
+- Demo households: each is its own isolated account. `expiresAt` is the access deadline and is checked in every query; cleanup (lazy on new demo creation, plus a daily job) is only eventual. Demo creation is rate-limited. Cleanup removes the demo's sign-in account as well as its records.
 - Do not send worker personal data to the AI unless needed for the answer; never send phone numbers.
 
 ## Advances

@@ -5,15 +5,20 @@ inclusion: always
 # Tech
 
 ## Stack
-- **Frontend:** React + TypeScript (Vite), installable PWA, mobile-first. Hosted on AWS Amplify Hosting.
-- **Backend:** AWS Amplify Gen 2 (everything defined in TypeScript under `amplify/`).
-  - Auth: Amplify Auth (Cognito), **email** sign-in.
-  - Data: Amplify Data (AppSync + DynamoDB). Every record is owned by one employer account; authorization rules restrict access to the owner.
-  - Functions: Amplify Functions (Lambda) for pay runs, payslip share tokens and law Q&A retrieval.
-  - AI: Amazon Bedrock through the Amplify AI kit, for explanations and law Q&A only.
-- **Payroll engine:** `packages/engine`, a pure TypeScript package with **no AWS or network dependencies**. Used by Amplify Functions and the frontend. It must also run in a browser on its own.
+- **Frontend and server:** Next.js 16 (App Router) + TypeScript, installable PWA, mobile-first. Hosted on AWS Amplify Hosting (new Amplify, `aws amplifygen3` CLI, `amplify.jsonc`). This is **not** Amplify Gen 2: do not use `ampx`, `amplify/backend.ts`, `amplify.yml`, `aws-amplify`, CDK, AppSync or DynamoDB.
+- **Backend:** Amplify Gen 3 backend: managed Postgres with sign-in and row level security, behind one Data API endpoint. Configured in `amplify.jsonc` (`backend` block).
+  - Auth: email and password sign-in (`backend.auth`). Sign-in UI is our own form using `@aws-amplifygen3/backend-client-js`.
+  - Data: Postgres. The schema is **SQL migrations** in `migrations/`; never edit a migration once applied. Every table's migration also grants access, enables row level security and adds its policies. Never disable RLS and never use `USING (true)` on private data.
+  - Every record is owned by one employer account. Policies restrict access to the owner using `(select auth.uid())`. Owner columns are `text`.
+  - **Foreign keys on employer-owned tables use `ON DELETE CASCADE`**, so deleting an employer (demo cleanup) removes everything under it.
+  - Server code: Next.js route handlers and server actions. There are no Lambda functions and no scheduled jobs in the backend. Server code that must cross accounts (payslip share lookup, demo seeding and cleanup) uses a `service_role` client (`awsCredentialsProvider`, no key) or `createServerAdmin`, server-side only.
+  - AI: Amazon Bedrock through the Amplify `bedrock` integration, called from server routes with the AI SDK, for explanations and law Q&A only. Pin one model with `--arn`. AI calls are capped per account in code.
+- **Payslip share tokens:** random, unguessable; store only a SHA-256 hash with `expires_at` and `revoked`. The public payslip route hashes the URL token and looks it up server-side.
+- **Keep-alive and cleanup:** the Basic plan pauses an unused backend after 7 days. A daily GitHub Actions cron (1) makes an authenticated Data API read, (2) calls a token-protected cleanup route that deletes expired demo accounts, and (3) runs `aws amplifygen3 app get` and fails the run if the backend shows `PAUSED`. The cleanup token is an Amplify secret (`var set --secret`) and a GitHub secret. Never in the repo.
+- **Payroll engine:** `packages/engine`, a pure TypeScript package with **no AWS or network dependencies**. Used by server code and the frontend. It must also run in a browser on its own.
 - **Workspace:** npm workspaces. Tests with Vitest; property-based tests with fast-check.
-- Stay inside the AWS free tier where possible. Note anything that costs money.
+- **Plan:** Basic (free). Limits to respect: 1 GiB per branch database, 100 backend BCU-hours a month, no overage, no firewall rate limiting. Note anything that costs money (Bedrock is billed separately, outside the plan).
+- Browser code gets only the publishable key (`AMPLIFY_BACKEND_URL`, `AMPLIFY_BACKEND_PUBLISHABLE_KEY`). Never put `service_role` access, AWS keys or secrets in `NEXT_PUBLIC_*` variables.
 
 ## Engine rules
 - **Money is integer ngwee** (K1.00 = 100). Never use floating-point numbers for money. One rounding function, used everywhere, documented with its rule.
@@ -30,3 +35,4 @@ inclusion: always
 - If an edit fails or a test fails unexpectedly, stop and report. Do not work around it silently.
 - Report any change from the approved design before making it.
 - Never put keys or secrets in the repo.
+- Production deploys (`deploy -e production`), `--allow-destroy`, and anything that deletes data or an environment need the user's explicit go-ahead.

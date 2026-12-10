@@ -1,7 +1,11 @@
 node_modules/
 dist/
+.next/
+.amplify/
+.secrets/
+amplify.local.json
+next-env.d.ts
 .env*
 amplify_outputs.json
-.amplify/
 *.tsbuildinfo
 .DS_Store

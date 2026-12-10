@@ -1,0 +1,44 @@
+name: Keep alive
+
+# Manual only until the first migration exists. Then add a daily schedule:
+#   schedule:
+#     - cron: '17 3 * * *'
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # An authenticated call to the backend. It fails if the backend is paused.
+      - name: Check the backend
+        run: node scripts/keep-alive.mjs
+        env:
+          AMPLIFY_BACKEND_URL: ${{ vars.AMPLIFY_BACKEND_URL }}
+          AMPLIFY_BACKEND_PUBLISHABLE_KEY: ${{ vars.AMPLIFY_BACKEND_PUBLISHABLE_KEY }}
+          KEEPALIVE_EMAIL: ${{ secrets.KEEPALIVE_EMAIL }}
+          KEEPALIVE_PASSWORD: ${{ secrets.KEEPALIVE_PASSWORD }}
+
+      # Deletes expired demo accounts.
+      - name: Clean up expired demos
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST \
+            -H "Authorization: Bearer ${CLEANUP_TOKEN}" \
+            "${APP_URL}/api/internal/cleanup-demos"
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CLEANUP_TOKEN: ${{ secrets.CLEANUP_TOKEN }}

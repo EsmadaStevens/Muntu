@@ -1,13 +1,13 @@
 {
   "name": "muntu",
+  "env": {
+    "preview": {},
+    "production": {}
+  },
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
     "output_directory": ".amplify"
   },
-  "backend": {},
-  "env": {
-    "preview": {},
-    "production": {}
-  }
+  "backend": {}
 }

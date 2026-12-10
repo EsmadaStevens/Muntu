@@ -4,6 +4,9 @@ inclusion: always
 
 # Claims and safety
 
+## The principle above all others
+Muntu must never give an employer the impression that they've fulfilled a legal obligation simply because the app has generated a document or calculated an amount. A payslip isn't proof of NAPSA registration. A payment reference isn't proof of payment. An estimated arrears figure isn't an official assessment.
+
 ## Who decides what
 - **Code calculates every number.** Wages, contributions, arrears, penalties and totals come only from the payroll engine.
 - **The AI only explains.** It may explain figures the engine produced and answer legal questions from the provided legal text. It must never produce, change or round a kwacha amount itself.
@@ -19,10 +22,16 @@ inclusion: always
 
 ## Law Q&A
 - Answer only from the retrieved legal passages. If they do not answer the question, say: "I couldn't find this in the law I have."
-- Every cited section must appear in the retrieved passages. Code checks this; an answer with an unmatched citation is replaced by the "couldn't find" message.
+- Every citation must come from a retrieved passage, and the answer must include a short verbatim quote from that passage. Code checks that the cited section is one of the retrieved passages **and** that the quote appears word for word in it. If either check fails, the answer is replaced by the "couldn't find" message.
+- Keep worker names, pay and other personal records out of AI prompts unless the question cannot be answered without them.
 
 ## Worker data
 - Do not collect NRC numbers, ID photos or bank details in version 1.
 - Each record belongs to one employer account. No query may return another account's data.
-- Payslip links: random, unguessable token; expire (default 30 days); open one payslip only; can be revoked.
+- Payslip links: cryptographically random token; **store only a hash of the token**; no personal information in the URL; expiry and revocation enforced on the server; one token opens one payslip only; can be revoked by the employer.
+- Offline payslips: saved only when the user explicitly chooses to; nothing else from the account is cached; private cached data is cleared on sign-out; show a warning about shared devices when saving.
+- Demo households: each is its own isolated account. `expiresAt` is the access deadline and is checked on every request; DynamoDB TTL is only eventual cleanup. Demo creation is rate-limited. Cleanup removes the demo's sign-in account as well as its records.
 - Do not send worker personal data to the AI unless needed for the answer; never send phone numbers.
+
+## Advances
+Record three separate things: the money advanced, the worker's acknowledgement that they received it, and the deduction from wages. Acknowledging receipt is not agreement to any particular deduction. If an advance cannot be fully deducted in one pay period (net pay floor or deduction limit), carry the remaining balance forward; never deduct more than allowed.

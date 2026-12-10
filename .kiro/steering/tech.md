@@ -20,6 +20,7 @@ inclusion: always
 - **Statutory rules are data, not code.** Rates, ceilings, fixed amounts and minimum wages live in a versioned rules list. Each rule has `effectiveFrom`, optional `effectiveTo`, `sourceUrl`, `verifiedAt`, `verifiedBy` and a `verified` flag.
 - The engine picks the rule in force for each pay month. A month with no verified rule returns a result marked `"rateNotVerified"`; it never guesses.
 - A pay run result records the IDs of every rule it used, so a saved payslip never changes when the rules change later.
+- The rules list is **append-only**: never edit or delete a published rule; end it with `effectiveTo` and add a new version with a new ID. A finalised payslip stores its figures, not just rule IDs, and is never recalculated.
 - Engine functions are pure: same input, same output; no clock, no I/O. Pass dates in.
 - Tests use **fixture rules** with made-up rates, so engine correctness does not depend on real statutory figures. Real rules go in a separate file once verified by a person.
 

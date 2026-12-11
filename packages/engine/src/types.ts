@@ -159,6 +159,25 @@ export interface Share {
   amount: Money | null;
 }
 
+/**
+ * One contribution, by name, with each party's share.
+ * A share is `null` when a rule for that party is missing or unverified (see `rateNotVerified`).
+ * When no rule for that party exists and none is required, nothing applies: the amount is 0
+ * and `ruleId` and `base` are `null`.
+ */
+export interface ContributionLine {
+  name: string;
+  employee: Share;
+  employer: Share;
+}
+
+export interface FeeLine {
+  name: string;
+  party: Party;
+  ruleId: string;
+  amount: Money;
+}
+
 /** The rules chosen for one month, employer type and worker category. */
 export interface Selection {
   month: Month;
@@ -178,8 +197,8 @@ export interface PayResult {
   otherPay: NamedAmount[];
   holidayPay: { ruleId: string; name: string; date: IsoDate; hoursWorked: Decimal; amount: Money }[];
   gross: Money;
-  contributions: { name: string; employee: Share; employer: Share }[];
-  fixedFees: { name: string; party: Party; ruleId: string; amount: Money }[];
+  contributions: ContributionLine[];
+  fixedFees: FeeLine[];
   otherDeductions: { label: string; requested: Money; deducted: Money; excess: Money }[];
   advances: { id: string; outstanding: Money; deducted: Money; carriedForward: Money }[];
   deductionCap: { ruleId: string; amount: Money } | null;

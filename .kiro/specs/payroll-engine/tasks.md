@@ -73,7 +73,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R4, R5.1 to R5.3, R5.5, R5.6, R2.9.
   - Commit: "payroll-engine: add rule selection and rateNotVerified detection".
 
-- [ ] 9. Contributions and fixed fees
+- [x] 9. Contributions and fixed fees
   - Add `src/contributions.ts` as in design 5.3.
   - Tests first, with worked examples and the arithmetic in comments: 5% and 10% of K1,000.00 gives K50.00 and K100.00; a ceiling hit; basis `gross` including other pay and holiday pay; employee and employer never swapped (different rates); zero pay gives zero shares; one party unverified gives `null` for that party only; exact half-ngwee rounds up; fixed fee per party ignores pay; lines grouped by name.
   - Requirements: R7, R3.2, R3.3.

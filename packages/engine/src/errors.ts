@@ -24,7 +24,9 @@ export type ErrorCode =
   | 'historyInvalid'
   | 'moneyOverflow'
   | 'valueOutOfRange'
-  | 'duplicateValue';
+  | 'duplicateValue'
+  | 'invalidChoice'
+  | 'emptyValue';
 
 export interface EngineError {
   code: ErrorCode;

@@ -118,6 +118,24 @@ export interface PayInput {
   advances?: { id: string; outstanding: Money }[];
 }
 
+/** Which employer type and worker category a check or estimate is for. */
+export interface Scope {
+  employerType: EmployerType;
+  workerType: WorkerType;
+}
+
+/** A pay breakdown for the minimum-wage check: named monthly components, such as `basic`. */
+export interface PayBreakdown {
+  components: Record<string, Money>;
+}
+
+/** One change in pay history, for example "K1,000 from March 2023". */
+export interface PayChange {
+  from: Month;
+  basic: Money;
+  otherPay?: NamedAmount[];
+}
+
 export interface CalcOptions {
   requirements: RuleRequirement[];
   /** Rule ids recorded with a saved result, for frozen recalculation. */

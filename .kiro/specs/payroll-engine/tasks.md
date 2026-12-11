@@ -1,6 +1,6 @@
 # Tasks: payroll-engine
 
-Package: `packages/engine`. Status: **draft, waiting for approval**. No task has started.
+Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are committed.
 
 ## Rules for every task
 
@@ -14,7 +14,7 @@ Package: `packages/engine`. Status: **draft, waiting for approval**. No task has
 
 ## Tasks
 
-- [ ] 1. Spec files, shared types and errors
+- [x] 1. Spec files, shared types and errors
   - Commit `requirements.md`, `design.md` and `tasks.md`.
   - Add `src/types.ts` with every public type from design section 3 (`Money`, `Decimal`, `IsoDate`, `Month`, `EmployerType`, `WorkerType`, `Party`, `CalculationBasis`, `RuleKind`, `StatutoryRule`, `RuleRequirement`, `PayInput`, `CalcOptions`, `PayResult`, `Share`, `RateNotVerified`).
   - Add `src/errors.ts` with `EngineError`, `ErrorCode` (all codes from design 5.1), `Result<T>`, and helpers `ok()` and `fail()`.
@@ -22,32 +22,32 @@ Package: `packages/engine`. Status: **draft, waiting for approval**. No task has
   - Requirements: R1, R2.7, R2.8.
   - Commit: "payroll-engine: add spec files, public types and error model".
 
-- [ ] 2. Exact decimals and the one rounding function
+- [x] 2. Exact decimals and the one rounding function
   - Add `src/decimal.ts`: `parseDecimal(s)` returns `{ units: bigint, scale: bigint }`, accepts `/^\d+(\.\d{1,6})?$/`, rejects everything else (`1e-3`, `+1`, `.5`, `0.1234567`, empty).
   - Add `src/rounding.ts`: `roundHalfUp(numerator, denominator)` as in design 4.3, with its rule in a doc comment.
   - Tests first: round numbers; exact halves round up (`1/2`, `3/2`, `5/2`); just below half rounds down; zero numerator; large values beyond `2^53`; denominator 0 is a programmer error and throws a clear error; decimal parse and reject table.
   - Requirements: R3.1, R3.2, R3.4.
   - Commit: "payroll-engine: add exact decimals and roundHalfUp".
 
-- [ ] 3. Money helpers
+- [x] 3. Money helpers
   - Add `src/money.ts`: `ngwee(n)`, `isMoney(x)`, `toMoney(bigint)` with the `moneyOverflow` check, `sumMoney(...)` using `bigint`.
   - Tests first: accepts `0` and safe integers; rejects negatives in input checks, fractions, `NaN`, `Infinity`, `Number.MAX_SAFE_INTEGER + 1`; overflow returns an error and never a wrong number; sums are exact.
   - Requirements: R2.1, R2.4, R3.4, D10.
   - Commit: "payroll-engine: add Money helpers".
 
-- [ ] 4. Dates and months
+- [x] 4. Dates and months
   - Add `src/dates.ts`: `isIsoDate`, `isFirstOfMonth`, `isLastOfMonth`, `firstDay(month)`, `lastDay(month)`, `monthOf(date)`, `nextMonth`, `compareMonths`, `monthsBetween(from, to)`, `isInForce(rule, month)` per D1. No `Date` object.
   - Tests first: leap years (2024, 2100, 2000); 30 and 31 day months; invalid dates (`2027-02-30`, `2027-13-01`, `2027-1-1`); month ranges across a year end; `isInForce` at the first day, the last day, the day before `effectiveFrom`, with `effectiveTo` inclusive and absent.
   - Requirements: R2.5, R4.2, D1.
   - Commit: "payroll-engine: add date helpers and the in-force test".
 
-- [ ] 5. Rule validation
+- [x] 5. Rule validation
   - Add `src/validate/rules.ts`: `validateRules(rules)`, collecting every error, as in design 3.2 and 5.1.
   - Tests first, one test per error code: duplicate ID; `effectiveTo` before `effectiveFrom`; dates not on month boundaries for each kind, including `publicHoliday`; missing field for each kind (table-driven); `rate` below 0 and above 1; `multiplier` negative; `verified` with no `verifiedAt` or `verifiedBy`; empty `sourceUrl`; empty `appliesTo`; `publicHoliday` with a missing, invalid or out-of-range `date`; `maxDeduction` with neither `rate` nor `fixedAmount`; overlapping versions with the same kind, name and party (rejected) versus adjacent versions (accepted); several errors reported together; messages are plain English and name the value.
   - Requirements: R2.3, R2.6, R2.7, D1, D6, D12.
   - Commit: "payroll-engine: validate rules lists".
 
-- [ ] 6. Fixture rules and requirements
+- [x] 6. Fixture rules and requirements
   - Add `src/fixtures/fixtureRules.ts` (not exported from `index.ts`) and `fixtureRequirements`, with made-up rates and clearly labelled fixtures:
     - `Fixture contribution`: employee 5% and employer 10% of basic, ceiling K2,000.00, plus an older version that ends mid-history.
     - A contribution on gross with different rates, for basis tests.
@@ -61,7 +61,7 @@ Package: `packages/engine`. Status: **draft, waiting for approval**. No task has
   - Requirements: R14.1, R14.2.
   - Commit: "payroll-engine: add fixture rules for tests".
 
-- [ ] 7. Input validation
+- [x] 7. Input validation
   - Add `src/validate/input.ts`: validators for `PayInput` (basic, other pay, other deductions, advances, holidays worked with `hoursWorked` decimal up to 2 places and at most 24), month, `PayChange[]` history and the minimum-wage pay breakdown.
   - Tests first: negative basic; negative other pay; negative advance amount or balance; negative other deduction; fractional ngwee; invalid month (0, 13, fraction); bad hours; empty IDs; duplicate advance IDs; several errors in one call; no partial result returned with errors.
   - Requirements: R2.1, R2.2, R2.4, R2.5, R2.7, R2.8, R9.1.
@@ -134,6 +134,7 @@ Package: `packages/engine`. Status: **draft, waiting for approval**. No task has
   - Tests first: an export test that checks the exact public names; a purity test that scans `src/` (excluding tests and fixtures) for `Date`, `Math.random`, `process`, `fetch`, `require(`, `node:` imports and any import outside the package; a test that `package.json` has no `dependencies`.
   - Write `packages/engine/README.md`: purpose; the rounding rule; the in-force rule; money and decimals; error model; each decision D1 to D13 and the approved notes as approved; the statement that a finalised payslip stores its figures and is not recalculated; no wording claiming a figure is guaranteed, compliant or correct.
   - Cross-check the R14.4 edge-case list against the test files and add any missing case.
+  - **Mutation check** (added at your request): break the code one way at a time and confirm the tests fail each time, then restore it. The five breaks are: (1) rounding (change `roundHalfUp` to round halves down); (2) the ceiling (ignore `ceiling` in the contribution base); (3) the party split (swap the employee and employer shares); (4) the deduction cap (ignore the `maxDeduction` cap); (5) the in-force test (make `isInForce` ignore `effectiveTo`). Record the failing test names for each in the task's commit message, and leave the code unchanged afterwards (`git diff` empty for `src/` before the commit). Add a script `npm run mutation-check -w @muntu/engine` only if it can be done without a new dependency; otherwise do it by hand.
   - Final verification: root `npm test`, the engine type check, and the root `npm run build` still pass.
   - Requirements: R13, R14.4, R14.6.
   - Commit: "payroll-engine: finalise public API, purity guard and README".

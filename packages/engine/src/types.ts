@@ -1,0 +1,169 @@
+// Public types for the Muntu payroll engine.
+// Everything here is plain JSON data. Money is a whole number of ngwee (K1.00 = 100).
+
+declare const ngweeBrand: unique symbol;
+
+/**
+ * A whole number of ngwee (K1.00 = 100), as a safe integer.
+ * The brand stops a plain `number` (for example a kwacha amount with decimals)
+ * being passed as money by mistake. Use `ngwee()` or a validator to create one.
+ */
+export type Money = number & { readonly [ngweeBrand]: 'ngwee' };
+
+/** An exact decimal written as a string, such as "0.05" or "2". Up to 6 decimal places. */
+export type Decimal = string;
+
+/** A calendar date as `YYYY-MM-DD`. The engine never uses a `Date` object. */
+export type IsoDate = string;
+
+/** A calendar month. `month` is 1 to 12. Always passed in, never read from a clock. */
+export interface Month {
+  year: number;
+  month: number;
+}
+
+export type EmployerType = 'household' | 'business';
+export type WorkerType = 'regular' | 'shortTerm';
+export type Party = 'employee' | 'employer';
+export type CalculationBasis = 'basic' | 'gross';
+
+export type RuleKind =
+  | 'contribution'
+  | 'minimumWage'
+  | 'fixedFee'
+  | 'payeBands'
+  | 'publicHoliday'
+  | 'holidayPay'
+  | 'maxDeduction';
+
+/** Which employer types and worker categories a rule applies to. Neither list may be empty. */
+export interface AppliesTo {
+  employerTypes: EmployerType[];
+  workerTypes: WorkerType[];
+}
+
+/** One band of a `payeBands` rule. Stored as data only. The engine does not apply it in v1. */
+export interface Band {
+  from: Money;
+  to?: Money;
+  rate: Decimal;
+}
+
+/** One named monthly minimum in a `minimumWage` rule, for example `basic` or `transport`. */
+export interface MinimumComponent {
+  name: string;
+  minimum: Money;
+}
+
+/**
+ * One version of a statutory rule. Rules are data, not code, and the list is append-only:
+ * end a rule with `effectiveTo` and add a new version with a new `id`.
+ * `name` is the stable key shared by all versions of the same rule.
+ */
+export interface StatutoryRule {
+  id: string;
+  name: string;
+  kind: RuleKind;
+  /** Required for `contribution` and `fixedFee`. */
+  party?: Party;
+  /** A share from 0 to 1, as an exact decimal. */
+  rate?: Decimal;
+  fixedAmount?: Money;
+  /** Monthly cap on the base a contribution is calculated on. */
+  ceiling?: Money;
+  bands?: Band[];
+  components?: MinimumComponent[];
+  calculationBasis?: CalculationBasis;
+  appliesTo: AppliesTo;
+  /** First day of a month. */
+  effectiveFrom: IsoDate;
+  /** Last day of a month, inclusive. Absent means no end date. */
+  effectiveTo?: IsoDate;
+  sourceUrl: string;
+  verified: boolean;
+  verifiedAt?: IsoDate;
+  verifiedBy?: string;
+  /** `holidayPay`: a factor of 0 or more, as an exact decimal. */
+  multiplier?: Decimal;
+  /** `holidayPay`: the working week, in whole hours. */
+  hoursPerWeek?: number;
+  /** `holidayPay`: default hours for a worked holiday. */
+  standardDayHours?: Decimal;
+  /** `publicHoliday`: the date of the holiday. */
+  date?: IsoDate;
+}
+
+/** A rule that must be in force for a kind of employer and worker. Data, not code. */
+export interface RuleRequirement {
+  kind: RuleKind;
+  name: string;
+  party?: Party;
+  appliesTo: AppliesTo;
+}
+
+export interface NamedAmount {
+  name: string;
+  amount: Money;
+}
+
+export interface PayInput {
+  employerType: EmployerType;
+  workerType: WorkerType;
+  basic: Money;
+  /** Other pay, such as a transport allowance. */
+  otherPay?: NamedAmount[];
+  /** Public holidays worked this month, by `publicHoliday` rule id. */
+  holidaysWorked?: { ruleId: string; hoursWorked?: Decimal }[];
+  otherDeductions?: { label: string; amount: Money }[];
+  advances?: { id: string; outstanding: Money }[];
+}
+
+export interface CalcOptions {
+  requirements: RuleRequirement[];
+  /** Rule ids recorded with a saved result, for frozen recalculation. */
+  recordedRuleIds?: string[];
+}
+
+/** Why a figure could not be calculated. */
+export interface RateNotVerified {
+  kind: RuleKind;
+  name: string;
+  party: Party | null;
+  reason: 'missing' | 'unverified';
+  /** Set when the reason is `unverified`. */
+  ruleId: string | null;
+}
+
+/** One side of a contribution. All three are `null` when no verified rule could be used. */
+export interface Share {
+  ruleId: string | null;
+  base: Money | null;
+  amount: Money | null;
+}
+
+export interface PayResult {
+  month: Month;
+  employerType: EmployerType;
+  workerType: WorkerType;
+  basic: Money;
+  otherPay: NamedAmount[];
+  holidayPay: { ruleId: string; name: string; date: IsoDate; hoursWorked: Decimal; amount: Money }[];
+  gross: Money;
+  contributions: { name: string; employee: Share; employer: Share }[];
+  fixedFees: { name: string; party: Party; ruleId: string; amount: Money }[];
+  otherDeductions: { label: string; requested: Money; deducted: Money; excess: Money }[];
+  advances: { id: string; outstanding: Money; deducted: Money; carriedForward: Money }[];
+  deductionCap: { ruleId: string; amount: Money } | null;
+  flags: {
+    deductionCapExceeded: boolean;
+    netPayFloorReached: boolean;
+    deductionLimitNotVerified: boolean;
+  };
+  employeeStatutoryTotal: Money | null;
+  netPay: Money | null;
+  employerShareTotal: Money | null;
+  employerTotalCost: Money | null;
+  rateNotVerified: RateNotVerified[];
+  /** Sorted and unique. */
+  ruleIdsUsed: string[];
+}

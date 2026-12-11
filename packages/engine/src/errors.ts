@@ -22,7 +22,9 @@ export type ErrorCode =
   | 'rangeInvalid'
   | 'rangeTooLong'
   | 'historyInvalid'
-  | 'moneyOverflow';
+  | 'moneyOverflow'
+  | 'valueOutOfRange'
+  | 'duplicateValue';
 
 export interface EngineError {
   code: ErrorCode;

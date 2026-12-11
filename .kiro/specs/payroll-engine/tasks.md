@@ -67,7 +67,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R2.1, R2.2, R2.4, R2.5, R2.7, R2.8, R9.1.
   - Commit: "payroll-engine: validate pay inputs".
 
-- [ ] 8. Rule selection and `rateNotVerified`
+- [x] 8. Rule selection and `rateNotVerified`
   - Add `src/select.ts`: `selectRules(rules, month, employerType, workerType, requirements?)` as in design 5.2.
   - Tests first: only rules in force for the month; `appliesTo` filter for employer type and worker category; unverified in-force rules are reported and not returned in `rules`; a required rule with no version in force is `missing`; a required rule with only an unverified version is `unverified`; an unrequired unverified rule is still reported (DD5); a rule outside its dates is never returned; rule ending mid-history; `business` employer type selects its own rules; requirements for other categories are ignored; result lists `ruleIds`.
   - Requirements: R4, R5.1 to R5.3, R5.5, R5.6, R2.9.

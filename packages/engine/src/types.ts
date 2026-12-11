@@ -159,6 +159,17 @@ export interface Share {
   amount: Money | null;
 }
 
+/** The rules chosen for one month, employer type and worker category. */
+export interface Selection {
+  month: Month;
+  /** Verified rules in force that apply. These are the only rules the engine uses. */
+  rules: StatutoryRule[];
+  /** The ids of `rules`, sorted. */
+  ruleIds: string[];
+  /** Rules that are in force but unverified, and required rules that are missing. */
+  rateNotVerified: RateNotVerified[];
+}
+
 export interface PayResult {
   month: Month;
   employerType: EmployerType;

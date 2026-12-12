@@ -85,7 +85,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R8, R3.2, D5, D6.
   - Commit: "payroll-engine: calculate holiday pay".
 
-- [ ] 11. Deductions: cap, room, other deductions and advances
+- [x] 11. Deductions: cap, room, other deductions and advances
   - Add `src/deductions.ts` as in design 5.5 and section 9, note 1.
   - Tests first: order (statutory, other deductions, advances); cap from `rate × basis`; cap limited by `fixedAmount`; cap from `fixedAmount` alone; other deductions that alone exceed the cap set `deductionCapExceeded`, deduct up to the cap, return the excess and deduct no advance; an advance larger than the room deducts the room and carries the rest; the net-pay floor sets `netPayFloorReached`; no `maxDeduction` rule and not required sets `deductionLimitNotVerified` and limits only by the floor; unverified optional `maxDeduction` is reported, not used, and sets the flag; `maxDeduction` required but missing deducts nothing, returns other deductions in full and carries every advance forward (R9.11); `null` net pay deducts nothing; statutory items above gross returns `statutoryExceedsGross`; `deducted + excess = requested` and `deducted + carriedForward = outstanding` in every case; zero room.
   - Requirements: R9, R5.4.

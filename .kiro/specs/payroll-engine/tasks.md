@@ -91,7 +91,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R9, R5.4.
   - Commit: "payroll-engine: allocate deductions and advances".
 
-- [ ] 12. `calculatePay`
+- [x] 12. `calculatePay`
   - Add `src/calculatePay.ts` as in design 5.6, wiring Tasks 7 to 11.
   - Tests first: a full worked example with every line and the arithmetic in comments (gross, shares, fixed fees, holiday pay, other deduction, advance, net pay, employer cost); `net + statutory + other deducted + advances deducted = gross`; zero pay; missing required contribution rule gives `null` net pay and a `rateNotVerified` entry naming the rule; employer rule missing gives `null` employer cost only; holiday in a month with no holiday-pay rule; mid-history rule change picks the right version for each month; `ruleIdsUsed` sorted, unique and complete; `minimumWage` rules never used; input not mutated; same input gives identical output; result is plain JSON (`JSON.parse(JSON.stringify(r))` equals `r`); `business` employer type with no `payeBands` applied.
   - Requirements: R10, R2.9, R5.4, R3.5.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateMonth, validatePayBreakdown, validatePayChanges, validatePayInput, validateScope } from './input';
+import { validateCalcOptions, validateMonth, validatePayBreakdown, validatePayChanges, validatePayInput, validateScope } from './input';
 
 const good = {
   employerType: 'household',
@@ -249,5 +249,31 @@ describe('validatePayChanges', () => {
 
   it('rejects an entry that is not a record', () => {
     expect(errorsOf(validatePayChanges([5])).map((e) => e.code)).toEqual(['historyInvalid']);
+  });
+});
+
+describe('validateCalcOptions', () => {
+  const req = { kind: 'contribution', name: 'Fixture pension', party: 'employee', appliesTo: { employerTypes: ['household'], workerTypes: ['regular'] } };
+
+  it('accepts a list of requirements, an empty list, and recorded rule ids', () => {
+    expect(validateCalcOptions({ requirements: [req] }).ok).toBe(true);
+    expect(validateCalcOptions({ requirements: [] }).ok).toBe(true);
+    expect(validateCalcOptions({ requirements: [], recordedRuleIds: ['a', 'b'] }).ok).toBe(true);
+  });
+
+  it('rejects missing options or a missing requirements list', () => {
+    expect(validateCalcOptions(undefined).ok).toBe(false);
+    expect(validateCalcOptions({}).ok).toBe(false);
+    expect(validateCalcOptions({ requirements: 'x' }).ok).toBe(false);
+  });
+
+  it('rejects a bad requirement, naming what is wrong', () => {
+    const e = errorsOf(validateCalcOptions({ requirements: [{ ...req, kind: 'bonus', name: '', party: 'both', appliesTo: { employerTypes: [], workerTypes: ['regular'] } }] }));
+    expect(e.map((x) => x.code).sort()).toEqual(['emptyValue', 'invalidChoice', 'invalidChoice', 'ruleFieldMissing']);
+  });
+
+  it('rejects recorded rule ids that are not a list of non-empty ids', () => {
+    expect(validateCalcOptions({ requirements: [], recordedRuleIds: 'a' }).ok).toBe(false);
+    expect(validateCalcOptions({ requirements: [], recordedRuleIds: ['a', ''] }).ok).toBe(false);
   });
 });

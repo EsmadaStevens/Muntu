@@ -2,7 +2,7 @@ import { isValidMonth } from '../dates';
 import { parseDecimal } from '../decimal';
 import { engineError, fail, ok, type EngineError, type Result } from '../errors';
 import { moneyError } from '../money';
-import type { Month, PayBreakdown, PayChange, PayInput, Scope } from '../types';
+import type { CalcOptions, Month, PayBreakdown, PayChange, PayInput, Scope } from '../types';
 
 // Validators for everything a caller passes in. Each one returns every problem it finds and
 // never throws. On success it returns the same value, typed.
@@ -171,6 +171,43 @@ export function validatePayInput(value: unknown, path = 'input'): Result<PayInpu
     }
   }
 
+  return finish(value, errors);
+}
+
+const RULE_KINDS = ['contribution', 'minimumWage', 'fixedFee', 'payeBands', 'publicHoliday', 'holidayPay', 'maxDeduction'];
+
+/** Check the options passed to a calculation: the required rules, and optional recorded rule ids. */
+export function validateCalcOptions(value: unknown, path = 'options'): Result<CalcOptions> {
+  const errors: EngineError[] = [];
+  if (!isRecord(value) || !Array.isArray(value.requirements)) {
+    return fail([engineError('ruleFieldMissing', `${path}.requirements`, 'The options need a list of required rules, even if it is empty.')]);
+  }
+  value.requirements.forEach((req: unknown, i: number) => {
+    const p = `${path}.requirements[${i}]`;
+    if (!isRecord(req)) {
+      errors.push(engineError('ruleFieldMissing', p, `Requirement ${i} is not a record.`));
+      return;
+    }
+    if (!RULE_KINDS.includes(req.kind as string)) {
+      errors.push(engineError('invalidChoice', `${p}.kind`, `Requirement ${i} has the kind ${show(req.kind)}. That is not a known kind.`));
+    }
+    if (!nonEmpty(req.name)) errors.push(engineError('emptyValue', `${p}.name`, `Requirement ${i} has no rule name.`));
+    if (req.party !== undefined && req.party !== 'employee' && req.party !== 'employer') {
+      errors.push(engineError('invalidChoice', `${p}.party`, `Requirement ${i} has the party ${show(req.party)}. Use "employee" or "employer".`));
+    }
+    const at = req.appliesTo;
+    const okList = (list: unknown, allowed: string[]) =>
+      Array.isArray(list) && list.length > 0 && list.every((x) => allowed.includes(x as string));
+    if (!isRecord(at) || !okList(at.employerTypes, EMPLOYER_TYPES) || !okList(at.workerTypes, WORKER_TYPES)) {
+      errors.push(engineError('ruleFieldMissing', `${p}.appliesTo`, `Requirement ${i} needs at least one valid employer type and worker category.`));
+    }
+  });
+  if (value.recordedRuleIds !== undefined) {
+    const ids = value.recordedRuleIds;
+    if (!Array.isArray(ids) || ids.some((id) => !nonEmpty(id))) {
+      errors.push(engineError('emptyValue', `${path}.recordedRuleIds`, 'The recorded rule ids must be a list of non-empty ids.'));
+    }
+  }
   return finish(value, errors);
 }
 

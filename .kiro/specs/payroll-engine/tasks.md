@@ -79,7 +79,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R7, R3.2, R3.3.
   - Commit: "payroll-engine: calculate contributions and fixed fees".
 
-- [ ] 10. Holiday pay
+- [x] 10. Holiday pay
   - Add `src/holiday.ts` as in design 5.4 and section 9, note 2.
   - Tests first: the worked example (basic K2,600.00, 48 hours a week, multiplier 2, 8 hours worked gives K200.00); a fractional-hours case; a case where rounding an hourly rate first would give a different answer, with the engine matching the single-expression result; default hours from `standardDayHours`; a holiday in a month with no `holidayPay` rule adds nothing and reports `missing`; unverified `holidayPay` reports `unverified`; an unverified `publicHoliday` adds nothing and is reported; an unknown rule ID, a `date` in another month and a rule not in force are input errors; no holiday worked needs no `holidayPay` rule; two holidays in one month; the hourly rate does not appear in the result.
   - Requirements: R8, R3.2, D5, D6.

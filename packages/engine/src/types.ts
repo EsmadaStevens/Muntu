@@ -171,6 +171,16 @@ export interface ContributionLine {
   employer: Share;
 }
 
+/** Pay for one public holiday that was worked. The hourly rate is never rounded or shown. */
+export interface HolidayLine {
+  /** The id of the `publicHoliday` rule. */
+  ruleId: string;
+  name: string;
+  date: IsoDate;
+  hoursWorked: Decimal;
+  amount: Money;
+}
+
 export interface FeeLine {
   name: string;
   party: Party;
@@ -195,7 +205,7 @@ export interface PayResult {
   workerType: WorkerType;
   basic: Money;
   otherPay: NamedAmount[];
-  holidayPay: { ruleId: string; name: string; date: IsoDate; hoursWorked: Decimal; amount: Money }[];
+  holidayPay: HolidayLine[];
   gross: Money;
   contributions: ContributionLine[];
   fixedFees: FeeLine[];

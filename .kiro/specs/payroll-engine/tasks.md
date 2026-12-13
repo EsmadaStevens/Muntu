@@ -109,7 +109,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R6.
   - Commit: "payroll-engine: add checkMinimumWage".
 
-- [ ] 15. `estimateArrears`
+- [x] 15. `estimateArrears`
   - Add `src/arrears.ts` as in design 5.8, reusing `select.ts` and `contributions.ts`.
   - Tests first: "K1,000 from March 2023" expanded across months; pay change mid-history; rule ending mid-history; a month with no verified rule gives `null`, marks totals `incomplete` and names the rule; employee and employer totals separate and a combined total; `from` before the first change, `to` before `from` and a range over 600 months are errors; unsorted and duplicate history; fixed notice and `penaltiesCalculated: false`; no holiday pay, advances or deductions included; result field named `estimatedExposure`.
   - Requirements: R12.

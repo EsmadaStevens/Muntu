@@ -246,3 +246,39 @@ export type MinimumWageResult =
       /** Set when the reason is `unverified`. */
       ruleId: string | null;
     };
+
+/** The fixed notice every arrears estimate carries. */
+export const ARREARS_NOTICE = 'NAPSA makes the final assessment.';
+
+/** One month of an arrears estimate. A share is `null` when a contribution rule for that party is missing or unverified. */
+export interface ArrearsMonth {
+  month: Month;
+  basic: Money;
+  /** Basic pay plus other pay. Holiday pay, advances and other deductions are not part of arrears. */
+  gross: Money;
+  employeeShare: Money | null;
+  employerShare: Money | null;
+  contributions: ContributionLine[];
+  rateNotVerified: RateNotVerified[];
+  /** Sorted and unique. */
+  ruleIdsUsed: string[];
+}
+
+/**
+ * An estimate of contributions that may not have been paid. It is an estimated exposure, not an
+ * assessment, and it never includes penalties or interest.
+ */
+export interface ArrearsResult {
+  months: ArrearsMonth[];
+  estimatedExposure: {
+    /** Employee shares for the months that have a figure. */
+    employee: Money;
+    /** Employer shares for the months that have a figure. */
+    employer: Money;
+    combined: Money;
+    /** True when any month has no figure for a party, so the totals are not complete. */
+    incomplete: boolean;
+  };
+  penaltiesCalculated: false;
+  notice: typeof ARREARS_NOTICE;
+}

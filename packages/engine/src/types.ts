@@ -227,3 +227,22 @@ export interface PayResult {
   /** Sorted and unique. */
   ruleIdsUsed: string[];
 }
+
+/** The result of `checkMinimumWage`. There is a verdict only when a verified minimum-wage rule applies. */
+export type MinimumWageResult =
+  | { status: 'pass'; ruleId: string }
+  | {
+      status: 'shortfall';
+      ruleId: string;
+      /** Only the components that fall short. Empty when only the total is short. */
+      components: { name: string; minimum: Money; paid: Money; shortfall: Money }[];
+      total: { minimum: Money; paid: Money; shortfall: Money };
+    }
+  | {
+      /** No verified rule applies, so there is no pass or fail. Never read this as a pass. */
+      status: 'rateNotVerified';
+      ruleName: string;
+      reason: 'missing' | 'unverified';
+      /** Set when the reason is `unverified`. */
+      ruleId: string | null;
+    };

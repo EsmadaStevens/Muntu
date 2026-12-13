@@ -103,7 +103,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R11.
   - Commit: "payroll-engine: add frozen payslip recalculation".
 
-- [ ] 14. `checkMinimumWage`
+- [x] 14. `checkMinimumWage`
   - Add `src/minimumWage.ts` as in design 5.7.
   - Tests first: pass; shortfall in one component only; shortfall in the total only; shortfall in both; a component the rule does not list counts towards the total only; a listed component missing from the pay counts as 0; total minimum from `fixedAmount` and from the sum of components; no rule in force and unverified rule give `rateNotVerified` with no verdict; rule ID recorded; exact boundary (pay equal to the minimum passes).
   - Requirements: R6.

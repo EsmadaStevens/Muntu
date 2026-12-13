@@ -257,7 +257,13 @@ Every amount here is an integer, so `deducted + excess = requested` and `deducte
 4. Contribution and fee lines. Employee statutory total = employee shares + employee fixed fees. Employer share total = employer shares + employer fixed fees. Each is `null` if any part is `null`.
 5. Deductions (5.5).
 6. `netPay = gross − statutory − otherDeducted − advancesDeducted`, or `null` when any employee statutory figure is `null`. `employerTotalCost = gross + employerShareTotal`, or `null` when any employer figure is `null`. Advance repayments do not change employer cost [R10.4].
-7. `ruleIdsUsed` = the ID of every rule that produced a figure: contribution and fee rules, `holidayPay`, each `publicHoliday` worked, and `maxDeduction` when a cap applied. It is sorted and unique. `minimumWage` rules are never used here [R10.7].
+7. `ruleIdsUsed` = the ID of **every rule that decided part of the result, including a decision to charge nothing** [R10.7, section 9 note 3]. It is sorted and unique. In detail:
+   - every contribution rule that produced a share, including a share of zero;
+   - every fixed-fee rule that produced a fee, **and every employee-party fixed-fee rule that decided not to charge because gross pay was zero** (D14);
+   - `holidayPay` and each `publicHoliday` rule that produced a holiday-pay line, including a line of zero;
+   - the `maxDeduction` rule whenever its cap applied, even when nothing was deducted under it.
+
+   A rule is **not** used when it changed nothing: a `holidayPay` rule when no worked holiday could be paid; a `publicHoliday` rule that was not worked; an unverified rule (reported in `rateNotVerified` instead); a `payeBands` rule (ignored in v1, D9); and a `minimumWage` rule (the pay calculation does not use it).
 
 By construction `netPay + statutory + otherDeducted + advancesDeducted = gross` [R10.3].
 
@@ -333,3 +339,8 @@ Generators avoid invalid rule lists by building versions in sequence with month-
 2. **Holiday pay is one exact expression, rounded once.**
    - `holidayPay = roundHalfUp(basic � 12 � hours � multiplier, 52 � hoursPerWeek)`, with exact decimals for `hours` and `multiplier`.
    - The hourly rate is never rounded, never stored and never appears in the result. A test must show that rounding the hourly rate first would give a different answer for some inputs, and that the engine does not.
+
+3. **`ruleIdsUsed` means every rule that decided part of the result (approved).**
+   - It includes decisions to charge nothing. The first case found is the employee fixed fee skipped at zero gross pay (D14). Its rule is listed, so frozen recalculation reproduces `flags.employeeFeeSkippedZeroPay` and does not report the fee as `missing`.
+   - Audit of the other paths where a selected rule produces zero or no line: a contribution of zero, a holiday line of zero (multiplier 0 or zero basic pay) and a cap with nothing to deduct all already produce a line or a cap figure, so they are listed. A `holidayPay` rule with no payable holiday changed nothing and is not listed. `payeBands` and `minimumWage` are not applied by `calculatePay`.
+   - A complete result (no `rateNotVerified`) is reproduced whole by frozen recalculation: figures, flags and `rateNotVerified`. A result with `rateNotVerified` is outside that guarantee (DD6), because unverified rules are not recorded.

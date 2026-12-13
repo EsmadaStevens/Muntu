@@ -185,7 +185,7 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 4. Employer total cost SHALL be gross pay plus employer shares plus employer fixed fees. Advance repayments do not change it.
 5. WHEN pay is zero, THE function SHALL return zero for every figure that depends on pay. Employer-party fixed fees do not depend on pay and still apply (R7.7), so employer total cost at zero pay equals the employer fixed fees.
 6. THE result SHALL contain no negative money value.
-7. THE result SHALL list each rule ID used once, including `minimumWage` only if the function used it.
+7. THE result SHALL list, once each and sorted, the ID of every rule that decided part of the result, including a decision to charge nothing (for example an employee fixed fee skipped at zero gross pay, R7.7). A rule that changed nothing, an unverified rule, a `payeBands` rule and a `minimumWage` rule are not listed.
 8. THE result SHALL record the month, the employer type and the worker category it was calculated for.
 9. THE function SHALL be pure: no clock, no I/O, no changes to its input.
 

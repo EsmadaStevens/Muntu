@@ -169,6 +169,11 @@ describe('zero pay', () => {
     expect(employeeFeeSkippedZeroPay).toBe(true);
   });
 
+  it('records the skipped employee fee rule, because it decided to charge nothing', () => {
+    expect(run(0).skippedFeeRuleIds).toEqual(['fx-fee-ee-2027']);
+    expect(run(1).skippedFeeRuleIds).toEqual([]);
+  });
+
   it('one ngwee of pay brings the employee fee back, and the flag goes off', () => {
     const one = run(1);
     expect(one.fixedFees.map((f) => f.party)).toEqual(['employee', 'employer']);

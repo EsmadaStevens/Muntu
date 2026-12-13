@@ -150,7 +150,8 @@ describe('zero pay', () => {
   it('does not charge the employee fee, and flags it as skipped', () => {
     expect(r.fixedFees.some((f) => f.party === 'employee')).toBe(false);
     expect(r.flags.employeeFeeSkippedZeroPay).toBe(true);
-    expect(r.ruleIdsUsed).not.toContain('fx-fee-ee-2027');
+    // The employee fee rule decided to charge nothing this month, so it counts as used.
+    expect(r.ruleIdsUsed).toContain('fx-fee-ee-2027');
     expect(r.ruleIdsUsed).toContain('fx-fee-er-2027');
   });
 

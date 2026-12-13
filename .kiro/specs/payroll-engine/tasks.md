@@ -97,7 +97,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R10, R2.9, R5.4, R3.5.
   - Commit: "payroll-engine: add calculatePay".
 
-- [ ] 13. Frozen recalculation
+- [x] 13. Frozen recalculation
   - Extend `calculatePay` with `options.recordedRuleIds` as in design 5.6.
   - Tests first: recalculating with recorded IDs after later versions are added gives identical figures; a recorded ID missing from the list returns `recordedRuleMissing`; a recorded rule not in force for the month returns `recordedRuleNotInForce`; rules not recorded are never used even when newer; plain calculation of the same month on the changed list does differ when a newer version is in force (so the test can fail).
   - Requirements: R11.
@@ -132,7 +132,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
 - [ ] 18. Public API, purity guard and README
   - Finalise `src/index.ts` exports (types, `selectRules`, `checkMinimumWage`, `calculatePay`, `estimateArrears`, `roundHalfUp`, `validateRules`, `ngwee`). Fixtures are not exported.
   - Tests first: an export test that checks the exact public names; a purity test that scans `src/` (excluding tests and fixtures) for `Date`, `Math.random`, `process`, `fetch`, `require(`, `node:` imports and any import outside the package; a test that `package.json` has no `dependencies`.
-  - Write `packages/engine/README.md`: purpose; the rounding rule; the in-force rule; money and decimals; error model; each decision D1 to D14 and the approved notes as approved; the statement that a finalised payslip stores its figures and is not recalculated; no wording claiming a figure is guaranteed, compliant or correct.
+  - Write `packages/engine/README.md`: purpose; the meaning of `ruleIdsUsed` (every rule that decided part of the result, including a decision to charge nothing, and what it does not list) and the frozen-recalculation guarantee for complete results; the rounding rule; the in-force rule; money and decimals; error model; each decision D1 to D14 and the approved notes as approved; the statement that a finalised payslip stores its figures and is not recalculated; no wording claiming a figure is guaranteed, compliant or correct.
   - Cross-check the R14.4 edge-case list against the test files and add any missing case.
   - **Mutation check** (added at your request): break the code one way at a time and confirm the tests fail each time, then restore it. The five breaks are: (1) rounding (change `roundHalfUp` to round halves down); (2) the ceiling (ignore `ceiling` in the contribution base); (3) the party split (swap the employee and employer shares); (4) the deduction cap (ignore the `maxDeduction` cap); (5) the in-force test (make `isInForce` ignore `effectiveTo`). Record the failing test names for each in the task's commit message, and leave the code unchanged afterwards (`git diff` empty for `src/` before the commit). Add a script `npm run mutation-check -w @muntu/engine` only if it can be done without a new dependency; otherwise do it by hand.
   - Final verification: root `npm test`, the engine type check, and the root `npm run build` still pass.

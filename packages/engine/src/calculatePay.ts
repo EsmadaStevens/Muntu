@@ -1,10 +1,10 @@
 import { calculateContributions, statutoryTotals } from './contributions';
 import { allocateDeductions, netAfterStatutory, type CapStatus } from './deductions';
-import { engineError, fail, ok, type Result } from './errors';
+import { fail, ok, type Result } from './errors';
 import { calculateHolidayPay } from './holiday';
 import { toMoney } from './money';
-import { selectFromValidated } from './select';
-import type { CalcOptions, Money, Month, PayInput, PayResult, RateNotVerified, StatutoryRule } from './types';
+import { selectFromValidated, selectRecorded } from './select';
+import type { CalcOptions, Money, Month, PayInput, PayResult, RateNotVerified, Selection, StatutoryRule } from './types';
 import { validateCalcOptions, validateMonth, validatePayInput } from './validate/input';
 import { validateRules } from './validate/rules';
 
@@ -39,18 +39,26 @@ export function calculatePay(
   const problems = checks.flatMap((c) => (c.ok ? [] : c.errors));
   if (problems.length > 0) return fail(problems);
 
-  if (options.recordedRuleIds !== undefined) {
-    return fail([engineError('recordedRuleMissing', 'options.recordedRuleIds', 'Recalculating from recorded rule ids is not available yet.')]);
-  }
-
   const scope = { employerType: input.employerType, workerType: input.workerType };
   const requirements = options.requirements;
-  const selection = selectFromValidated(rules, month, scope, requirements);
+
+  // Normal calculation picks the rules in force. Frozen recalculation (R11) uses exactly the
+  // recorded rules and nothing else, and looks worked holidays up among them only.
+  let selection: Selection;
+  let lookupRules: readonly StatutoryRule[] = rules;
+  if (options.recordedRuleIds !== undefined) {
+    const frozen = selectRecorded(rules, month, scope, requirements, options.recordedRuleIds);
+    if (!frozen.ok) return frozen;
+    selection = frozen.value.selection;
+    lookupRules = frozen.value.recorded;
+  } else {
+    selection = selectFromValidated(rules, month, scope, requirements);
+  }
   const otherPay = (input.otherPay ?? []).map((p) => ({ name: p.name, amount: p.amount }));
 
   // Holiday pay, then gross pay.
   const holiday = calculateHolidayPay({
-    rules,
+    rules: lookupRules,
     selection,
     scope,
     month,
@@ -74,7 +82,7 @@ export function calculatePay(
 
   const lines = calculateContributions(selection, { basic: input.basic, gross: gross.value });
   if (!lines.ok) return lines;
-  const { contributions, fixedFees, employeeFeeSkippedZeroPay } = lines.value;
+  const { contributions, fixedFees, employeeFeeSkippedZeroPay, skippedFeeRuleIds } = lines.value;
 
   const totals = statutoryTotals(contributions, fixedFees, rateNotVerified, { grossIsZero: gross.value === 0 });
   if (!totals.ok) return totals;
@@ -122,6 +130,8 @@ export function calculatePay(
     for (const share of [c.employee, c.employer]) if (share.ruleId !== null) ruleIds.add(share.ruleId);
   }
   for (const f of fixedFees) ruleIds.add(f.ruleId);
+  // A rule that decided to charge nothing (an employee fee at zero gross pay) decided part of the result, so it counts as used.
+  for (const id of skippedFeeRuleIds) ruleIds.add(id);
   if (deductions.value.deductionCap) ruleIds.add(deductions.value.deductionCap.ruleId);
 
   return ok({

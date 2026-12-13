@@ -51,7 +51,13 @@ function shareFor(rule: StatutoryRule, bases: PayBases): Result<Share> {
 export function calculateContributions(
   selection: Selection,
   bases: PayBases,
-): Result<{ contributions: ContributionLine[]; fixedFees: FeeLine[]; employeeFeeSkippedZeroPay: boolean }> {
+): Result<{
+  contributions: ContributionLine[];
+  fixedFees: FeeLine[];
+  employeeFeeSkippedZeroPay: boolean;
+  /** Ids of the employee fee rules that decided to charge nothing because gross pay was zero. They count as used. */
+  skippedFeeRuleIds: string[];
+}> {
   const unknown = (kind: RateNotVerified['kind'], name: string, party: Party) =>
     selection.rateNotVerified.some((r) => r.kind === kind && r.name === name && r.party === party);
 
@@ -76,18 +82,18 @@ export function calculateContributions(
   }
 
   const fixedFees: FeeLine[] = [];
-  let employeeFeeSkippedZeroPay = false;
+  const skippedFeeRuleIds: string[] = [];
   for (const rule of selection.rules.filter((r) => r.kind === 'fixedFee')) {
     if (rule.party === undefined || rule.fixedAmount === undefined) continue;
     if (rule.party === 'employee' && bases.gross === 0) {
-      employeeFeeSkippedZeroPay = true;
+      skippedFeeRuleIds.push(rule.id);
       continue;
     }
     fixedFees.push({ name: rule.name, party: rule.party, ruleId: rule.id, amount: rule.fixedAmount });
   }
   fixedFees.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-  return ok({ contributions, fixedFees, employeeFeeSkippedZeroPay });
+  return ok({ contributions, fixedFees, employeeFeeSkippedZeroPay: skippedFeeRuleIds.length > 0, skippedFeeRuleIds: skippedFeeRuleIds.sort() });
 }
 
 /**

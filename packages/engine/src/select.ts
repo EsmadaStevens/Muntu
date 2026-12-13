@@ -1,5 +1,5 @@
 import { isInForce, monthOf } from './dates';
-import { fail, ok, type Result } from './errors';
+import { engineError, fail, ok, type EngineError, type Result } from './errors';
 import type {
   EmployerType,
   Month,
@@ -70,6 +70,71 @@ export function selectFromValidated(
 
 function sameMonth(a: Month, b: Month): boolean {
   return a.year === b.year && a.month === b.month;
+}
+
+/**
+ * Frozen recalculation (R11): use exactly the rules whose ids were recorded with a saved result,
+ * and no others, from a list that has already been validated. Rules added to the list since are
+ * never used, however new they are.
+ *
+ * Every recorded id must exist in the list (`recordedRuleMissing`) and must still apply to the
+ * employer type and worker category and be in force for the month (`recordedRuleNotInForce`).
+ * A recorded holiday rule must also have its date in the month. It never falls back to a
+ * different rule: it returns an error instead.
+ *
+ * Recorded rules that are not verified are reported as `unverified` and not used. A requirement
+ * with no recorded rule is reported `missing`. Frozen mode reproduces the figures of the original
+ * calculation. For results that had `rateNotVerified`, the reasons may differ, so it is meant for
+ * complete results (DD6).
+ */
+export function selectRecorded(
+  rules: readonly StatutoryRule[],
+  month: Month,
+  scope: Scope,
+  requirements: readonly RuleRequirement[],
+  recordedRuleIds: readonly string[],
+): Result<{ selection: Selection; recorded: StatutoryRule[] }> {
+  const errors: EngineError[] = [];
+  const recorded: StatutoryRule[] = [];
+  const seen = new Set<string>();
+  recordedRuleIds.forEach((id, index) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const path = `options.recordedRuleIds[${index}]`;
+    const rule = rules.find((r) => r.id === id);
+    if (!rule) {
+      errors.push(engineError('recordedRuleMissing', path, `The rule "${id}" that was used for this payslip is not in the rules list any more.`));
+      return;
+    }
+    const holidayOutsideMonth = rule.kind === 'publicHoliday' && !(rule.date !== undefined && sameMonth(monthOf(rule.date), month));
+    if (!sameCategory(rule, scope) || !isInForce(rule, month) || holidayOutsideMonth) {
+      errors.push(
+        engineError('recordedRuleNotInForce', path, `The rule "${id}" (${rule.name}) is not in force for ${month.year}-${String(month.month).padStart(2, '0')} for this employer type and worker category.`),
+      );
+      return;
+    }
+    recorded.push(rule);
+  });
+  if (errors.length > 0) return fail(errors);
+
+  const used = recorded.filter((r) => r.verified);
+  const rateNotVerified: RateNotVerified[] = [];
+  for (const r of recorded) {
+    if (!r.verified && r.kind !== 'payeBands') {
+      rateNotVerified.push({ kind: r.kind, name: r.name, party: r.party ?? null, reason: 'unverified', ruleId: r.id });
+    }
+  }
+  for (const req of requirements) {
+    if (!sameCategory(req, scope)) continue;
+    const party = req.party ?? null;
+    if (!recorded.some((r) => r.kind === req.kind && r.name === req.name && (r.party ?? null) === party)) {
+      rateNotVerified.push({ kind: req.kind, name: req.name, party, reason: 'missing', ruleId: null });
+    }
+  }
+  return ok({
+    selection: { month, rules: used, ruleIds: [...new Set(used.map((r) => r.id))].sort(), rateNotVerified },
+    recorded,
+  });
 }
 
 /**

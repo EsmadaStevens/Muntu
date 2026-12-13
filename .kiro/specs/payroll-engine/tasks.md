@@ -115,7 +115,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R12.
   - Commit: "payroll-engine: add estimateArrears".
 
-- [ ] 16. Property tests, part 1
+- [x] 16. Property tests, part 1
   - Add `src/properties/payAccounting.test.ts` with fast-check arbitraries for valid pay inputs against the fixture rules.
   - Properties: (1) net pay plus all employee deductions taken equals gross, including holiday pay; (2) no negative money anywhere in a pay result or arrears result; (7) rounding is consistent to the ngwee, compared with an independent `bigint` oracle in the test, including exact half cases.
   - Run each property with at least 200 cases and a fixed seed recorded on failure.

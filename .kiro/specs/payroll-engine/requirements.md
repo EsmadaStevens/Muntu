@@ -42,6 +42,7 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 | D11 | Throw on bad input, or return errors? | Return errors as values: `{ ok: false, errors: [...] }`, with every error found, each with a code, the field path and a plain-English message. The engine never throws for bad data. |
 | D12 | Two rules with the same name, party and category overlap in time. | Reject as invalid rule data (`ambiguousRules`). The engine never picks one. |
 | D13 | Arrears wording. | The result field is `estimatedExposure`, never "owed". The result carries the fixed notice `"NAPSA makes the final assessment."`. A month before the first pay change in the history is an input error. |
+| D14 | Fixed fees when gross pay is zero (added after approval). | Employer-party fees still apply. Employee-party fees are skipped and flagged `employeeFeeSkippedZeroPay`. See R7.7. |
 
 ## Requirements
 
@@ -133,7 +134,11 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 4. THE engine SHALL report each contribution by `name`, with an employee share from the employee-party rule and an employer share from the employer-party rule. The two SHALL never be swapped.
 5. WHEN only one party's rule is verified, THE engine SHALL calculate that share and set the other to `null` with `rateNotVerified`.
 6. FOR each `fixedFee` rule in force and verified, THE engine SHALL apply its `fixedAmount` to the party named in the rule, and SHALL NOT scale it by pay.
-7. WHEN pay is zero, THE engine SHALL return a zero contribution, and a fixed fee only if the rule applies to a zero-pay month.
+7. WHEN gross pay is zero (D14, approved):
+   1. THE engine SHALL return a zero contribution for every verified contribution rule in force.
+   2. Employer-party fixed fees SHALL still apply, because the worker is still employed and they do not affect net pay.
+   3. Employee-party fixed fees SHALL NOT be charged. THE result SHALL set `flags.employeeFeeSkippedZeroPay` to true when a verified employee-party fee that is in force was skipped, and false otherwise.
+   4. An employee-party fixed fee that is missing or unverified SHALL still be listed in `rateNotVerified`, but at zero gross pay it SHALL NOT make the employee statutory total or net pay `null`, because the fee is not charged in that month.
 
 ### Requirement 8: Holiday pay
 
@@ -178,7 +183,7 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 2. Gross pay SHALL be basic pay plus other pay components plus holiday pay.
 3. Net pay SHALL be gross pay minus every employee deduction actually taken: the employee shares, employee fixed fees, other deductions deducted and advance deductions. Net plus all employee deductions taken SHALL equal gross. An excess returned under Requirement 9 is not a deduction taken.
 4. Employer total cost SHALL be gross pay plus employer shares plus employer fixed fees. Advance repayments do not change it.
-5. WHEN pay is zero, THE function SHALL return zero for every figure that depends on pay.
+5. WHEN pay is zero, THE function SHALL return zero for every figure that depends on pay. Employer-party fixed fees do not depend on pay and still apply (R7.7), so employer total cost at zero pay equals the employer fixed fees.
 6. THE result SHALL contain no negative money value.
 7. THE result SHALL list each rule ID used once, including `minimumWage` only if the function used it.
 8. THE result SHALL record the month, the employer type and the worker category it was calculated for.
@@ -221,7 +226,7 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 3. THE package SHALL export its public API from `src/index.ts`: types, `selectRules`, `checkMinimumWage`, `calculatePay`, `estimateArrears`, the rounding function and the validation function.
 4. THE package SHALL NOT produce any wording for the UI beyond the fixed notice in Requirement 12 and the `rateNotVerified` reasons.
 5. THE package SHALL NOT claim any figure is guaranteed, compliant or correct.
-6. THE README of the package SHALL document the rounding rule, the in-force rule and each decision D1 to D13 as it was approved.
+6. THE README of the package SHALL document the rounding rule, the in-force rule and each decision D1 to D14 as it was approved.
 
 ### Requirement 14: Tests
 
@@ -231,7 +236,7 @@ Each item is a place where your scope leaves a gap or two parts conflict. The re
 1. THE tests SHALL use fixture rules with made-up rates in a fixture file. Real rates SHALL NOT appear in the package.
 2. THE fixtures SHALL give the employee and the employer different rates, so that swapped shares are detected.
 3. THE tests SHALL include worked examples with round numbers that can be checked by hand, with the arithmetic written in a comment.
-4. THE tests SHALL cover these edge cases: a ceiling hit, zero pay, a month with no rule, a rule ending mid-history, a pay change mid-history, an advance larger than the allowed deduction, a holiday in a month with no holiday-pay rule, other deductions that alone exceed the `maxDeduction` cap (`deductionCapExceeded`, excess returned, no advance deducted), a holiday rule whose `date` is in another month, and a rule with mid-month dates (rejected).
+4. THE tests SHALL cover these edge cases: a ceiling hit, zero pay, a month with no rule, a rule ending mid-history, a pay change mid-history, an advance larger than the allowed deduction, a holiday in a month with no holiday-pay rule, other deductions that alone exceed the `maxDeduction` cap (`deductionCapExceeded`, excess returned, no advance deducted), a holiday rule whose `date` is in another month, a rule with mid-month dates (rejected), and zero gross pay with fixed fees (employer fee applied, employee fee skipped and flagged).
 5. THE tests SHALL include these fast-check properties:
    1. net pay plus all employee deductions equals gross pay, including holiday pay;
    2. no money value in any result is negative;

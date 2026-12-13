@@ -27,7 +27,8 @@ export interface DeductionsResult {
   deductionCap: PayResult['deductionCap'];
   otherDeductions: PayResult['otherDeductions'];
   advances: PayResult['advances'];
-  flags: PayResult['flags'];
+  /** The deduction flags. employeeFeeSkippedZeroPay is set by calculatePay, not here. */
+  flags: Omit<PayResult['flags'], 'employeeFeeSkippedZeroPay'>;
 }
 
 /**

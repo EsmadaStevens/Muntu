@@ -216,6 +216,8 @@ export interface PayResult {
     deductionCapExceeded: boolean;
     netPayFloorReached: boolean;
     deductionLimitNotVerified: boolean;
+    /** True when gross pay was zero and a verified employee-party fixed fee in force was not charged (R7.7). */
+    employeeFeeSkippedZeroPay: boolean;
   };
   employeeStatutoryTotal: Money | null;
   netPay: Money | null;

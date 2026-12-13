@@ -164,7 +164,7 @@ export interface PayResult {
   otherDeductions: { label: string; requested: Money; deducted: Money; excess: Money }[];
   advances: { id: string; outstanding: Money; deducted: Money; carriedForward: Money }[];
   deductionCap: { ruleId: string; amount: Money } | null;
-  flags: { deductionCapExceeded: boolean; netPayFloorReached: boolean; deductionLimitNotVerified: boolean };
+  flags: { deductionCapExceeded: boolean; netPayFloorReached: boolean; deductionLimitNotVerified: boolean; employeeFeeSkippedZeroPay: boolean };
   employeeStatutoryTotal: Money | null;
   netPay: Money | null;
   employerShareTotal: Money | null;
@@ -225,7 +225,7 @@ Steps: keep rules whose `appliesTo` has both types and that are in force for the
 
 ### 5.3 `contributions.ts` [R7]
 
-For each in-force verified `contribution` rule: base = `basic` or `gross` by `calculationBasis`; `base = min(base, ceiling)` when a ceiling exists; `amount = roundHalfUp(base × rate)`. Lines are grouped by `name`, with the employee-party rule filling `employee` and the employer-party rule filling `employer`. A party with no usable rule has `{ ruleId: null, base: null, amount: null }` and a `rateNotVerified` entry [R7.5]. Employee and employer cannot swap because each share reads only the rule whose `party` matches. `fixedFee` rules apply `fixedAmount` to their `party` and ignore pay [R7.6].
+For each in-force verified `contribution` rule: base = `basic` or `gross` by `calculationBasis`; `base = min(base, ceiling)` when a ceiling exists; `amount = roundHalfUp(base × rate)`. Lines are grouped by `name`, with the employee-party rule filling `employee` and the employer-party rule filling `employer`. A party with no usable rule has `{ ruleId: null, base: null, amount: null }` and a `rateNotVerified` entry [R7.5]. Employee and employer cannot swap because each share reads only the rule whose `party` matches. `fixedFee` rules apply `fixedAmount` to their `party` and ignore pay [R7.6]. When gross pay is zero, employer-party fees still apply, and employee-party fees are skipped with `flags.employeeFeeSkippedZeroPay` set. A missing or unverified employee fee is still reported at zero gross, but does not make the employee total or net pay `null` [R7.7, D14].
 
 ### 5.4 `holiday.ts` [R8]
 

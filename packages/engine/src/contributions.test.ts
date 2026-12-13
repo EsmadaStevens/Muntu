@@ -147,7 +147,7 @@ describe('calculation basis', () => {
 });
 
 describe('zero pay', () => {
-  const { contributions, fixedFees } = run(0);
+  const { contributions, fixedFees, employeeFeeSkippedZeroPay } = run(0);
 
   it('every contribution is zero, with the rule recorded', () => {
     for (const c of contributions) {
@@ -157,12 +157,37 @@ describe('zero pay', () => {
     }
   });
 
-  it('has no fixed fees, because a month with no pay has none', () => {
-    expect(fixedFees).toEqual([]);
+  // R7.7: employer-party fees still apply at zero gross pay. Employee-party fees are not charged.
+  it('still charges the employer fee, because the worker is still employed', () => {
+    expect(fixedFees).toEqual([
+      { name: 'Fixture employer fee', party: 'employer', ruleId: 'fx-fee-er-2027', amount: 2500 },
+    ]);
   });
 
-  it('one ngwee of pay brings the fixed fees back', () => {
-    expect(run(1).fixedFees).toHaveLength(2);
+  it('does not charge the employee fee, and says it was skipped', () => {
+    expect(fixedFees.some((f) => f.party === 'employee')).toBe(false);
+    expect(employeeFeeSkippedZeroPay).toBe(true);
+  });
+
+  it('one ngwee of pay brings the employee fee back, and the flag goes off', () => {
+    const one = run(1);
+    expect(one.fixedFees.map((f) => f.party)).toEqual(['employee', 'employer']);
+    expect(one.employeeFeeSkippedZeroPay).toBe(false);
+  });
+
+  it('does not set the flag when there is no verified employee fee in force', () => {
+    const noEmployeeFee = run(0, 0, { rules: fixtureRules.filter((r) => r.id !== 'fx-fee-ee-2027'), requirements: [] });
+    expect(noEmployeeFee.employeeFeeSkippedZeroPay).toBe(false);
+    const unverified = run(0, 0, {
+      rules: fixtureRules.map((r) => (r.id === 'fx-fee-ee-2027' ? { ...r, verified: false } : r)) as StatutoryRule[],
+      requirements: [],
+    });
+    expect(unverified.employeeFeeSkippedZeroPay).toBe(false);
+  });
+
+  it('a zero-pay month with no employer fee in force has no fees at all', () => {
+    const v = run(0, 0, { rules: fixtureRules.filter((r) => r.id !== 'fx-fee-er-2027'), requirements: [] });
+    expect(v.fixedFees).toEqual([]);
   });
 });
 
@@ -274,6 +299,33 @@ describe('statutoryTotals', () => {
 
   it('is zero when nothing applies', () => {
     expect(statutoryTotals([], [], [])).toEqual({ ok: true, value: { employee: 0, employer: 0 } });
+  });
+
+  it('at zero gross pay, an unknown employee fee does not make the employee total null (R7.7)', () => {
+    const rules = fixtureRules.map((r) => (r.id === 'fx-fee-ee-2027' ? { ...r, verified: false } : r)) as StatutoryRule[];
+    const { contributions, fixedFees, selection } = run(0, 0, { rules });
+    expect(statutoryTotals(contributions, fixedFees, selection.rateNotVerified, { grossIsZero: true })).toEqual({
+      ok: true,
+      value: { employee: 0, employer: 2500 },
+    });
+    // Without the zero-pay option the same figures are unknown.
+    expect(statutoryTotals(contributions, fixedFees, selection.rateNotVerified).ok).toBe(true);
+    const normal = statutoryTotals(contributions, fixedFees, selection.rateNotVerified);
+    expect(normal.ok && normal.value.employee).toBeNull();
+  });
+
+  it('at zero gross pay, an unknown employee contribution still makes the employee total null', () => {
+    const rules = fixtureRules.filter((r) => r.id !== 'fx-levy-ee-2027');
+    const { contributions, fixedFees, selection } = run(0, 0, { rules });
+    const t = statutoryTotals(contributions, fixedFees, selection.rateNotVerified, { grossIsZero: true });
+    expect(t.ok && t.value.employee).toBeNull();
+  });
+
+  it('at zero gross pay, an unknown employer fee still makes the employer total null', () => {
+    const rules = fixtureRules.filter((r) => r.id !== 'fx-fee-er-2027');
+    const { contributions, fixedFees, selection } = run(0, 0, { rules });
+    const t = statutoryTotals(contributions, fixedFees, selection.rateNotVerified, { grossIsZero: true });
+    expect(t.ok && t.value.employer).toBeNull();
   });
 });
 

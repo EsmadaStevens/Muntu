@@ -44,13 +44,14 @@ function shareFor(rule: StatutoryRule, bases: PayBases): Result<Share> {
  * only the employee-party rule and the employer share only the employer-party rule, so they can
  * never be swapped. A party whose rule is missing or unverified has a `null` share.
  *
- * Fixed fees apply their `fixedAmount` to their party and do not depend on pay, except that a
- * month with no gross pay has no fixed fees.
+ * Fixed fees apply their `fixedAmount` to their party and do not depend on pay. When gross pay is
+ * zero (R7.7): employer-party fees still apply, because the worker is still employed and they do
+ * not affect net pay; employee-party fees are not charged, and `employeeFeeSkippedZeroPay` says so.
  */
 export function calculateContributions(
   selection: Selection,
   bases: PayBases,
-): Result<{ contributions: ContributionLine[]; fixedFees: FeeLine[] }> {
+): Result<{ contributions: ContributionLine[]; fixedFees: FeeLine[]; employeeFeeSkippedZeroPay: boolean }> {
   const unknown = (kind: RateNotVerified['kind'], name: string, party: Party) =>
     selection.rateNotVerified.some((r) => r.kind === kind && r.name === name && r.party === party);
 
@@ -75,15 +76,18 @@ export function calculateContributions(
   }
 
   const fixedFees: FeeLine[] = [];
-  if (bases.gross > 0) {
-    for (const rule of selection.rules.filter((r) => r.kind === 'fixedFee')) {
-      if (rule.party === undefined || rule.fixedAmount === undefined) continue;
-      fixedFees.push({ name: rule.name, party: rule.party, ruleId: rule.id, amount: rule.fixedAmount });
+  let employeeFeeSkippedZeroPay = false;
+  for (const rule of selection.rules.filter((r) => r.kind === 'fixedFee')) {
+    if (rule.party === undefined || rule.fixedAmount === undefined) continue;
+    if (rule.party === 'employee' && bases.gross === 0) {
+      employeeFeeSkippedZeroPay = true;
+      continue;
     }
-    fixedFees.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    fixedFees.push({ name: rule.name, party: rule.party, ruleId: rule.id, amount: rule.fixedAmount });
   }
+  fixedFees.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-  return ok({ contributions, fixedFees });
+  return ok({ contributions, fixedFees, employeeFeeSkippedZeroPay });
 }
 
 /**
@@ -94,11 +98,15 @@ export function statutoryTotals(
   contributions: readonly ContributionLine[],
   fixedFees: readonly FeeLine[],
   rateNotVerified: readonly RateNotVerified[],
+  options: { grossIsZero?: boolean } = {},
 ): Result<{ employee: Money | null; employer: Money | null }> {
   const totals: { employee: Money | null; employer: Money | null } = { employee: null, employer: null };
   for (const party of ['employee', 'employer'] as const) {
+    // At zero gross pay an employee fee is not charged, so an unknown employee fee cannot affect the total (R7.7).
     const isUnknown = rateNotVerified.some(
-      (r) => (r.kind === 'contribution' || r.kind === 'fixedFee') && r.party === party,
+      (r) =>
+        r.party === party &&
+        (r.kind === 'contribution' || (r.kind === 'fixedFee' && !(party === 'employee' && options.grossIsZero))),
     );
     if (isUnknown) continue;
     let sum = 0n;

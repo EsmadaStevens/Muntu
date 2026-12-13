@@ -82,6 +82,7 @@ describe('public types', () => {
       deductionCapExceeded: boolean;
       netPayFloorReached: boolean;
       deductionLimitNotVerified: boolean;
+      employeeFeeSkippedZeroPay: boolean;
     }>();
   });
 });

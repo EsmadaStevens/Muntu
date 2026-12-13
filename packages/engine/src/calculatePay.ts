@@ -74,9 +74,9 @@ export function calculatePay(
 
   const lines = calculateContributions(selection, { basic: input.basic, gross: gross.value });
   if (!lines.ok) return lines;
-  const { contributions, fixedFees } = lines.value;
+  const { contributions, fixedFees, employeeFeeSkippedZeroPay } = lines.value;
 
-  const totals = statutoryTotals(contributions, fixedFees, rateNotVerified);
+  const totals = statutoryTotals(contributions, fixedFees, rateNotVerified, { grossIsZero: gross.value === 0 });
   if (!totals.ok) return totals;
   const net = netAfterStatutory(gross.value, totals.value.employee);
   if (!net.ok) return net;
@@ -137,7 +137,7 @@ export function calculatePay(
     otherDeductions: deductions.value.otherDeductions,
     advances: deductions.value.advances,
     deductionCap: deductions.value.deductionCap,
-    flags: deductions.value.flags,
+    flags: { ...deductions.value.flags, employeeFeeSkippedZeroPay },
     employeeStatutoryTotal: totals.value.employee,
     netPay,
     employerShareTotal: totals.value.employer,

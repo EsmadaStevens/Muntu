@@ -74,7 +74,7 @@ describe('worked example', () => {
       otherDeductions: [{ label: 'Loan', requested: 10000, deducted: 10000, excess: 0 }],
       advances: [{ id: 'A1', outstanding: 50000, deducted: 50000, carriedForward: 0 }],
       deductionCap: { ruleId: 'fx-cap-2027', amount: 124000 },
-      flags: { deductionCapExceeded: false, netPayFloorReached: false, deductionLimitNotVerified: false },
+      flags: { deductionCapExceeded: false, netPayFloorReached: false, deductionLimitNotVerified: false, employeeFeeSkippedZeroPay: false },
       employeeStatutoryTotal: 14100,
       netPay: 235900,
       employerShareTotal: 28700,
@@ -129,17 +129,59 @@ describe('a simple month', () => {
 describe('zero pay', () => {
   const r = pay({ basic: ngwee(0) });
 
+  // R7.7. The employer fee (K25.00 = 2500) still applies because the worker is employed. It does not
+  // depend on pay and does not touch net pay. The employee fee (1000) is not charged.
   it('returns zero for every figure that depends on pay', () => {
     expect(r.gross).toBe(0);
     expect(r.netPay).toBe(0);
-    expect(r.employerTotalCost).toBe(0);
     expect(r.employeeStatutoryTotal).toBe(0);
-    expect(r.employerShareTotal).toBe(0);
-    expect(r.fixedFees).toEqual([]);
     for (const c of r.contributions) {
       expect(c.employee.amount).toBe(0);
       expect(c.employer.amount).toBe(0);
     }
+  });
+
+  it('still charges the employer fee: employer cost is the fee alone', () => {
+    expect(r.fixedFees).toEqual([{ name: 'Fixture employer fee', party: 'employer', ruleId: 'fx-fee-er-2027', amount: 2500 }]);
+    expect(r.employerShareTotal).toBe(2500);
+    expect(r.employerTotalCost).toBe(2500);
+  });
+
+  it('does not charge the employee fee, and flags it as skipped', () => {
+    expect(r.fixedFees.some((f) => f.party === 'employee')).toBe(false);
+    expect(r.flags.employeeFeeSkippedZeroPay).toBe(true);
+    expect(r.ruleIdsUsed).not.toContain('fx-fee-ee-2027');
+    expect(r.ruleIdsUsed).toContain('fx-fee-er-2027');
+  });
+
+  it('the flag is off in a month with pay', () => {
+    expect(pay({ basic: ngwee(10000) }).flags.employeeFeeSkippedZeroPay).toBe(false);
+  });
+
+  it('an employee fee that is missing or unverified is still reported but does not make net pay null at zero pay', () => {
+    for (const rules of [without('fx-fee-ee-2027'), unverify('fx-fee-ee-2027')]) {
+      const z = pay({ basic: ngwee(0) }, { rules });
+      expect(z.netPay).toBe(0);
+      expect(z.employeeStatutoryTotal).toBe(0);
+      expect(z.rateNotVerified.map((x) => x.name)).toEqual(['Fixture employee fee']);
+      expect(z.flags.employeeFeeSkippedZeroPay).toBe(false); // nothing verified was skipped
+    }
+  });
+
+  it('but an employee fee that is unverified still makes net pay null once there is pay', () => {
+    expect(pay({ basic: ngwee(100000) }, { rules: unverify('fx-fee-ee-2027') }).netPay).toBeNull();
+  });
+
+  it('a missing employer fee at zero pay still makes employer cost null', () => {
+    expect(pay({ basic: ngwee(0) }, { rules: without('fx-fee-er-2027') }).employerTotalCost).toBeNull();
+  });
+
+  it('a missing employee contribution at zero pay still makes net pay null', () => {
+    expect(pay({ basic: ngwee(0) }, { rules: without('fx-levy-ee-2027') }).netPay).toBeNull();
+  });
+
+  it('net pay never depends on the employer fee: it is zero with or without it', () => {
+    expect(pay({ basic: ngwee(0) }, { rules: without('fx-fee-er-2027'), requirements: [] }).netPay).toBe(0);
   });
 
   it('carries advances forward in full', () => {
@@ -285,7 +327,7 @@ describe('the deduction cap', () => {
     expect(r.deductionCap).toBeNull();
     expect(r.advances).toEqual([{ id: 'A1', outstanding: 400000, deducted: 285900, carriedForward: 114100 }]);
     expect(r.netPay).toBe(0);
-    expect(r.flags).toEqual({ deductionCapExceeded: false, netPayFloorReached: true, deductionLimitNotVerified: true });
+    expect(r.flags).toEqual({ deductionCapExceeded: false, netPayFloorReached: true, deductionLimitNotVerified: true, employeeFeeSkippedZeroPay: false });
     expect(r.ruleIdsUsed).not.toContain('fx-cap-2027');
   });
 

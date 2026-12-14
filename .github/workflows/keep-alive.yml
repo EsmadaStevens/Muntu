@@ -1,11 +1,13 @@
 name: Keep alive
 
-# Runs every day at 03:17 UTC (05:17 in Lusaka), and on demand. GitHub can start a scheduled run a few
-# minutes late. Scheduled workflows run only from the default branch, and GitHub switches them off
+# Manual only. The daily keep-alive runs on cron-job.org, which calls /api/internal/keep-alive (see the
+# README), because GitHub Actions is not available for this account right now.
+# When GitHub Actions works again, this workflow can run on a schedule instead. Add:
+#   schedule:
+#     - cron: '17 3 * * *'     # 03:17 UTC, 05:17 in Lusaka
+# under `on:`. Scheduled workflows run only from the default branch, and GitHub switches them off
 # after 60 days without repository activity.
 on:
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:

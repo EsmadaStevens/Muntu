@@ -31,7 +31,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R6.1 to R6.4.
   - Commit: "household-records: transpile the engine package in Next.js".
 
-- [ ] 3. Migration: tables, grants, RLS and policies
+- [x] 3. Migration: tables, grants, RLS and policies
   - Write the static migration test first (`src/test/migrations.test.ts`): reads `migrations/*.sql` and checks RLS is enabled on every table; no grant to `anon`; every foreign key has `on delete cascade`; no `using (true)`; no `security definer`; no `drop`, `truncate` or type change; every policy is `to authenticated`; the column lists equal the allowlists of R1; `is_demo`, `expires_at` and `owner_id` are in no grant of `employers`; `employer_id` and `worker_id` are in no `update` grant; file names match the 14-digit timestamp pattern and sort in order.
   - Add `migrations/<timestamp>_create_household_tables.sql` exactly as in design section 3.1. Use a timestamp later than today's date.
   - Nothing is deployed in this task.

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 
 describe('test configuration (R14.6)', () => {
-  const config = read('../../vitest.config.ts');
+  const config = read('../../vitest.config.mts');
 
   it('the app tests include only src and rules, so the engine tests are never run twice', () => {
     const includes = [...config.matchAll(/include:\s*\[([^\]]*)\]/g)].flatMap((m) => m[1]!.match(/'[^']+'/g) ?? []);

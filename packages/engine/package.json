@@ -7,9 +7,11 @@
   "types": "./src/index.ts",
   "scripts": {
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mutation-check": "node scripts/mutation-check.mjs"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

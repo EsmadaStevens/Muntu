@@ -129,7 +129,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R14.5.3 to R14.5.6.
   - Commit: "payroll-engine: property tests for rules, shares, advances and frozen results".
 
-- [ ] 18. Public API, purity guard and README
+- [x] 18. Public API, purity guard and README
   - Finalise `src/index.ts` exports (types, `selectRules`, `checkMinimumWage`, `calculatePay`, `estimateArrears`, `roundHalfUp`, `validateRules`, `ngwee`). Fixtures are not exported.
   - Tests first: an export test that checks the exact public names; a purity test that scans `src/` (excluding tests and fixtures) for `Date`, `Math.random`, `process`, `fetch`, `require(`, `node:` imports and any import outside the package; a test that `package.json` has no `dependencies`.
   - Write `packages/engine/README.md`: purpose; the meaning of `ruleIdsUsed` (every rule that decided part of the result, including a decision to charge nothing, and what it does not list) and the frozen-recalculation guarantee for complete results; the rounding rule; the in-force rule; money and decimals; error model; each decision D1 to D14 and the approved notes as approved; the statement that a finalised payslip stores its figures and is not recalculated; no wording claiming a figure is guaranteed, compliant or correct.

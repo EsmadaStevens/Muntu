@@ -122,7 +122,7 @@ Package: `packages/engine`. Status: **approved**. Tasks are ticked as they are c
   - Requirements: R14.5.1, R14.5.2, R14.5.7, R3.
   - Commit: "payroll-engine: property tests for accounting and rounding".
 
-- [ ] 17. Property tests, part 2
+- [x] 17. Property tests, part 2
   - Add `src/properties/rulesAndAdvances.test.ts`.
   - Properties: (3) the engine never uses a rule outside its dates, using generated lists of sequential rule versions; (4) employee and employer shares are never swapped, using generated distinct rates per party; (5) an advance is never deducted twice across consecutive pay runs and carried-forward balances add up, simulating several runs; (6) a saved result recalculated after the rules list changes keeps its figures when given its recorded rule IDs.
   - Generators build valid rule lists only (month-aligned dates, no overlaps).

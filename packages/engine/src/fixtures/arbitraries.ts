@@ -1,7 +1,7 @@
 // TEST HELPERS ONLY: fast-check generators for the property tests. Not exported from `src/index.ts`.
 
 import fc from 'fast-check';
-import { monthOf } from '../dates';
+import { lastDay, monthOf } from '../dates';
 import { ngwee } from '../money';
 import type { EmployerType, Money, Month, PayInput, StatutoryRule, WorkerType } from '../types';
 import { fixtureRules } from './fixtureRules';
@@ -95,3 +95,69 @@ export function adaptInput(input: PayInput, rules: readonly StatutoryRule[]): Pa
   const ids = new Set(rules.filter((r) => r.kind === 'publicHoliday').map((r) => r.id));
   return { ...input, holidaysWorked: (input.holidaysWorked ?? []).filter((h) => ids.has(h.ruleId)) };
 }
+// ---- Generated rule lists: sequential versions of rules, with month-aligned dates ----
+
+/** Month index 0 is January 2026. */
+export const monthOfIndex = (idx: number): Month => ({ year: 2026 + Math.floor(idx / 12), month: (idx % 12) + 1 });
+const pad2 = (n: number) => String(n).padStart(2, '0');
+export const firstDayOfIndex = (idx: number): string => `${monthOfIndex(idx).year}-${pad2(monthOfIndex(idx).month)}-01`;
+export const lastDayOfIndex = (idx: number): string => lastDay(monthOfIndex(idx));
+
+/** A decimal rate from 0 to 1 with four places. */
+export const rateArb: fc.Arbitrary<string> = fc.integer({ min: 0, max: 10000 }).map((n) => (n / 10000).toFixed(4));
+
+/** A rate up to 20%, so that several employee shares together stay well below gross pay. */
+export const smallRateArb: fc.Arbitrary<string> = fc.integer({ min: 0, max: 2000 }).map((n) => (n / 10000).toFixed(4));
+
+/** A generated rule and the months it covers, kept as plain indexes so an oracle can check the engine without the engine's date code. */
+export interface GeneratedRule {
+  rule: StatutoryRule;
+  fromIdx: number;
+  /** The last month covered, or `null` for no end date. */
+  toIdx: number | null;
+}
+
+const EVERYONE = { employerTypes: ['household', 'business'] as EmployerType[], workerTypes: ['regular', 'shortTerm'] as WorkerType[] };
+
+/** Several sequential versions of one contribution rule (one name and party), possibly with gaps, not overlapping. */
+export function contributionSeries(name: string, party: 'employee' | 'employer'): fc.Arbitrary<GeneratedRule[]> {
+  return fc
+    .record({
+      start: fc.integer({ min: 0, max: 14 }),
+      versions: fc.array(
+        fc.record({ length: fc.integer({ min: 1, max: 10 }), gap: fc.integer({ min: 0, max: 3 }), rate: smallRateArb, verified: fc.boolean(), open: fc.boolean() }),
+        { minLength: 1, maxLength: 4 },
+      ),
+    })
+    .map(({ start, versions }) => {
+      const out: GeneratedRule[] = [];
+      let cursor = start;
+      versions.forEach((v, i) => {
+        const last = i === versions.length - 1;
+        const open = last && v.open;
+        const toIdx = open ? null : cursor + v.length - 1;
+        const rule: StatutoryRule = {
+          id: `${name}-${party}-${i}`,
+          name,
+          kind: 'contribution',
+          party,
+          rate: v.rate,
+          calculationBasis: 'basic',
+          appliesTo: EVERYONE,
+          effectiveFrom: firstDayOfIndex(cursor),
+          ...(toIdx === null ? {} : { effectiveTo: lastDayOfIndex(toIdx) }),
+          sourceUrl: 'https://example.invalid/generated',
+          verified: v.verified,
+          ...(v.verified ? { verifiedAt: '2026-01-01', verifiedBy: 'Generated reviewer' } : {}),
+        };
+        out.push({ rule, fromIdx: cursor, toIdx });
+        cursor = (toIdx ?? cursor) + 1 + v.gap;
+      });
+      return out;
+    });
+}
+
+/** A generated rules list of three contribution series: two names for the employee and one for the employer. */
+export const generatedListArb: fc.Arbitrary<GeneratedRule[]> = fc
+  .tuple(contributionSeries('Gen A', 'employee'), contributionSeries('Gen A', 'employer'), contributionSeries('Gen B', 'employee'))
+  .map((series) => series.flat());

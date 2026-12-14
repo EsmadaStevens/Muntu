@@ -44,7 +44,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R4.4, R10.6, D9.
   - Commit: "household-records: add the add_worker function".
 
-- [ ] 5. The Zambian rules file and its source checklist
+- [x] 5. The Zambian rules file and its source checklist
   - Write the rules-file test first (`rules/zm.test.ts`): the list passes the engine's `validateRules`; every rule has an `https` `sourceUrl`; a rule with `verified: true` has `verifiedBy`, `verifiedAt` and an `https` `sourceUrl`; a rule with `verified: false` has neither `verifiedAt` nor `verifiedBy`; ids are unique; minimum-wage component names are among `basic`, `transport`, `housing`, `meals`, `other`; no rule has a mid-month start or end; no `maxDeduction` rule is in the requirement list; `zm.sources.md` mentions every rule id; every requirement names a rule that exists. At delivery it also asserts that no rule is verified.
   - Research the official and primary sources for: the domestic-worker minimum wage, NAPSA, NHIMA, public holidays for the years the app supports, and holiday pay. Fetch each source. Copy every figure with its section into `rules/zm.sources.md`: rule id, figure, link, section or page, date copied, and what a person must check.
   - Build `rules/zm.ts` (typed from `@muntu/engine`) with only the rules whose figures and month-aligned dates were found. A figure not found is left out and listed "not found". A rule starting or ending mid-month is left out and listed "starts mid-month: needs a decision" or "ends mid-month: needs a decision". Nothing is guessed or rounded, and nothing is marked verified.

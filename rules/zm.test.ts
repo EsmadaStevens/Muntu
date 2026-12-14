@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ngwee } from '@muntu/engine';
+import type { RuleRequirement, StatutoryRule } from '@muntu/engine';
+import { describe, expect, it } from 'vitest';
+import { checkRules, REQUIRED_HEADINGS } from './rulesCheck';
+import { zmRequirements, zmRules } from './zm';
+
+const sourcesMd = readFileSync(join(__dirname, 'zm.sources.md'), 'utf8');
+
+describe('rules/zm.ts and zm.sources.md', () => {
+  it('pass every check', () => {
+    expect(checkRules(zmRules, zmRequirements, sourcesMd)).toEqual([]);
+  });
+
+  it('has rules (an empty file would pass the checks above for the wrong reason)', () => {
+    expect(zmRules.length).toBeGreaterThan(0);
+  });
+
+  it('has no rule marked verified at delivery', () => {
+    expect(zmRules.filter((r) => r.verified)).toEqual([]);
+  });
+
+  it('keeps every rule start on the 1st and every end on the last day of a month', () => {
+    for (const r of zmRules) {
+      expect(r.effectiveFrom, r.id).toMatch(/^\d{4}-\d{2}-01$/);
+      if (r.effectiveTo !== undefined) {
+        const [y, m] = r.effectiveTo.split('-').map(Number);
+        const last = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+        expect(Number(r.effectiveTo.slice(8)), r.id).toBe(last);
+      }
+    }
+  });
+
+  it('requires no maxDeduction rule', () => {
+    expect(zmRequirements.filter((r) => r.kind === 'maxDeduction')).toEqual([]);
+  });
+
+  it('lists the headings the user decides from', () => {
+    for (const h of REQUIRED_HEADINGS) expect(sourcesMd).toContain(h);
+  });
+});
+
+// The checks must be able to fail. Each sample breaks one thing and must report it.
+describe('checkRules catches broken samples', () => {
+  const base: StatutoryRule = {
+    id: 'sample-1',
+    name: 'Sample minimum wage',
+    kind: 'minimumWage',
+    components: [{ name: 'basic', minimum: ngwee(100) }],
+    appliesTo: { employerTypes: ['household'], workerTypes: ['regular'] },
+    effectiveFrom: '2026-01-01',
+    sourceUrl: 'https://www.parliament.gov.zm/sample',
+    verified: false,
+  };
+  const req: RuleRequirement = {
+    kind: 'minimumWage',
+    name: 'Sample minimum wage',
+    appliesTo: base.appliesTo,
+  };
+  const md = `sample-1\n${REQUIRED_HEADINGS.join('\n\n')}\n`;
+  const run = (rules: StatutoryRule[], reqs: RuleRequirement[] = [req], text = md) =>
+    checkRules(rules, reqs, text).join('\n');
+
+  it('accepts the good sample', () => {
+    expect(run([base])).toBe('');
+  });
+  it('rejects an http link', () => {
+    expect(run([{ ...base, sourceUrl: 'http://example.org/x' }])).toContain('https');
+  });
+  it('rejects a link that is not a URL', () => {
+    expect(run([{ ...base, sourceUrl: 'not a url' }])).toContain('https');
+  });
+  it('rejects verified without verifiedBy and verifiedAt', () => {
+    const out = run([{ ...base, verified: true }]);
+    expect(out).toContain('without verifiedBy');
+    expect(out).toContain('without verifiedAt');
+  });
+  it('accepts a fully verified rule', () => {
+    expect(run([{ ...base, verified: true, verifiedBy: 'A. Person', verifiedAt: '2026-12-01' }])).toBe('');
+  });
+  it('rejects an unverified rule that carries verification fields', () => {
+    const out = run([{ ...base, verifiedBy: 'A. Person', verifiedAt: '2026-12-01' }]);
+    expect(out).toContain('has verifiedBy');
+    expect(out).toContain('has verifiedAt');
+  });
+  it('rejects duplicate ids', () => {
+    expect(run([base, { ...base }])).toContain('duplicate id');
+  });
+  it('rejects a component name that is not allowed', () => {
+    expect(run([{ ...base, components: [{ name: 'bonus', minimum: ngwee(100) }] }])).toContain('"bonus"');
+  });
+  it('rejects a mid-month start', () => {
+    expect(run([{ ...base, effectiveFrom: '2026-01-15' }])).toContain('validateRules');
+  });
+  it('rejects a mid-month end', () => {
+    expect(run([{ ...base, effectiveTo: '2026-06-15' }])).toContain('validateRules');
+  });
+  it('rejects a maxDeduction requirement', () => {
+    expect(run([base], [req, { kind: 'maxDeduction', name: 'Cap', appliesTo: base.appliesTo }])).toContain(
+      'maxDeduction',
+    );
+  });
+  it('rejects a requirement with no rule', () => {
+    expect(run([base], [{ ...req, name: 'Other' }])).toContain('names no rule');
+  });
+  it('rejects a rule id missing from the checklist', () => {
+    expect(run([base], [req], REQUIRED_HEADINGS.join('\n'))).toContain('not mentioned');
+  });
+  it('rejects a checklist without the decision headings', () => {
+    expect(run([base], [req], 'sample-1')).toContain('## Not found');
+  });
+  it('rejects fixture-looking rules', () => {
+    expect(run([{ ...base, sourceUrl: 'https://example.invalid/x' }])).toContain('fixture');
+    expect(run([{ ...base, name: 'Fixture pension' }], [{ ...req, name: 'Fixture pension' }])).toContain('fixture');
+  });
+});

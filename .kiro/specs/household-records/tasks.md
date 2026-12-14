@@ -38,7 +38,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R1, R2, R3, R4.1 to R4.3, R4.5, R14.1.
   - Commit: "household-records: add household tables with RLS".
 
-- [ ] 4. Migration: the `add_worker` function
+- [x] 4. Migration: the `add_worker` function
   - Extend the static migration test first: the function is `security invoker`, sets an empty `search_path`, has every name schema-qualified, is revoked from `public` and `anon`, is granted to `authenticated` only, takes no employer id, and inserts the worker and the pay change in one function body.
   - Add `migrations/<later timestamp>_add_worker_function.sql` as in design section 3.2.
   - Requirements: R4.4, R10.6, D9.

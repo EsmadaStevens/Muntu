@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkFunctions,
   checkSql,
   loadMigrations,
   normalize,
+  parseFunctions,
   parseGrants,
   parsePolicies,
   parseTables,
@@ -275,5 +277,112 @@ describe('the household tables migration', () => {
     expect(kinds.filter((k) => k === 'alter table')).toHaveLength(3);
     expect(kinds.filter((k) => k === 'create index')).toHaveLength(1);
     expect(kinds.every((k) => ['create table', 'create policy', 'alter table', 'create index', 'grant select,', 'grant insert', 'grant update'].includes(k))).toBe(true);
+  });
+});
+
+// ---- The add_worker function (R4.4, R10.6, D9) ----
+
+describe('the static function checker catches mistakes', () => {
+  const good = `
+    create function public.f(p_name text) returns uuid language plpgsql security invoker set search_path = '' as $$
+    declare v_id uuid;
+    begin
+      select e.id into v_id from public.employers e where e.owner_id = (select auth.uid());
+      insert into public.workers (name) values (p_name);
+      return v_id;
+    end;
+    $$;
+    revoke execute on function public.f(text) from public, anon;
+    grant execute on function public.f(text) to authenticated;
+  `;
+
+  it('accepts the good sample', () => {
+    expect(checkFunctions(good)).toEqual([]);
+  });
+
+  const bad: [string, string, RegExp][] = [
+    ['security definer', good.replace('security invoker', 'security definer'), /security definer/],
+    ['no security invoker', good.replace('security invoker ', ''), /does not say security invoker/],
+    ['no empty search_path', good.replace("set search_path = ''", ''), /search_path/],
+    ['an unqualified table', good.replace('from public.employers e', 'from employers e'), /unqualified name "employers"/],
+    ['an unqualified insert', good.replace('insert into public.workers', 'insert into workers'), /unqualified name "workers"/],
+    ['no revoke', good.replace(/revoke execute[^;]*;/, ''), /not revoked/],
+    ['a revoke that forgets anon', good.replace('from public, anon', 'from public'), /not revoked/],
+    ['no grant', good.replace(/grant execute[^;]*;/, ''), /exactly one grant/],
+    ['a grant to anon too', good.replace('to authenticated;', 'to authenticated, anon;'), /not only authenticated/],
+    ['a grant to public', good.replace('to authenticated;', 'to public;'), /not only authenticated/],
+    ['a commit inside', good.replace('return v_id;', 'commit; return v_id;'), /commits/],
+  ];
+
+  it.each(bad)('%s', (_label, sql, expected) => {
+    expect(checkFunctions(sql).join(' | ')).toMatch(expected);
+  });
+});
+
+describe('the add_worker migration', () => {
+  const file = migrations.find((m) => m.name.endsWith('_add_worker_function.sql'));
+  const sql = file?.sql ?? '';
+  const fns = parseFunctions(sql);
+  const fn = fns.find((f) => f.name === 'public.add_worker');
+  const text = normalize(sql);
+
+  it('exists, sorts after the tables migration, and creates only add_worker', () => {
+    expect(file, 'a *_add_worker_function.sql file').toBeDefined();
+    expect(file!.name > tablesMigration!.name).toBe(true);
+    expect(fns.map((f) => f.name)).toEqual(['public.add_worker']);
+  });
+
+  it('passes the function checks: invoker, empty search_path, qualified names, revoked from public and anon, granted to authenticated only', () => {
+    expect(checkFunctions(sql)).toEqual([]);
+  });
+
+  it('passes the general checks together with the tables migration', () => {
+    expect(checkSql(allSql)).toEqual([]);
+  });
+
+  it('takes the worker and the first pay, and returns the new worker id', () => {
+    expect(fn).toBeDefined();
+    for (const p of [
+      'p_name text', 'p_role text', 'p_worker_type text', 'p_start_date date', 'p_napsa_registered boolean',
+      'p_effective_month date', 'p_basic_ngwee bigint', 'p_transport_ngwee bigint default 0', 'p_housing_ngwee bigint default 0',
+      'p_meals_ngwee bigint default 0', 'p_other_allowance_ngwee bigint default 0',
+    ]) {
+      expect(fn!.argsText, p).toContain(p);
+    }
+    expect(fn!.text).toContain('returns uuid');
+  });
+
+  it('takes no employer id: the caller can never name another household (DD3)', () => {
+    expect(fn!.argsText).not.toMatch(/employer|owner|user/);
+  });
+
+  it('finds the caller\'s household through the signed-in user, and stops with a named error when there is none', () => {
+    expect(fn!.body).toContain('e.owner_id = (select auth.uid())');
+    expect(fn!.body).toContain("raise exception 'no_household'");
+  });
+
+  it('refuses pay that starts before the start month, with a named error', () => {
+    expect(fn!.body).toContain("p_effective_month < date_trunc('month', p_start_date)::date");
+    expect(fn!.body).toContain("raise exception 'pay_before_start'");
+  });
+
+  it('inserts the worker and then the first pay change, in the one function body (one transaction)', () => {
+    const w = fn!.body.indexOf('insert into public.workers');
+    const p = fn!.body.indexOf('insert into public.pay_changes');
+    expect(w).toBeGreaterThan(-1);
+    expect(p).toBeGreaterThan(w);
+    expect(fn!.body).toContain('returning id into v_worker');
+    expect(fn!.body).toContain('return v_worker');
+  });
+
+  it('passes every pay column through, so nothing the user typed is dropped', () => {
+    for (const col of ['basic_ngwee', 'transport_ngwee', 'housing_ngwee', 'meals_ngwee', 'other_allowance_ngwee', 'effective_month']) {
+      expect(fn!.body, col).toContain(col);
+    }
+  });
+
+  it('is created by a statement that is part of a create-only migration', () => {
+    expect(text).not.toMatch(/\b(drop|truncate)\b/);
+    expect(statements(sql).every((s) => /^(create function|revoke execute|grant execute)/.test(s))).toBe(true);
   });
 });

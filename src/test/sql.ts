@@ -228,3 +228,55 @@ export function checkSql(sql: string): string[] {
 
   return problems;
 }
+
+export interface ParsedFunction {
+  name: string; // public.<name>
+  argsText: string;
+  text: string;
+  body: string;
+}
+
+export function parseFunctions(sql: string): ParsedFunction[] {
+  const out: ParsedFunction[] = [];
+  for (const s of statements(sql)) {
+    const m = /^create (?:or replace )?function (public\.[a-z0-9_]+)\((.*?)\) returns /.exec(s);
+    if (!m) continue;
+    const first = s.indexOf('$$');
+    const last = s.lastIndexOf('$$');
+    out.push({ name: m[1]!, argsText: m[2]!, text: s, body: first >= 0 && last > first ? s.slice(first + 2, last) : '' });
+  }
+  return out;
+}
+
+/** Checks for every function a migration creates (R4.4). Returns a list of plain problems. */
+export function checkFunctions(sql: string): string[] {
+  const problems: string[] = [];
+  const stmts = statements(sql);
+  for (const fn of parseFunctions(sql)) {
+    const label = fn.name;
+    if (/security definer/.test(fn.text)) problems.push(`${label} is security definer`);
+    if (!/\bsecurity invoker\b/.test(fn.text)) problems.push(`${label} does not say security invoker`);
+    if (!/set search_path = ''/.test(fn.text)) problems.push(`${label} does not set an empty search_path`);
+
+    // Every table or view the body reads or writes is schema-qualified. Variables start with v_.
+    const body = fn.body.replace(/'[^']*'/g, "''");
+    for (const m of body.matchAll(/\b(from|join|into|update)\s+([a-z_][a-z0-9_.]*)/g)) {
+      const target = m[2]!;
+      if (target.startsWith('v_') || target.includes('.')) continue;
+      problems.push(`${label} uses an unqualified name "${target}" after ${m[1]}`);
+    }
+
+    const revoked = stmts.some(
+      (s) => s.startsWith(`revoke execute on function ${fn.name}(`) && /\bfrom public\b/.test(s) && /\banon\b/.test(s),
+    );
+    if (!revoked) problems.push(`${label} is not revoked from public and anon`);
+    const grants = stmts.filter((s) => s.startsWith(`grant execute on function ${fn.name}(`));
+    if (grants.length !== 1) problems.push(`${label} needs exactly one grant execute, found ${grants.length}`);
+    for (const g of grants) {
+      const roles = g.slice(g.lastIndexOf(' to ') + 4).split(',').map((r) => r.trim());
+      if (roles.length !== 1 || roles[0] !== 'authenticated') problems.push(`${label} is granted to ${roles.join(', ')}, not only authenticated`);
+    }
+    if (/\bcommit\b/.test(body)) problems.push(`${label} commits inside its body`);
+  }
+  return problems;
+}

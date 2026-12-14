@@ -24,7 +24,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R14.6, D14.
   - Commit: "household-records: add spec files and app test tooling".
 
-- [ ] 2. Engine in the app: `transpilePackages`
+- [x] 2. Engine in the app: `transpilePackages`
   - Add `transpilePackages: ['@muntu/engine']` to `next.config.ts` (keep the `env` block unchanged), and the dependency `"@muntu/engine": "*"` to the root `package.json`.
   - Tests first: a test that imports `checkMinimumWage` from `@muntu/engine` in the app test environment and checks that with no rules it returns `rateNotVerified` (never a pass).
   - Verify that `npm run build` and the adapter build (`npx @aws-amplifygen3/adapter-nextjs`) still pass.

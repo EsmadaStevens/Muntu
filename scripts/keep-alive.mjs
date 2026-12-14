@@ -4,8 +4,8 @@
 // fails and GitHub emails the repository owner. A paused backend serves nothing,
 // so it fails here too.
 //
-// TODO(first migration): after sign-in, add an authenticated Data API read of a
-// real table, for example:
+// For now the check is the sign-in alone. Once the household tables are on production, add an
+// authenticated Data API read after sign-in, for example:
 //   const { error } = await backend.from('employers').select('id').limit(1);
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 

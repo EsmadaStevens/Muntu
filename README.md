@@ -29,8 +29,9 @@ npm test
 On the Basic plan, Amplify pauses a backend after 7 days without use. The workflow
 `.github/workflows/keep-alive.yml` signs in as a test user, then calls a token-protected
 route that deletes expired demo accounts. A failed run emails the repository owner.
-It runs on demand (`workflow_dispatch`) until the first migration exists. Then a daily schedule is added.
-It uses no AWS credentials.
+It runs every day at 03:17 UTC (05:17 in Lusaka) and on demand. For now the check is a sign-in as a dedicated keep-alive user.
+Once the household tables are on production it will also read from them. It uses no AWS credentials.
+The cleanup step is off until you set the repository variable `CLEANUP_ENABLED` to `true`.
 
 Repository **secrets** (Settings > Secrets and variables > Actions > Secrets):
 
@@ -47,6 +48,7 @@ Repository **variables** (not secret):
 | `AMPLIFY_BACKEND_URL` | The deployed backend URL |
 | `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | The deployed backend's publishable key |
 | `APP_URL` | The deployed site's URL, without a trailing slash |
+| `CLEANUP_ENABLED` | Set to `true` to turn on the demo-cleanup step. Leave it unset until the cleanup route does real work |
 
 ## Licence
 

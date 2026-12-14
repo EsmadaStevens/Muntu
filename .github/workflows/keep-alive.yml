@@ -1,9 +1,11 @@
 name: Keep alive
 
-# Manual only until the first migration exists. Then add a daily schedule:
-#   schedule:
-#     - cron: '17 3 * * *'
+# Runs every day at 03:17 UTC (05:17 in Lusaka), and on demand. GitHub can start a scheduled run a few
+# minutes late. Scheduled workflows run only from the default branch, and GitHub switches them off
+# after 60 days without repository activity.
 on:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
 
       - run: npm ci
 
-      # An authenticated call to the backend. It fails if the backend is paused.
+      # Signs in as the keep-alive user. It fails if the backend is paused or sign-in is broken.
       - name: Check the backend
         run: node scripts/keep-alive.mjs
         env:
@@ -32,8 +34,10 @@ jobs:
           KEEPALIVE_EMAIL: ${{ secrets.KEEPALIVE_EMAIL }}
           KEEPALIVE_PASSWORD: ${{ secrets.KEEPALIVE_PASSWORD }}
 
-      # Deletes expired demo accounts.
+      # Deletes expired demo accounts. Off until the cleanup route does real work: set the repository
+      # variable CLEANUP_ENABLED to 'true' (and the CLEANUP_TOKEN secret) to turn it on.
       - name: Clean up expired demos
+        if: ${{ vars.CLEANUP_ENABLED == 'true' }}
         run: |
           curl --fail-with-body --silent --show-error --max-time 60 \
             -X POST \

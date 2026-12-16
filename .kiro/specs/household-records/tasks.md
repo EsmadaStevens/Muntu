@@ -76,7 +76,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R7.4, R9.6, R10.6, R10.9, D9.
   - Commit: "household-records: add the app API over the backend client".
 
-- [ ] 10. Add-worker validation and payload
+- [x] 10. Add-worker validation and payload
   - Tests first (`src/lib/addWorker.test.ts`): every rule of R10.5, one case each (name length 0, 1, 100, 101; role; start date invalid, before 1990, future with a note; "applies from" before the start month; basic empty, negative, fraction; allowances optional; role "Other" needs text); all errors are returned together with the first invalid field in form order; the short-term note; the payload has whole-ngwee numbers and snake_case names; NAPSA `yes`, `no`, `unsure` map to `true`, `false`, `null`.
   - Add `src/lib/addWorker.ts`.
   - Requirements: R10.1 to R10.5, R10.10.

@@ -70,7 +70,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R7 to R12 (wording), R12.2, R12.4.
   - Commit: "household-records: add the copy file and its wording tests".
 
-- [ ] 9. The app API
+- [x] 9. The app API
   - Tests first (`src/lib/api.test.ts`) with a small fake SDK client: `household.get` (none, one), `household.create` sends only `{ employer_type: 'household' }`, a `409` triggers a re-read and returns the existing household as success; `workers.list` sends the exact select and order; `workers.add` calls `rpc('add_worker', ...)` once with snake_case parameter names and whole-ngwee numbers; error mapping for network (status 0), signed out (`401` and `403`), refused (`409`), the function's `no_household` and `pay_before_start`, and anything else; no error ever carries a code or database text in its message.
   - Add `src/lib/api.ts` (`AppApi`, result types, `createAppApi(backend)`).
   - Requirements: R7.4, R9.6, R10.6, R10.9, D9.

@@ -160,5 +160,8 @@ export const copy = {
     noHousehold: 'Your household is not set up yet. Please set it up first.',
     payBeforeStart: 'The pay cannot apply from a month before the start date.',
     failed: 'Something went wrong. Please try again.',
+    invalidLogin: 'The email or password is not right.',
+    passwordTooShort: 'The password must be at least 8 characters.',
+    emailTaken: 'An account with this email already exists. Try signing in.',
   },
 } as const;

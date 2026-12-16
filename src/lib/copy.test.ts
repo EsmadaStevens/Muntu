@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import { copy } from './copy';
+import type { KwachaError } from './kwacha';
+
+// Sample arguments for every function in `copy`. A function with no entry here fails the
+// "every function has a sample" test, so a new sentence cannot slip past the word checks.
+const SAMPLES: Record<string, unknown[][]> = {
+  'shell.signedInAs': [['mary@example.org']],
+  'dashboard.workerCount': [[0], [1], [2], [50]],
+  'workerList.startedOn': [['2027-01-01'], ['2024-02-29']],
+  'workerList.payInForce': [[130000, '2026-06-01'], [5, '2026-12-01'], [123456789, '2027-01-01']],
+  'workerList.payStartsLater': [['2027-03-01']],
+  kwachaError: (['empty', 'letters', 'negative', 'tooManyDecimals', 'badCommas', 'tooLarge'] as KwachaError[]).flatMap(
+    (r) => [[r, 'Basic pay'], [r, 'Transport allowance']],
+  ),
+  'minimumWageCheck.unverified': [['Domestic worker minimum wage']],
+  'minimumWageCheck.pass': [['2026-12-01']],
+  'minimumWageCheck.shortfall': [['2026-12-01', 5000], ['2026-12-01', 123456]],
+  'minimumWageCheck.shortComponent': [['Basic pay', 5000], ['Transport allowance', 5]],
+  'minimumWageCheck.total': [[5000], [0]],
+};
+
+/** Every sentence in `copy`: strings as they are, and each function's output for its samples. */
+function collect(node: unknown, path: string, out: { path: string; text: string }[], missing: string[]): void {
+  if (typeof node === 'string') {
+    out.push({ path, text: node });
+  } else if (typeof node === 'function') {
+    const samples = SAMPLES[path];
+    if (!samples) {
+      missing.push(path);
+      return;
+    }
+    samples.forEach((args, i) => out.push({ path: `${path}#${i}`, text: (node as (...a: unknown[]) => string)(...args) }));
+  } else if (Array.isArray(node)) {
+    node.forEach((item, i) => collect(item, `${path}[${i}]`, out, missing));
+  } else if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) collect(v, path ? `${path}.${k}` : k, out, missing);
+  } else {
+    throw new Error(`${path} is not text, a list, an object or a function`);
+  }
+}
+
+const sentences: { path: string; text: string }[] = [];
+const missingSamples: string[] = [];
+collect(copy, '', sentences, missingSamples);
+
+const BANNED = [/\bguarantee[ds]?\b/i, /\bcompliant\b/i, /\bcompliance\b/i, /\blegal(ly)?\b/i, /\billegal\b/i, /\bapproved?\b/i, /\bcorrect(ly|ed|ion)?\b/i];
+const AGENCY = /(NAPSA|NHIMA|ZRA|Workers.? Compensation|Ministry of Labour)/i;
+const AGENCY_CLAIMS = [
+  new RegExp(`\\b(files?|filed|filing|connects?|connected|links?|linked|syncs?|submits?)\\b[^.]{0,30}\\b(with|to)\\b[^.]{0,20}${AGENCY.source}`, 'i'),
+  new RegExp(`${AGENCY.source}[^.]{0,30}\\b(approves?|approved|accepts?|accepted|confirms?|confirmed|registers?|registered)\\b`, 'i'),
+  /\bapproved by\b/i,
+  /\bofficial(ly)?\b/i,
+];
+const ARREARS_WORDS = [/\barrears?\b/i, /\bowe[sd]?\b/i, /\bpenalt(y|ies)\b/i, /\bexposure\b/i, /\bassessment\b/i, /\bfine[sd]?\b/i];
+const STATUS_CODES = [/\b(error|status|code)\s*:?\s*[1-5]\d\d\b/i, /\b[1-5]\d\d\s*(error|not found|unauthori[sz]ed|forbidden|conflict)\b/i, /\bHTTP\b/i, /\bstatus\b/i, /\bP0001\b/, /\bpostgres/i, /\bexception\b/i, /\b(SQL|RLS|RPC|JWT)\b/];
+
+describe('copy', () => {
+  it('has a sample for every function', () => {
+    expect(missingSamples).toEqual([]);
+  });
+
+  it('has a lot of sentences (the walk found them)', () => {
+    expect(sentences.length).toBeGreaterThan(60);
+  });
+
+  it('has only plain text: no markup, no template leftovers, no empty sentence', () => {
+    for (const { path, text } of sentences) {
+      expect(text.trim(), path).not.toBe('');
+      expect(text, path).not.toMatch(/[<>{}]|undefined|NaN|\[object|\$\{/);
+      expect(text, path).not.toMatch(/\*\*|__|`/);
+      expect(text, path).not.toMatch(/\s{2,}/);
+    }
+  });
+
+  it('uses no banned word', () => {
+    for (const { path, text } of sentences) for (const re of BANNED) expect(text, `${path} ${re}`).not.toMatch(re);
+  });
+
+  it('never says Muntu files with, connects to, or is approved by an agency', () => {
+    for (const { path, text } of sentences) for (const re of AGENCY_CLAIMS) expect(text, `${path} ${re}`).not.toMatch(re);
+  });
+
+  it('has no arrears-style wording', () => {
+    for (const { path, text } of sentences) for (const re of ARREARS_WORDS) expect(text, `${path} ${re}`).not.toMatch(re);
+  });
+
+  it('shows no status code or database wording', () => {
+    for (const { path, text } of sentences) for (const re of STATUS_CODES) expect(text, `${path} ${re}`).not.toMatch(re);
+  });
+
+  it('writes every kwacha amount as K1,300.00', () => {
+    let seen = 0;
+    for (const { path, text } of sentences) {
+      const stripped = text.replace(/K\d{1,3}(,\d{3})*\.\d{2}\b/g, () => {
+        seen += 1;
+        return '';
+      });
+      expect(stripped, path).not.toMatch(/K\s?\d/);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it('formats the sample amounts exactly', () => {
+    expect(copy.workerList.payInForce(130000, '2026-06-01')).toBe('Pay: K1,300.00 a month (applies from June 2026)');
+    expect(copy.workerList.payInForce(5, '2026-12-01')).toBe('Pay: K0.05 a month (applies from December 2026)');
+    expect(copy.minimumWageCheck.shortfall('2026-12-01', 5000)).toBe(
+      'Calculated using the rules dated 1 December 2026, this pay is K50.00 below the minimum.',
+    );
+  });
+
+  it('names the field in every kwacha message', () => {
+    for (const reason of ['empty', 'letters', 'negative', 'tooManyDecimals', 'badCommas', 'tooLarge'] as KwachaError[]) {
+      expect(copy.kwachaError(reason, 'Basic pay').toLowerCase()).toContain('basic pay');
+    }
+  });
+
+  it('keeps the wording the requirements fix', () => {
+    expect(copy.minimumWageCheck.empty).toBe('Enter the pay to see the check.');
+    expect(copy.minimumWageCheck.unverified('X')).toBe(
+      "Rate not verified. We have a minimum wage for this month ('X'), but a person has not checked it yet, so we cannot say whether this pay is enough.",
+    );
+    expect(copy.minimumWageCheck.missing).toBe(
+      'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
+    );
+    expect(copy.workerList.napsa).toEqual({
+      yes: 'Employer says registered',
+      no: 'Employer says not registered',
+      unsure: 'Not sure',
+    });
+    expect(copy.shell.sampleHousehold).toBe('Sample household');
+    expect(copy.addWorker.saving).toBe('Saving...');
+    expect(copy.addWorker.shortTermNote).toBe('This may need review.');
+    expect(copy.workerList.payStartsLater('2027-03-01')).toBe('Pay starts March 2027');
+  });
+});
+
+// The word checks must be able to fail. Each sample is a sentence the checks must reject.
+describe('the word checks catch bad sentences', () => {
+  const bad = (re: RegExp[], text: string) => re.some((r) => r.test(text));
+  it.each([
+    'This pay is guaranteed.',
+    'Your payslip is compliant.',
+    'This is legal.',
+    'Approved pay',
+    'The figure is correct.',
+  ])('banned: %s', (text) => {
+    expect(bad(BANNED, text)).toBe(true);
+  });
+  it.each([
+    'Muntu files with NAPSA.',
+    'Muntu connects to NHIMA.',
+    'NAPSA approved this.',
+    'Approved by the Ministry of Labour.',
+    'Your records are officially sent.',
+  ])('agency claim: %s', (text) => {
+    expect(bad(AGENCY_CLAIMS, text)).toBe(true);
+  });
+  it.each(['You owe K500.00.', 'Estimated arrears', 'A penalty applies.', 'NAPSA assessment'])('arrears: %s', (text) => {
+    expect(bad(ARREARS_WORDS, text)).toBe(true);
+  });
+  it.each(['Error 409', 'HTTP failure', 'P0001 raised'])('status: %s', (text) => {
+    expect(bad(STATUS_CODES, text)).toBe(true);
+  });
+  it('accepts a plain sentence', () => {
+    const text = 'Employer says registered';
+    expect(bad(BANNED, text) || bad(AGENCY_CLAIMS, text) || bad(ARREARS_WORDS, text) || bad(STATUS_CODES, text)).toBe(false);
+  });
+});

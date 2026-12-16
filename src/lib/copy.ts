@@ -1,0 +1,164 @@
+// Every sentence the household screens show lives here, so one test can read all of it.
+// Plain English, short sentences, kwacha as K1,300.00. Nothing here says a figure is guaranteed,
+// compliant, legal, approved or correct, and nothing says Muntu files with or is approved by
+// NAPSA, NHIMA, ZRA, the Workers' Compensation Fund or the Ministry of Labour.
+import { formatDate, formatMonth } from './dates';
+import { formatKwacha, type KwachaError } from './kwacha';
+
+const money = (ngwee: number) => formatKwacha(ngwee);
+
+export const copy = {
+  appName: 'Muntu',
+
+  gate: {
+    checking: 'Checking your sign-in...',
+    signedOutHeading: 'Sign in to Muntu',
+  },
+
+  setup: {
+    heading: 'Set up your household',
+    body: 'Muntu keeps the records for one household: yours. Confirm to set it up. You only do this once.',
+    confirm: 'Set up my household',
+    confirming: 'Setting up...',
+  },
+
+  shell: {
+    signOut: 'Sign out',
+    sampleHousehold: 'Sample household',
+    navHome: 'Home',
+    navWorkers: 'Workers',
+    navAddWorker: 'Add a worker',
+    signedInAs: (email: string) => `Signed in as ${email}`,
+  },
+
+  common: {
+    loading: 'Loading...',
+    tryAgain: 'Try again',
+  },
+
+  dashboard: {
+    heading: 'Your household',
+    workerCount: (n: number) => (n === 1 ? '1 worker' : `${n} workers`),
+    addWorker: 'Add a worker',
+    seeWorkers: 'See my workers',
+    emptyPrompt: 'You have not added a worker yet. Add your first worker to get started.',
+    loadError: 'We could not load your household. Please try again.',
+  },
+
+  unverifiedRatesNotice:
+    "Some rates in this app have not been checked by a person yet. Figures that depend on them say 'rate not verified'.",
+
+  workerList: {
+    heading: 'Your workers',
+    emptyPrompt: 'You have not added a worker yet. Add your first worker to get started.',
+    loadError: 'We could not load your workers. Please try again.',
+    workerType: { regular: 'Regular job', shortTerm: 'Short-term job' },
+    startedOn: (isoDate: string) => `Started ${formatDate(isoDate)}`,
+    payInForce: (totalNgwee: number, appliesFromIso: string) =>
+      `Pay: ${money(totalNgwee)} a month (applies from ${formatMonth(appliesFromIso)})`,
+    payStartsLater: (startsOnIso: string) => `Pay starts ${formatMonth(startsOnIso)}`,
+    noPay: 'No pay recorded yet',
+    napsa: {
+      yes: 'Employer says registered',
+      no: 'Employer says not registered',
+      unsure: 'Not sure',
+    },
+    shortTermNote: 'This may need review.',
+  },
+
+  addWorker: {
+    heading: 'Add a worker',
+    fields: {
+      name: 'Name',
+      role: 'Role',
+      otherRole: 'Other role',
+      workerType: 'How long is the job?',
+      startDate: 'Start date',
+      appliesFrom: 'This pay applies from',
+      appliesFromMonth: 'Month',
+      appliesFromYear: 'Year',
+      basic: 'Basic pay for a month',
+      transport: 'Transport allowance',
+      housing: 'Housing allowance',
+      meals: 'Meals allowance',
+      other: 'Other allowance',
+      napsa: 'Is the worker registered with NAPSA?',
+    },
+    allowancesHeading: 'Allowances (leave empty if none)',
+    roles: ['Maid', 'Housekeeper', 'Gardener', 'Guard', 'Nanny', 'Cook', 'Driver'],
+    otherRoleOption: 'Other',
+    chooseRole: 'Choose a role',
+    workerTypeOptions: { regular: 'Regular job', shortTerm: 'Short-term job' },
+    napsaOptions: { yes: 'Yes', no: 'No', unsure: 'Not sure' },
+    napsaHelp: 'This is what you tell us. Muntu does not check it with anyone.',
+    save: 'Save worker',
+    saving: 'Saving...',
+    cancel: 'Cancel',
+    errorSummary: 'Please fix the problems below. Nothing has been saved.',
+    futureStartNote: 'This start date is in the future. You can still save it.',
+    shortTermNote: 'This may need review.',
+  },
+
+  /** What to say when a kwacha field cannot be read. The text names the field. */
+  kwachaError: (reason: KwachaError, label: string): string => {
+    switch (reason) {
+      case 'empty':
+        return `Enter ${label.toLowerCase()}.`;
+      case 'letters':
+        return `${label} must be a number, like 1300 or 1,300.50.`;
+      case 'negative':
+        return `${label} cannot be less than zero.`;
+      case 'tooManyDecimals':
+        return `${label} can have at most two decimal places, like 1300.50.`;
+      case 'badCommas':
+        return `${label} has a comma in the wrong place. Write 1,300 or 1300.`;
+      case 'tooLarge':
+        return `${label} is too large.`;
+    }
+  },
+
+  /** Messages for the add-worker fields. Each names its field. */
+  fieldError: {
+    nameEmpty: 'Enter the worker\u2019s name.',
+    nameTooLong: 'The name can have at most 100 characters.',
+    roleEmpty: 'Choose a role.',
+    otherRoleEmpty: 'Enter the role.',
+    roleTooLong: 'The role can have at most 60 characters.',
+    startDateInvalid: 'Enter the start date as a real date.',
+    startDateTooEarly: 'The start date cannot be before 1 January 1990.',
+    appliesFromInvalid: 'Choose the month this pay applies from.',
+    appliesFromBeforeStart: 'This pay cannot apply from a month before the start date.',
+  },
+
+  /** The four states of the live minimum-wage check, and the empty state. */
+  minimumWageCheck: {
+    empty: 'Enter the pay to see the check.',
+    unverified: (ruleName: string) =>
+      `Rate not verified. We have a minimum wage for this month ('${ruleName}'), but a person has not checked it yet, so we cannot say whether this pay is enough.`,
+    missing:
+      'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
+    pass: (rulesDatedIso: string) =>
+      `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is at or above the minimum.`,
+    shortfall: (rulesDatedIso: string, totalShortNgwee: number) =>
+      `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is ${money(totalShortNgwee)} below the minimum.`,
+    shortComponent: (label: string, shortNgwee: number) => `${label}: ${money(shortNgwee)} short`,
+    total: (shortNgwee: number) => `Total: ${money(shortNgwee)} short`,
+    componentLabels: {
+      basic: 'Basic pay',
+      transport: 'Transport allowance',
+      housing: 'Housing allowance',
+      meals: 'Meals allowance',
+      other: 'Other allowance',
+    },
+  },
+
+  /** Plain sentences for failures. No code, status or database text ever appears. */
+  errors: {
+    network: 'We cannot reach the server. Check your connection and try again.',
+    signedOut: 'Your sign-in has run out. Please sign in again.',
+    refused: 'We could not save that. Please check it and try again.',
+    noHousehold: 'Your household is not set up yet. Please set it up first.',
+    payBeforeStart: 'The pay cannot apply from a month before the start date.',
+    failed: 'Something went wrong. Please try again.',
+  },
+} as const;

@@ -64,7 +64,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R9.2, R12.1.
   - Commit: "household-records: add date helpers, the clock and pay in force".
 
-- [ ] 8. All user-facing words in one place
+- [x] 8. All user-facing words in one place
   - Tests first: every string in `src/lib/copy.ts` is plain text; none contains a banned word (`guaranteed`, `compliant`, `legal`, `approved`, `correct`), a status code, or "NAPSA files/connects/approved"; amounts in the copy use `K1,300.00` style; the arrears-style wording is not present.
   - Add `src/lib/copy.ts` with the sentences for the gate, set-up, dashboard, list, form fields and messages, the four live-check states, the unverified-rates notice, the errors, and the short-term note.
   - Requirements: R7 to R12 (wording), R12.2, R12.4.

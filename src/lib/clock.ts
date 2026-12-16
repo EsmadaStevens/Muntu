@@ -1,0 +1,29 @@
+// The only file in the app that reads the date. Everything else asks a `Clock`, so tests can
+// give it a fixed day.
+import { firstOfMonth, isIsoDate } from './dates';
+
+export interface Clock {
+  /** Today's date on this device, as `YYYY-MM-DD`. */
+  today(): string;
+  /** The first day of the current month, as `YYYY-MM-DD`. */
+  thisMonth(): string;
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** A clock over a function that returns the current instant. The date is the device's local date. */
+export function createClock(now: () => Date): Clock {
+  const today = () => {
+    const d = now();
+    return `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  };
+  return { today, thisMonth: () => firstOfMonth(today()) };
+}
+
+export const systemClock: Clock = createClock(() => new Date());
+
+/** A clock that always says the same day. For tests. */
+export function fixedClock(date: string): Clock {
+  if (!isIsoDate(date)) throw new RangeError(`"${date}" is not a date in the form YYYY-MM-DD.`);
+  return { today: () => date, thisMonth: () => firstOfMonth(date) };
+}

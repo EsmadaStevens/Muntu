@@ -58,7 +58,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R10.3, R12.1, D4.
   - Commit: "household-records: add exact kwacha parsing and formatting".
 
-- [ ] 7. Dates, the clock and pay in force
+- [x] 7. Dates, the clock and pay in force
   - Tests first: `formatMonth`, `formatDate` ("1 January 2027"), month names, month and year from a `YYYY-MM-DD`; `payInForce(payChanges, month)` returns the latest pay change on or before the month, `null` with "starts later" when all start later, handles several changes, unsorted input, and the same month; `clock` returns the injected date in tests.
   - Add `src/lib/dates.ts`, `src/lib/clock.ts` (the only place that reads the date) and `src/lib/pay.ts`.
   - Requirements: R9.2, R12.1.

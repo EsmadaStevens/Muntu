@@ -82,7 +82,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R10.1 to R10.5, R10.10.
   - Commit: "household-records: add worker form validation".
 
-- [ ] 11. The live minimum-wage check (logic)
+- [x] 11. The live minimum-wage check (logic)
   - Tests first (`src/lib/minimumWageCheck.test.ts`): `empty` for empty or invalid pay and no engine call; `notVerified` with reason `unverified` and the rule name; `notVerified` with reason `missing` for no rule, another month, a short-term worker; `pass` with the rules' date; `shortfall` with each short component and the total; allowances count towards the total as the engine defines; with the **real `rules/zm.ts`** the view is never `pass` or `shortfall` for any rule that is unverified (the expectation is read from the `verified` flag).
   - Add `src/lib/minimumWageCheck.ts`. It only calls the engine and reads its answer. It builds no verdict itself.
   - Requirements: R11.1 to R11.5, R11.7.

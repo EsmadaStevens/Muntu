@@ -52,7 +52,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R5, R14.2, D12.
   - Commit: "household-records: add the Zambian rules file and its source checklist".
 
-- [ ] 6. Kwacha parsing and formatting
+- [x] 6. Kwacha parsing and formatting
   - Tests first (`src/lib/kwacha.test.ts`): `1300`, `1,300`, `1300.50`, `K1,300`, ` 1300 `, `0`, `0.05`, `1300.5` (50 ngwee), valid; `1300.555`, `-5`, `abc`, `1,30,0`, empty, `1.2.3`, a value above the largest safe integer, each rejected with its reason; `formatKwacha` gives `K1,300.00`, `K0.05`, `K0.00`, large values; a fast-check property: `parseKwacha(formatKwacha(n))` returns `n` for every safe whole ngwee. A test that the source uses no `parseFloat`, no `Number(text)` on user text and no `Intl`.
   - Add `src/lib/kwacha.ts` as in design 4.3.
   - Requirements: R10.3, R12.1, D4.

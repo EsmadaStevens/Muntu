@@ -20,6 +20,14 @@ function isHttps(url: unknown): boolean {
   }
 }
 
+/** The text of the sections where a missing rule must be listed. */
+function missingSectionsText(md: string): string {
+  const parts = md.split(/^## /m);
+  return parts
+    .filter((p) => /^(Not found|Starts mid-month|Ends mid-month)/.test(p))
+    .join('\n');
+}
+
 /** Returns a list of problems. An empty list means the rules file and checklist pass. */
 export function checkRules(
   rules: readonly StatutoryRule[],
@@ -59,12 +67,19 @@ export function checkRules(
     if (!sourcesMd.includes(rule.id)) problems.push(`${rule.id}: not mentioned in zm.sources.md`);
   }
 
+  const missingText = missingSectionsText(sourcesMd);
+  const declaredMissing = requirements.map((r) => r.name).filter((name) => missingText.includes(name));
+
   for (const req of requirements) {
     if (req.kind === 'maxDeduction') problems.push(`requirement ${req.name}: maxDeduction must not be required`);
     const found = rules.some(
       (r) => r.kind === req.kind && r.name === req.name && (req.party === undefined || r.party === req.party),
     );
-    if (!found) problems.push(`requirement ${req.kind} "${req.name}" names no rule that exists`);
+    // A requirement may name a rule that is not in the file only if the checklist says why
+    // (under "Not found" or "mid-month"). The app then shows "rate not verified".
+    if (!found && !declaredMissing.includes(req.name)) {
+      problems.push(`requirement ${req.kind} "${req.name}" names no rule and the checklist does not list it as missing`);
+    }
   }
 
   for (const heading of REQUIRED_HEADINGS) {

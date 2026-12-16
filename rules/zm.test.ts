@@ -32,6 +32,20 @@ describe('rules/zm.ts and zm.sources.md', () => {
     }
   });
 
+  it('requires NAPSA, NHIMA, Workers\' Compensation and holiday pay as well as the minimum wage', () => {
+    const wanted = [
+      'minimumWage|Domestic worker minimum wage|',
+      'contribution|NAPSA contribution|employee',
+      'contribution|NAPSA contribution|employer',
+      'contribution|NHIMA contribution|employee',
+      'contribution|NHIMA contribution|employer',
+      "fixedFee|Workers' Compensation assessment|employer",
+      'holidayPay|Holiday pay|',
+    ];
+    const have = zmRequirements.map((r) => `${r.kind}|${r.name}|${r.party ?? ''}`);
+    for (const w of wanted) expect(have, w).toContain(w);
+  });
+
   it('requires no maxDeduction rule', () => {
     expect(zmRequirements.filter((r) => r.kind === 'maxDeduction')).toEqual([]);
   });
@@ -101,8 +115,20 @@ describe('checkRules catches broken samples', () => {
       'maxDeduction',
     );
   });
-  it('rejects a requirement with no rule', () => {
-    expect(run([base], [{ ...req, name: 'Other' }])).toContain('names no rule');
+  it('rejects a requirement with no rule that the checklist does not list as missing', () => {
+    expect(run([base], [req, { ...req, name: 'Other' }])).toContain('does not list it as missing');
+  });
+  it('accepts a requirement with no rule when it is listed under Not found', () => {
+    const text = `sample-1\n## Not found\n\nOther thing\n\n## Starts mid-month: needs a decision\n\n## Ends mid-month: needs a decision\n`;
+    expect(run([base], [req, { ...req, name: 'Other thing' }], text)).toBe('');
+  });
+  it('accepts a requirement with no rule when it is listed under mid-month', () => {
+    const text = `sample-1\n## Not found\n\n## Starts mid-month: needs a decision\n\nOther thing\n\n## Ends mid-month: needs a decision\n`;
+    expect(run([base], [req, { ...req, name: 'Other thing' }], text)).toBe('');
+  });
+  it('does not accept a name mentioned only outside the missing sections', () => {
+    const text = `sample-1 Other thing\n## Not found\n\n## Starts mid-month: needs a decision\n\n## Ends mid-month: needs a decision\n`;
+    expect(run([base], [req, { ...req, name: 'Other thing' }], text)).toContain('does not list it as missing');
   });
   it('rejects a rule id missing from the checklist', () => {
     expect(run([base], [req], REQUIRED_HEADINGS.join('\n'))).toContain('not mentioned');

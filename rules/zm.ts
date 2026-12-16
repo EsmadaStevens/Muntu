@@ -81,13 +81,62 @@ const publicHolidays: StatutoryRule[] = [
   holiday(2027, '12', '25', 'christmas-day', 'Christmas Day'),
 ];
 
-export const zmRules: StatutoryRule[] = [...minimumWage, ...publicHolidays];
+const NHIMA_SOURCE = 'https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf';
+const EMPLOYMENT_CODE_SOURCE = 'https://www.hcwpolicylab.org/wp-content/uploads/2024/04/2019_Zambia_Employment-code-act.pdf';
 
 /**
- * Rules the app needs in force for a household with a regular worker. Only rules that exist in
- * `zmRules` can be listed (the rules test checks this). NAPSA, NHIMA and holiday pay were not
- * found or start mid-month, so they are not required yet; see `zm.sources.md`.
+ * NHIMA's own brochure: the employer pays 1% of basic salary and 1% is deducted from the
+ * employee. The brochure is the authority's publication, not the law. The rule starts on
+ * 2019-10-01 because the scheme began on 20 September 2019 and a start in September is not
+ * estimated.
+ */
+const nhima: StatutoryRule[] = (['employee', 'employer'] as const).map((party) => ({
+  id: `zm-nhima-${party === 'employee' ? 'ee' : 'er'}-2019-10`,
+  name: 'NHIMA contribution',
+  kind: 'contribution' as const,
+  party,
+  rate: '0.01',
+  calculationBasis: 'basic' as const,
+  appliesTo: HOUSEHOLD_REGULAR,
+  effectiveFrom: '2019-10-01',
+  sourceUrl: NHIMA_SOURCE,
+  verified: false,
+}));
+
+/**
+ * Employment Code Act, 2019, section 74: double the hourly rate for work on a public holiday that
+ * is not part of the normal working week; an 8-hour day and at most 48 hours a week. The Act
+ * comes into operation on a date set by statutory instrument that was not read, so the rule
+ * starts on 2020-01-01 by decision.
+ */
+const holidayPay: StatutoryRule[] = [
+  {
+    id: 'zm-holidaypay-2020-01',
+    name: 'Holiday pay',
+    kind: 'holidayPay',
+    multiplier: '2',
+    hoursPerWeek: 48,
+    standardDayHours: '8',
+    appliesTo: HOUSEHOLD_ANY,
+    effectiveFrom: '2020-01-01',
+    sourceUrl: EMPLOYMENT_CODE_SOURCE,
+    verified: false,
+  },
+];
+
+export const zmRules: StatutoryRule[] = [...minimumWage, ...nhima, ...holidayPay, ...publicHolidays];
+
+/**
+ * Rules the app needs in force for a household with a regular worker. A requirement may name a
+ * rule that is not in `zmRules` (NAPSA, Workers' Compensation) only if `zm.sources.md` lists it as
+ * missing. The app then shows "rate not verified" for it.
  */
 export const zmRequirements: RuleRequirement[] = [
   { kind: 'minimumWage', name: 'Domestic worker minimum wage', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'contribution', name: 'NAPSA contribution', party: 'employee', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'contribution', name: 'NAPSA contribution', party: 'employer', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'contribution', name: 'NHIMA contribution', party: 'employee', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'contribution', name: 'NHIMA contribution', party: 'employer', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'fixedFee', name: "Workers' Compensation assessment", party: 'employer', appliesTo: HOUSEHOLD_REGULAR },
+  { kind: 'holidayPay', name: 'Holiday pay', appliesTo: HOUSEHOLD_REGULAR },
 ];

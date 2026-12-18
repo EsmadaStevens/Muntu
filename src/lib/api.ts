@@ -209,7 +209,11 @@ const NGWEE_FIELDS = [
   'p_other_allowance_ngwee',
 ] as const;
 
-export function createAppApi(backend: BackendLike): AppApi {
+/**
+ * ackend can be the client, or a function that returns it. A function lets a page build the API while it renders on the server without touching the client, which only exists in the browser.
+ */
+export function createAppApi(source: BackendLike | (() => BackendLike)): AppApi {
+  const be = (): BackendLike => (typeof source === 'function' ? source() : source);
   /** Runs one request. A thrown error is a network problem; a database error is mapped; a bad row is a failure. */
   async function run<T>(request: () => PromiseLike<Resp>, read: (data: unknown) => T): Promise<ApiResult<T>> {
     let response: Resp;
@@ -230,7 +234,7 @@ export function createAppApi(backend: BackendLike): AppApi {
 
   const getHousehold = () =>
     run(
-      () => backend.from('employers').select(HOUSEHOLD_COLUMNS).maybeSingle(),
+      () => be().from('employers').select(HOUSEHOLD_COLUMNS).maybeSingle(),
       (data) => (data === null || data === undefined ? null : readHousehold(data)),
     );
 
@@ -256,7 +260,7 @@ export function createAppApi(backend: BackendLike): AppApi {
       async getSession() {
         let response: Resp;
         try {
-          response = await backend.auth.getSession();
+          response = await be().auth.getSession();
         } catch {
           return fail({ kind: 'network', message: copy.errors.network });
         }
@@ -264,15 +268,15 @@ export function createAppApi(backend: BackendLike): AppApi {
         const email = sessionEmail(response.data);
         return { ok: true, data: email === null ? null : { email } };
       },
-      signIn: (email, password) => authCall(() => backend.auth.signIn.email({ email, password }), email),
+      signIn: (email, password) => authCall(() => be().auth.signIn.email({ email, password }), email),
       async signUp(email, password) {
-        const created = await authCall(() => backend.auth.signUp.email({ email, password, name: email }), email);
+        const created = await authCall(() => be().auth.signUp.email({ email, password, name: email }), email);
         if (!created.ok) return created;
-        return authCall(() => backend.auth.signIn.email({ email, password }), email);
+        return authCall(() => be().auth.signIn.email({ email, password }), email);
       },
       async signOut() {
         try {
-          await backend.auth.signOut();
+          await be().auth.signOut();
         } catch {
           // Signing out must always succeed on screen. The page drops what it holds either way.
         }
@@ -283,7 +287,7 @@ export function createAppApi(backend: BackendLike): AppApi {
       get: getHousehold,
       async create() {
         const created = await run(
-          () => backend.from('employers').insert({ employer_type: 'household' }).select(HOUSEHOLD_COLUMNS).single(),
+          () => be().from('employers').insert({ employer_type: 'household' }).select(HOUSEHOLD_COLUMNS).single(),
           readHousehold,
         );
         if (created.ok) return created;
@@ -299,7 +303,7 @@ export function createAppApi(backend: BackendLike): AppApi {
     workers: {
       list: () =>
         run(
-          () => backend.from('workers').select(WORKERS_SELECT).order('name', { ascending: true }),
+          () => be().from('workers').select(WORKERS_SELECT).order('name', { ascending: true }),
           (data) => {
             if (!Array.isArray(data)) throw new BadRow();
             return data.map(readWorker);
@@ -311,7 +315,7 @@ export function createAppApi(backend: BackendLike): AppApi {
           if (!Number.isSafeInteger(n) || n < 0) return fail({ kind: 'refused', message: copy.errors.refused });
         }
         return run(
-          () => backend.rpc('add_worker', { ...payload }),
+          () => be().rpc('add_worker', { ...payload }),
           (data) => ({ id: str(data) }),
         );
       },

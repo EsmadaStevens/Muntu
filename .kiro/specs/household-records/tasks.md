@@ -88,7 +88,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R11.1 to R11.5, R11.7.
   - Commit: "household-records: add the live minimum-wage check logic".
 
-- [ ] 12. Shared interface pieces and styles
+- [x] 12. Shared interface pieces and styles
   - Tests first (Testing Library): `Field` has a visible label, ties its error with `aria-describedby`, and marks the input invalid; `KwachaField` uses `inputMode="decimal"`; `ErrorSummary` lists every error, announces itself, and links each item to its field; `LoadState` shows loading, error with "Try again", and content; `UnverifiedRatesNotice` shows while a rule in force is unverified and for an empty list; `AppShell` shows the nav, the sign-out button and the "Sample household" label only for a demo.
   - Add `Providers.tsx` (AppApi, rules, clock), `Field`, `KwachaField`, `ErrorSummary`, `LoadState`, `UnverifiedRatesNotice`, `AppShell`, and mobile-first `globals.css`: system fonts, single column, 44 px touch targets, visible focus, no animation or transition, contrast at least 4.5:1.
   - A static test reads `globals.css` and fails on `transition`, `animation`, `@font-face`, a touch target under 44 px, and a font stack that is not the system stack.

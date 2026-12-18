@@ -13,6 +13,7 @@ export const copy = {
   gate: {
     checking: 'Checking your sign-in...',
     signedOutHeading: 'Sign in to Muntu',
+    tagline: 'Employ your worker legally and fairly. Sign in to start.',
   },
 
   setup: {

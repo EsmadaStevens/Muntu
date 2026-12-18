@@ -124,7 +124,26 @@ const holidayPay: StatutoryRule[] = [
   },
 ];
 
-export const zmRules: StatutoryRule[] = [...minimumWage, ...nhima, ...holidayPay, ...publicHolidays];
+/**
+ * Workers' Compensation (Domestic Workers) Regulations, SI No. 13 of 2021: the employer pays
+ * ZMW 10.00 for every month a domestic worker is employed. Gazetted on 11 March 2021, so the rule
+ * starts on 2021-04-01 by decision. The commencement paragraph was not read.
+ */
+const workersCompensation: StatutoryRule[] = [
+  {
+    id: 'zm-wcfcb-domestic-2021-04',
+    name: "Workers' Compensation assessment",
+    kind: 'fixedFee',
+    party: 'employer',
+    fixedAmount: ngwee(1000),
+    appliesTo: HOUSEHOLD_ANY,
+    effectiveFrom: '2021-04-01',
+    sourceUrl: 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2021/013.pdf',
+    verified: false,
+  },
+];
+
+export const zmRules: StatutoryRule[] = [...minimumWage, ...nhima, ...holidayPay, ...workersCompensation, ...publicHolidays];
 
 /**
  * Rules the app needs in force for a household with a regular worker. A requirement may name a

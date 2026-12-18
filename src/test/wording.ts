@@ -1,0 +1,25 @@
+// Word checks shared by the copy test and the screen tests. A claim is banned, not a bare word:
+// the tagline "Employ your worker legally and fairly" is a goal, not a claim.
+export const BANNED = [
+  /\bguarantee[ds]?\b/i,
+  /\bcompliant\b/i,
+  /\bcompliance\b/i,
+  /\b(is|are|was|be|being|fully|totally|completely)\s+(legal|legally|lawful)\b/i,
+  /\blegally\s+(compliant|valid|binding|required|correct|safe|sound|approved)\b/i,
+  /\b(this|that|it|pay|payslip|record|figure)\s+is\s+correct\b/i,
+  /\bcorrect(ly|ed|ion)?\b/i,
+  /\bapproved?\b/i,
+];
+export const AGENCY = /(NAPSA|NHIMA|ZRA|Workers.? Compensation|Ministry of Labour)/i;
+export const AGENCY_CLAIMS = [
+  new RegExp(`\\b(files?|filed|filing|connects?|connected|links?|linked|syncs?|submits?)\\b[^.]{0,30}\\b(with|to)\\b[^.]{0,20}${AGENCY.source}`, 'i'),
+  new RegExp(`${AGENCY.source}[^.]{0,30}\\b(approves?|approved|accepts?|accepted|confirms?|confirmed|registers?|registered)\\b`, 'i'),
+  /\bapproved by\b/i,
+  /\bofficial(ly)?\b/i,
+];
+export const ARREARS_WORDS = [/\barrears?\b/i, /\bowe[sd]?\b/i, /\bpenalt(y|ies)\b/i, /\bexposure\b/i, /\bassessment\b/i, /\bfine[sd]?\b/i];
+export const STATUS_CODES = [/\b(error|status|code)\s*:?\s*[1-5]\d\d\b/i, /\b[1-5]\d\d\s*(error|not found|unauthori[sz]ed|forbidden|conflict)\b/i, /\bHTTP\b/i, /\bstatus\b/i, /\bP0001\b/, /\bpostgres/i, /\bexception\b/i, /\b(SQL|RLS|RPC|JWT)\b/];
+
+
+/** Fields a form must never have. */
+export const FORBIDDEN_FIELDS = /phone|mobile|nrc|national.?registration|passport|identity|\bid[ -]?(card|document|number|photo)|photo|bank|account.?number|iban|address/i;

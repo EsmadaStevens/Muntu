@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AGENCY_CLAIMS, ARREARS_WORDS, BANNED, STATUS_CODES } from '../test/wording';
 import { copy } from './copy';
 import type { KwachaError } from './kwacha';
 
@@ -43,17 +44,6 @@ function collect(node: unknown, path: string, out: { path: string; text: string 
 const sentences: { path: string; text: string }[] = [];
 const missingSamples: string[] = [];
 collect(copy, '', sentences, missingSamples);
-
-const BANNED = [/\bguarantee[ds]?\b/i, /\bcompliant\b/i, /\bcompliance\b/i, /\blegal(ly)?\b/i, /\billegal\b/i, /\bapproved?\b/i, /\bcorrect(ly|ed|ion)?\b/i];
-const AGENCY = /(NAPSA|NHIMA|ZRA|Workers.? Compensation|Ministry of Labour)/i;
-const AGENCY_CLAIMS = [
-  new RegExp(`\\b(files?|filed|filing|connects?|connected|links?|linked|syncs?|submits?)\\b[^.]{0,30}\\b(with|to)\\b[^.]{0,20}${AGENCY.source}`, 'i'),
-  new RegExp(`${AGENCY.source}[^.]{0,30}\\b(approves?|approved|accepts?|accepted|confirms?|confirmed|registers?|registered)\\b`, 'i'),
-  /\bapproved by\b/i,
-  /\bofficial(ly)?\b/i,
-];
-const ARREARS_WORDS = [/\barrears?\b/i, /\bowe[sd]?\b/i, /\bpenalt(y|ies)\b/i, /\bexposure\b/i, /\bassessment\b/i, /\bfine[sd]?\b/i];
-const STATUS_CODES = [/\b(error|status|code)\s*:?\s*[1-5]\d\d\b/i, /\b[1-5]\d\d\s*(error|not found|unauthori[sz]ed|forbidden|conflict)\b/i, /\bHTTP\b/i, /\bstatus\b/i, /\bP0001\b/, /\bpostgres/i, /\bexception\b/i, /\b(SQL|RLS|RPC|JWT)\b/];
 
 describe('copy', () => {
   it('has a sample for every function', () => {
@@ -161,6 +151,15 @@ describe('the word checks catch bad sentences', () => {
   });
   it.each(['Error 409', 'HTTP failure', 'P0001 raised'])('status: %s', (text) => {
     expect(bad(STATUS_CODES, text)).toBe(true);
+  });
+  it.each(['This payslip is legally compliant.', 'Your records are legally valid.', 'Everything is fully legal.'])('banned claim: %s', (text) => {
+    expect(bad(BANNED, text)).toBe(true);
+  });
+  it('does not ban the bare word, so the tagline passes', () => {
+    expect(bad(BANNED, copy.gate.tagline)).toBe(false);
+    expect(copy.gate.tagline).toContain('legally');
+    expect(bad(BANNED, 'Employ your worker legally and fairly.')).toBe(false);
+    expect(bad(BANNED, 'This is general information, not legal advice.')).toBe(false);
   });
   it('accepts a plain sentence', () => {
     const text = 'Employer says registered';

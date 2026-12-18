@@ -95,7 +95,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R8.5, R13.
   - Commit: "household-records: add shared interface pieces and mobile-first styles".
 
-- [ ] 13. Sign-in gate and household set-up
+- [x] 13. Sign-in gate and household set-up
   - Tests first: signed out shows the sign-in form and makes no record call; signed in with no household shows "Set up your household" once, creates one `household` employer, and never offers `business`; with a household the step does not appear; a failed create shows a plain sentence and retry; two creates at once end with one household; sign-out drops everything held in memory; the `Sample household` label appears for a demo.
   - Move the existing sign-in form into `SignInForm.tsx` (keep its messages, now from `copy.ts`), and add `AuthGate.tsx` and `SetupHousehold.tsx`. Wrap `layout.tsx` in `Providers`.
   - Requirements: R7.

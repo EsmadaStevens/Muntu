@@ -16,6 +16,18 @@ export const copy = {
     tagline: 'Employ your worker legally and fairly. Sign in to start.',
   },
 
+  signIn: {
+    signInHeading: 'Sign in',
+    signUpHeading: 'Create an account',
+    email: 'Email',
+    password: 'Password',
+    signInButton: 'Sign in',
+    signUpButton: 'Create account',
+    switchToSignUp: 'Create an account',
+    switchToSignIn: 'I already have an account',
+    working: 'One moment...',
+  },
+
   setup: {
     heading: 'Set up your household',
     body: 'Muntu keeps the records for one household: yours. Confirm to set it up. You only do this once.',

@@ -16,7 +16,7 @@ Built solo for the AWS "Amplify Your Ideas" hackathon (deadline Jan 15, 2027). T
    - **Advance ledger:** log a mid-month advance; it is deducted in that month's pay run; a pre-filled WhatsApp message lets the worker acknowledge it. Net pay never goes below zero; warn when deductions take a large share of pay.
    - **Public holiday and rest-day pay:** holidays are dated rule data, not code. The pay run asks whether the worker worked on each holiday in the month.
 4. **Arrears estimate** for a worker who was never registered with NAPSA: employment start date, pay changes, rules per period, employee and employer shares shown separately.
-5. **Law Q&A** grounded in the Employment Code Act 2019 and the domestic workers' minimum wage order, citing sections.
+5. **Law guide (no AI for now)**: the exact section text of the Employment Code Act 2019 and the domestic workers' minimum wage order, short plain-English summaries written by a person, and a source link for each. It answers only from the law text we hold. An optional on-device model in the browser may come later.
 6. **Final pay at exit:** days worked in the last month, unused leave, outstanding advances; gratuity and notice pay show "not calculated, check before paying" until their rules are verified. Generates a certificate of service.
 7. **Short-term jobs** (lowest priority): job record, payment receipt, history, and a repeat-hire flag.
 

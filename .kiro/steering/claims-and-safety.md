@@ -20,10 +20,14 @@ Muntu must never give an employer the impression that they've fulfilled a legal 
 - Do not say the app files with, connects to, or is approved by NAPSA, NHIMA, ZRA, the Workers' Compensation Fund, or the Ministry of Labour.
 - Do not say any figure is "guaranteed", "compliant" or "correct". Say "calculated using the rules dated ...".
 
-## Law Q&A
-- Answer only from the retrieved legal passages. If they do not answer the question, say: "I couldn't find this in the law I have."
-- Every citation must come from a retrieved passage, and the answer must include a short verbatim quote from that passage. Code checks that the cited section is one of the retrieved passages **and** that the quote appears word for word in it. If either check fails, the answer is replaced by the "couldn't find" message.
-- Keep worker names, pay and other personal records out of AI prompts unless the question cannot be answered without them.
+## Law guide (no AI for now)
+- The law guide has no AI model. It shows the exact text of a section, a short plain-English summary written by a person, and a source link. Every summary sits next to the exact text it summarises.
+- Each entry names the source, the section and the version date, and ends with: "This is general information, not legal advice."
+- Search or browse answers only from the law text we hold. If nothing matches, say: "I couldn't find this in the law I have."
+- A section's text is copied word for word from the source. Code never rewrites it.
+- If an optional on-device model is added later (it runs in the browser), the same rules apply: answer only from the law text we hold, quote it word for word, and show the source. Keep worker names, pay and other personal records out of any prompt.
+- Only say a question never leaves the device if the model runs in the browser and the question is not logged or sent anywhere.
+- If Bedrock access opens and a server-side model is added, a question is sent to a server. Say so, and keep worker names, pay and other personal records out of prompts unless the question cannot be answered without them.
 
 ## Worker data
 - Do not collect NRC numbers, ID photos or bank details in version 1.

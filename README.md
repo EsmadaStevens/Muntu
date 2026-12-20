@@ -2,7 +2,7 @@
 
 Muntu ("person" in Bemba) helps households in Lusaka, Zambia employ workers legally and fairly.
 
-Status: early scaffold. Sign-in only.
+Status: sign-in, household set-up, and a worker list with an add-a-worker form. No pay runs or payslips yet.
 
 ## Structure
 
@@ -10,6 +10,8 @@ Status: early scaffold. Sign-in only.
 - `amplify.jsonc`: Amplify Gen 3 app and backend settings (managed Postgres, email sign-in).
 - `migrations/`: SQL migrations. Each table's migration also adds grants, row level security and policies.
 - `packages/engine/`: payroll engine, pure TypeScript with no runtime dependencies.
+- `rules/`: the Zambian rules as data (`zm.ts`) and the checklist a person uses to verify them (`zm.sources.md`).
+- `src/components/`, `src/lib/`: the household screens, and the plain logic behind them (money, dates, validation, the backend API, all user-facing words in `copy.ts`).
 - `src/app/api/internal/keep-alive/`: the keep-alive route that cron-job.org calls every day. `scripts/keep-alive.mjs` and `.github/workflows/keep-alive.yml` do the same check from GitHub (manual only for now).
 
 This project uses the new Amplify (`aws amplifygen3`), not Amplify Gen 2.
@@ -23,6 +25,76 @@ npm install
 aws amplifygen3 local run   # starts the local backend and the dev server
 npm test
 ```
+
+## Household records
+
+A signed-in user keeps one household, adds workers, and records each worker's pay. The screens are the dashboard (`/`), the worker list (`/workers`) and "Add a worker" (`/workers/new`). They show a live minimum-wage check that says "rate not verified" until a person has checked the rule it depends on.
+
+### The tables
+
+Created by the files in `migrations/`. Money is whole ngwee (1 kwacha = 100 ngwee). There is no column for a phone number, NRC number, identity document, bank detail or address, and a test fails if one is added.
+
+**`employers`**: one household per signed-in user.
+
+| Column | Meaning |
+|---|---|
+| `id` | Random key. |
+| `owner_id` | The signed-in user. The database sets it; a user cannot choose it. |
+| `employer_type` | `household` (or `business`, not offered in the app yet). |
+| `is_demo`, `expires_at` | For a later demo feature. A user cannot set them. After `expires_at` the owner can no longer read the row or anything under it. |
+| `created_at` | When the row was made. |
+
+**`workers`**
+
+| Column | Meaning |
+|---|---|
+| `id`, `employer_id` | Key, and the household it belongs to (deleted with it). |
+| `name` | 1 to 100 characters. |
+| `role` | 1 to 60 characters. The form suggests maid, housekeeper, gardener, guard, nanny, cook, driver, and "Other". |
+| `worker_type` | `regular` or `shortTerm`. |
+| `start_date` | A real date, not before 1990-01-01. |
+| `napsa_registered` | What the employer says: `true`, `false`, or empty for "not sure". It is never checked with NAPSA. |
+| `created_at` | When the row was made. |
+
+**`pay_changes`**: one row per change in pay, "from this month on".
+
+| Column | Meaning |
+|---|---|
+| `id`, `worker_id` | Key, and the worker it belongs to (deleted with it). |
+| `effective_month` | The first day of the month the pay applies from. One row per worker and month. |
+| `basic_ngwee` | Basic pay for a month. |
+| `transport_ngwee`, `housing_ngwee`, `meals_ngwee`, `other_allowance_ngwee` | Allowances. They default to 0. |
+| `created_at` | When the row was made. |
+
+Row level security is on for all three tables, and only signed-in users have any access. A worker is visible only if its household is, and a pay change only if its worker is. The browser asks for records with the user's own token and never filters by household itself.
+
+### `add_worker`
+
+`public.add_worker(...)` creates a worker and its first pay change in one step, so a worker never exists without its first pay. It runs as the caller (`security invoker`), takes no household id (it finds the caller's own), and is open to signed-in users only. The app calls it through `workers.add` in `src/lib/api.ts`.
+
+It refuses a pay that starts before the start-date month (`pay_before_start`). **A later "add a pay change" feature must enforce the same rule itself**, for example with a trigger. Today only `add_worker` and the form enforce it.
+
+### The Zambian rules
+
+`rules/zm.ts` holds the rules the app uses (minimum wage, NHIMA, holiday pay, Workers' Compensation, public holidays) as data, typed from the engine. The app bundles it; nothing is stored in the database. **Every rule has `verified: false`.** `rules/zm.sources.md` lists, for each rule, the figure, the source link, the section or page, the date it was copied, and what a person must check. It also lists what was **not found** (NAPSA), and what **starts mid-month and needs a decision**.
+
+To verify a rule, a person:
+
+1. Opens the source in `rules/zm.sources.md` and compares every figure and date with it.
+2. Does what the "what to check" column says.
+3. Sets `verified: true`, `verifiedAt` (the date, `YYYY-MM-DD`) and `verifiedBy` (their name) on that rule in `rules/zm.ts`. A test fails if a verified rule lacks any of these or an `https` source link, or if an unverified rule has them.
+
+A rule that starts or ends in the middle of a month is not rounded. It stays out of `zm.ts` until someone decides.
+
+### Tests
+
+`npm test` runs the engine tests and the app tests. It needs no network and no AWS access. `npm run build` and `npm run typecheck` pass before each commit.
+
+`npm run test:rls -- --confirm preview` is a separate script, not part of `npm test`. It checks on the **preview** environment that one user cannot see or change another user's rows. It needs the AWS CLI signed in (`aws login`), the preview environment deployed with the migrations, and a go-ahead, because it creates two test users and deletes them at the end. It refuses to run without `--confirm preview`, and it refuses to run against production. `npm run test:rls -- --list` prints the checks without running anything.
+
+### Out of scope for now
+
+Pay runs, payslips and share links, arrears estimates, AI and the law guide, edit and remove screens for workers and pay changes, demo household creation and cleanup, business employers in the screens, leave balances, advances, offline caching and the service worker.
 
 ## Keep-alive
 

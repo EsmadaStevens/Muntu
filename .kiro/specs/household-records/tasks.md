@@ -113,7 +113,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R10, R11, R13.3, R14.3.
   - Commit: "household-records: add the add-a-worker form with the live check".
 
-- [ ] 16. Wording, accessibility and documentation sweep
+- [x] 16. Wording, accessibility and documentation sweep
   - Tests first: render every screen in every state (signed out, set-up, dashboard empty and full, list, form idle, form with errors, each live-check state, failure) and scan all rendered text for the banned words and for status codes; scan the rendered forms for the forbidden fields; check every input has a label and every error is tied to its field.
   - Update `README.md`: the three tables and what each column means, `add_worker`, `rules/zm.ts` and `rules/zm.sources.md` and how a person verifies a rule, the `test:rls` script and what it needs, the rule that a later "add a pay change" feature must enforce the start-month check, and what is out of scope.
   - Requirements: R12, R13, R15.4.

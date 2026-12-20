@@ -101,7 +101,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R7.
   - Commit: "household-records: add the sign-in gate and household set-up".
 
-- [ ] 14. Dashboard and worker list
+- [x] 14. Dashboard and worker list
   - Tests first: the dashboard shows the email, the worker count, "Add a worker", the list link, the first-worker prompt when empty, the unverified-rates notice, and **no wage, contribution, arrears or penalty figure**; the list shows name, role, plain worker type, start date, the pay in force as `K1,300.00` with its month, "Pay starts <month>" when later, the employer's own NAPSA words, orders by name, shows the empty prompt; loading, error and "Try again" for both pages; 50 workers render.
   - Add `Dashboard.tsx`, `WorkerList.tsx`, `src/app/page.tsx` and `src/app/workers/page.tsx`.
   - Requirements: R8, R9.

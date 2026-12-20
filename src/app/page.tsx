@@ -1,10 +1,10 @@
 import { AuthGate } from '@/components/AuthGate';
-import { copy } from '@/lib/copy';
+import { Dashboard } from '@/components/Dashboard';
 
 export default function Home() {
   return (
     <AuthGate>
-      <h1>{copy.dashboard.heading}</h1>
+      <Dashboard />
     </AuthGate>
   );
 }

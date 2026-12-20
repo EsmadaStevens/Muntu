@@ -97,6 +97,7 @@ export const copy = {
       other: 'Other allowance',
       napsa: 'Is the worker registered with NAPSA?',
     },
+    payHeading: 'Pay',
     allowancesHeading: 'Allowances (leave empty if none)',
     roles: ['Maid', 'Housekeeper', 'Gardener', 'Guard', 'Nanny', 'Cook', 'Driver'],
     otherRoleOption: 'Other',
@@ -154,6 +155,8 @@ export const copy = {
       `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is at or above the minimum.`,
     shortfall: (rulesDatedIso: string, totalShortNgwee: number) =>
       `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is ${money(totalShortNgwee)} below the minimum.`,
+    shortfallParts: (rulesDatedIso: string) =>
+      `Calculated using the rules dated ${formatDate(rulesDatedIso)}, the total meets the minimum, but some parts of the pay are below their own minimum.`,
     shortComponent: (label: string, shortNgwee: number) => `${label}: ${money(shortNgwee)} short`,
     total: (shortNgwee: number) => `Total: ${money(shortNgwee)} short`,
     componentLabels: {

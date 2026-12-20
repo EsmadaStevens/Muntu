@@ -17,6 +17,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'minimumWageCheck.unverified': [['Domestic worker minimum wage']],
   'minimumWageCheck.pass': [['2026-12-01']],
   'minimumWageCheck.shortfall': [['2026-12-01', 5000], ['2026-12-01', 123456]],
+  'minimumWageCheck.shortfallParts': [['2026-12-01']],
   'minimumWageCheck.shortComponent': [['Basic pay', 5000], ['Transport allowance', 5]],
   'minimumWageCheck.total': [[5000], [0]],
 };

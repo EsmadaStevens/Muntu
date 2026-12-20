@@ -107,7 +107,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R8, R9.
   - Commit: "household-records: add the dashboard and worker list".
 
-- [ ] 15. Add a worker (form, live check and page)
+- [x] 15. Add a worker (form, live check and page)
   - Tests first: every field present and labelled; no field for a phone, NRC, ID, bank or address; each validation message beside its field, all together, focus on the first invalid one; kwacha cases (`1300`, `1,300`, `1300.50`, `1300.555`, `-5`, `abc`, overflow); the future-start-date note; the short-term note ("This may need review."); the four live-check states while typing, with rule sets injected; with the real rules file, no pass or shortfall appears; the check never disables Save; saving disables the button and shows "Saving..."; a double tap calls `add` once; success goes to `/workers`; failure keeps the typed values and shows a plain sentence; the payload carries whole-ngwee integers.
   - Add `AddWorkerForm.tsx`, `MinimumWageCheck.tsx` and `src/app/workers/new/page.tsx`.
   - Requirements: R10, R11, R13.3, R14.3.

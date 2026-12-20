@@ -71,7 +71,10 @@ export function describeMinimumWageCheck(input: CheckInput, deps: CheckDeps = { 
     return { kind: 'notVerified', reason: answer.reason, ruleName: answer.ruleName };
   }
 
-  const rulesDated = input.rules.find((r) => r.id === answer.ruleId)?.effectiveFrom ?? '';
+  const rule = input.rules.find((r) => r.id === answer.ruleId);
+  // The engine named a rule that is not in the list we gave it. That cannot happen; if it does, say nothing about the pay.
+  if (rule === undefined) return { kind: 'notVerified', reason: 'missing', ruleName: FALLBACK_NAME };
+  const rulesDated = rule.effectiveFrom;
   if (answer.status === 'pass') return { kind: 'pass', rulesDated };
 
   return {

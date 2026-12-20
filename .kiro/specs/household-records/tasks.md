@@ -134,7 +134,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R14.4, R14.5, R15.2, R15.3.
   - Commit (only if code changed): "household-records: fixes found on preview".
 
-- [ ] 19. Final verification
+- [x] 19. Final verification
   - Run the full set again from a clean state: `npm test`, `npm run typecheck`, `npm run build`, the adapter build. Check `git status` is clean, `migrations/` holds only the two applied files, and `rules/zm.sources.md` matches `rules/zm.ts`.
   - Write the hand-off: what is done, what remains unverified, what the production steps are (the push applies the migrations), and the follow-ups (edit and remove screens, add a pay change, the keep-alive read of `employers`, demo creation and cleanup).
   - Requirements: R14.6, R15.

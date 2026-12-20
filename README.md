@@ -90,7 +90,7 @@ A rule that starts or ends in the middle of a month is not rounded. It stays out
 
 `npm test` runs the engine tests and the app tests. It needs no network and no AWS access. `npm run build` and `npm run typecheck` pass before each commit.
 
-`npm run test:rls -- --confirm preview` is a separate script, not part of `npm test`. It checks on the **preview** environment that one user cannot see or change another user's rows. It needs the AWS CLI signed in (`aws login`), the preview environment deployed with the migrations, and a go-ahead, because it creates two test users and deletes them at the end. It refuses to run without `--confirm preview`, and it refuses to run against production. `npm run test:rls -- --list` prints the checks without running anything.
+`npm run test:rls -- --confirm preview` is a separate script, not part of `npm test`. It checks on the **preview** environment that one user cannot see or change another user's rows. It needs the AWS CLI signed in (`aws login`), Docker (or Finch) running, or a psql 16+ named in `AWS_AMPLIFY_PSQL_BIN`, because its operator SQL and `db lint` run through psql, the preview environment deployed with the migrations, run from this repository folder (`npm run` does that), and a go-ahead, because it creates two test users and deletes them at the end. It refuses to run without `--confirm preview`, and it refuses to run against production. `npm run test:rls -- --list` prints the checks without running anything.
 
 ### Out of scope for now
 

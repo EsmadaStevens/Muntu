@@ -115,9 +115,9 @@ describe('copy', () => {
       'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
     );
     expect(copy.workerList.napsa).toEqual({
-      yes: 'Employer says registered',
-      no: 'Employer says not registered',
-      unsure: 'Not sure',
+      yes: 'NAPSA registration (employer says): registered',
+      no: 'NAPSA registration (employer says): not registered',
+      unsure: 'NAPSA registration (employer says): not sure',
     });
     expect(copy.shell.sampleHousehold).toBe('Sample household');
     expect(copy.addWorker.saving).toBe('Saving...');
@@ -163,7 +163,7 @@ describe('the word checks catch bad sentences', () => {
     expect(bad(BANNED, 'This is general information, not legal advice.')).toBe(false);
   });
   it('accepts a plain sentence', () => {
-    const text = 'Employer says registered';
+    const text = 'NAPSA registration (employer says): registered';
     expect(bad(BANNED, text) || bad(AGENCY_CLAIMS, text) || bad(ARREARS_WORDS, text) || bad(STATUS_CODES, text)).toBe(false);
   });
 });

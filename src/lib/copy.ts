@@ -72,9 +72,9 @@ export const copy = {
     payStartsLater: (startsOnIso: string) => `Pay starts ${formatMonth(startsOnIso)}`,
     noPay: 'No pay recorded yet',
     napsa: {
-      yes: 'Employer says registered',
-      no: 'Employer says not registered',
-      unsure: 'Not sure',
+      yes: 'NAPSA registration (employer says): registered',
+      no: 'NAPSA registration (employer says): not registered',
+      unsure: 'NAPSA registration (employer says): not sure',
     },
     shortTermNote: 'This may need review.',
   },

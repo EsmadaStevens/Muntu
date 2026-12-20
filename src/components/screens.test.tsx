@@ -134,7 +134,7 @@ describe('every screen in every state', () => {
     const full = renderWithProviders(<WorkerList />, { api: fakeApi({ workers: { list: async () => ok(WORKERS) } }) });
     await screen.findByRole('heading', { name: 'Mary Banda' });
     const text = sweep('list full');
-    expect(text).toContain('Employer says registered');
+    expect(text).toContain('NAPSA registration (employer says): registered');
     expect(text).toContain('Pay starts February 2027');
     full.unmount();
 

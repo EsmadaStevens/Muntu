@@ -6,13 +6,21 @@ import type { CheckView } from '@/lib/minimumWageCheck';
 const labelFor = (name: string): string =>
   (copy.minimumWageCheck.componentLabels as Record<string, string | undefined>)[name] ?? name;
 
+/** The colour of each state. Green only for a pass, which exists only when a verified rule applies. */
+const CLASS_FOR: Record<CheckView['kind'], string> = {
+  empty: '',
+  notVerified: 'check-caution',
+  pass: 'check-pass',
+  shortfall: 'check-error',
+};
+
 /**
  * Shows what the engine said about the pay, in one place, announced politely. It reads the view and
  * adds nothing: a pass or a shortfall appears only when the view says so.
  */
 export function MinimumWageCheck({ view }: { view: CheckView }) {
   return (
-    <div className="check" role="status" aria-live="polite">
+    <div className={`check ${CLASS_FOR[view.kind]}`.trim()} role="status" aria-live="polite">
       <Body view={view} />
     </div>
   );

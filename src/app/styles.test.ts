@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -34,19 +34,89 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 };
-const variable = (name: string) => {
-  const m = new RegExp(`${name}\\s*:\\s*(#[0-9a-fA-F]{3,6})`).exec(css);
-  if (!m) throw new Error(`The stylesheet has no ${name} colour.`);
-  return m[1]!;
+const token = (name: string): string => {
+  const m = new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(css);
+  if (!m) throw new Error(`The stylesheet has no ${name} token.`);
+  return m[1]!.trim();
 };
+const colour = (name: string) => token(name).toLowerCase();
+
+describe('design tokens', () => {
+  it('defines every colour with the agreed value', () => {
+    const expected: Record<string, string> = {
+      '--color-primary': '#763a00',
+      '--color-on-primary': '#ffffff',
+      '--color-primary-hover': '#9a4d00',
+      '--color-page': '#faf9f5',
+      '--color-card': '#ffffff',
+      '--color-panel': '#f4f4f0',
+      '--color-border': '#dac2b3',
+      '--color-text': '#1b1c1a',
+      '--color-muted': '#544338',
+      '--color-link': '#216293',
+      '--color-positive': '#1b6b3a',
+      '--color-positive-bg': '#e6f4ec',
+      '--color-caution': '#a65300',
+      '--color-caution-bg': '#fff3e0',
+      '--color-error': '#ba1a1a',
+      '--color-error-bg': '#ffdad6',
+    };
+    for (const [name, value] of Object.entries(expected)) expect(colour(name), name).toBe(value);
+  });
+
+  it('defines the radii, the spacing and the page margin', () => {
+    const expected: Record<string, string> = {
+      '--radius-sm': '8px',
+      '--radius-md': '12px',
+      '--radius-lg': '16px',
+      '--radius-xl': '24px',
+      '--radius-pill': '999px',
+      '--space-1': '4px',
+      '--space-2': '8px',
+      '--space-3': '16px',
+      '--space-4': '24px',
+      '--space-5': '32px',
+      '--space-6': '40px',
+      '--page-margin': '24px',
+    };
+    for (const [name, value] of Object.entries(expected)) expect(token(name), name).toBe(value);
+  });
+
+  it('defines the tokens on :root, once', () => {
+    const root = rules.find((r) => r.selector === ':root');
+    expect(root).toBeTruthy();
+    for (const name of ['--color-primary', '--radius-md', '--space-3', '--page-margin']) {
+      expect((css.match(new RegExp(`${name}\\s*:`, 'g')) ?? []).length, name).toBe(1);
+    }
+  });
+
+  it('uses the tokens: no hex colour outside :root', () => {
+    for (const r of rules.filter((x) => x.selector !== ':root')) {
+      expect(r.body, r.selector).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    }
+  });
+
+  it('uses the tokens: no pixel radius or spacing outside :root, except the 44 px target and the focus outline', () => {
+    for (const r of rules.filter((x) => x.selector !== ':root')) {
+      for (const [, prop, value] of r.body.matchAll(/(?:^|[;\s])((?:border-)?radius|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap)\s*:\s*([^;]+)/g)) {
+        expect(value, `${r.selector} { ${prop}: ${value} }`).not.toMatch(/\d+(\.\d+)?(px|rem)\b/);
+      }
+    }
+  });
+});
 
 describe('globals.css', () => {
   it('has rules to read', () => {
-    expect(rules.length).toBeGreaterThan(10);
+    expect(rules.length).toBeGreaterThan(20);
   });
 
   it('has no transition, animation, keyframes, smooth scrolling or web font', () => {
-    expect(css).not.toMatch(/transition|animation|@keyframes|@font-face|scroll-behavior\s*:\s*smooth|@import/i);
+    expect(css).not.toMatch(/transition|animation|@keyframes|@font-face|scroll-behavior\s*:\s*smooth/i);
+  });
+
+  it('loads nothing from outside: no @import, no remote url(), no CDN, no icon font', () => {
+    expect(css).not.toMatch(/@import|url\(\s*['"]?\s*(https?:)?\/\//i);
+    expect(raw).not.toMatch(/cdn|fonts\.googleapis|fonts\.gstatic|material.?symbols|icon.?font|font-?awesome/i);
   });
 
   it('uses only the system font stack', () => {
@@ -60,6 +130,13 @@ describe('globals.css', () => {
     }
     const body = rules.find((r) => r.selector === 'body')!;
     expect(body.body).toMatch(/font-family\s*:\s*system-ui/);
+  });
+
+  it('shows money in tabular figures', () => {
+    const body = rules.find((r) => r.selector === 'body')!;
+    expect(body.body).toMatch(/font-variant-numeric\s*:\s*tabular-nums/);
+    const money = rules.find((r) => r.selector === '.money');
+    expect(money?.body).toMatch(/font-variant-numeric\s*:\s*tabular-nums/);
   });
 
   it('declares no width or height under 44 px for anything a finger taps', () => {
@@ -89,13 +166,99 @@ describe('globals.css', () => {
     expect(css).toMatch(/\.page\s*\{[^}]*max-width/);
     expect(css).not.toMatch(/min-width\s*:\s*(3[3-9]\d|[4-9]\d\d)px/);
   });
+});
 
-  it('has text contrast of at least 4.5:1 on the background', () => {
-    const bg = variable('--bg');
-    for (const name of ['--fg', '--muted', '--error', '--link']) {
-      expect(contrast(variable(name), bg), name).toBeGreaterThanOrEqual(4.5);
+describe('contrast', () => {
+  const PAIRS: [string, string, string][] = [
+    ['--color-on-primary', '--color-primary', 'button text'],
+    ['--color-on-primary', '--color-primary-hover', 'button text on hover'],
+    ['--color-primary', '--color-card', 'secondary button text'],
+    ['--color-text', '--color-page', 'text on the page'],
+    ['--color-text', '--color-card', 'text on a card'],
+    ['--color-text', '--color-panel', 'text on a panel'],
+    ['--color-text', '--color-error-bg', 'text in the error summary'],
+    ['--color-muted', '--color-page', 'muted text on the page'],
+    ['--color-muted', '--color-card', 'muted text on a card'],
+    ['--color-muted', '--color-panel', 'muted text on a panel (also disabled buttons)'],
+    ['--color-link', '--color-page', 'link on the page'],
+    ['--color-link', '--color-card', 'link on a card'],
+    ['--color-link', '--color-panel', 'link on a panel'],
+    ['--color-positive', '--color-positive-bg', 'positive'],
+    ['--color-caution', '--color-caution-bg', 'caution'],
+    ['--color-error', '--color-error-bg', 'error'],
+    ['--color-error', '--color-page', 'error text on the page'],
+    ['--color-error', '--color-card', 'error text on a card'],
+  ];
+
+  it.each(PAIRS)('%s on %s is at least 4.5:1 (%s)', (fg, bg) => {
+    expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the edge of a form control is at least 3:1 against every background it sits on', () => {
+    for (const bg of ['--color-card', '--color-page', '--color-panel']) {
+      expect(contrast(colour('--color-border-control'), colour(bg)), bg).toBeGreaterThanOrEqual(3);
     }
-    expect(contrast(variable('--button-fg'), variable('--button-bg'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the decorative card border is the only edge allowed to be lighter, and no control uses it', () => {
+    expect(contrast(colour('--color-border'), colour('--color-card'))).toBeLessThan(3);
+    for (const r of rules.filter((x) => /(^|[\s,.])(input|select|textarea)\b/.test(x.selector))) {
+      expect(r.body, r.selector).not.toMatch(/var\(--color-border\)/);
+    }
+  });
+
+  it('uses every pair the stylesheet declares: the colour tokens in rules are all covered by a pair above', () => {
+    const covered = new Set(PAIRS.flatMap(([a, b]) => [a, b]));
+    const used = new Set([...css.matchAll(/var\((--color-[a-z-]+)\)/g)].map((m) => m[1]!));
+    // Edges are not text and are checked on their own above.
+    for (const name of used) {
+      if (name === '--color-border' || name === '--color-border-control') continue;
+      expect(covered.has(name), `${name} is used but not in a contrast pair`).toBe(true);
+    }
+  });
+});
+
+describe('colour states', () => {
+  it('positive green is used by one selector only: .check-pass', () => {
+    const users = rules.filter((r) => r.selector !== ':root' && /var\(--color-positive/.test(r.body));
+    expect(users.length).toBeGreaterThan(0);
+    for (const r of users) expect(r.selector).toBe('.check-pass');
+  });
+
+  it('caution and error have their own selectors, and neither uses green', () => {
+    for (const sel of ['.check-caution', '.check-error', '.notice']) {
+      const r = rules.find((x) => x.selector === sel)!;
+      expect(r, sel).toBeTruthy();
+      expect(r.body, sel).not.toMatch(/positive/);
+    }
+    expect(rules.find((x) => x.selector === '.check-caution')!.body).toMatch(/--color-caution/);
+    expect(rules.find((x) => x.selector === '.check-error')!.body).toMatch(/--color-error/);
+  });
+});
+
+describe('nothing from outside the app', () => {
+  const root = join(__dirname, '..', '..');
+  it('has no Tailwind, no CDN, no icon font and no web font in the project', () => {
+    const pkg = readFileSync(join(root, 'package.json'), 'utf8');
+    expect(pkg).not.toMatch(/tailwind|fontsource|font-?awesome|material-symbols|@mui|bootstrap/i);
+    for (const name of ['tailwind.config.js', 'tailwind.config.ts', 'tailwind.config.mjs', 'postcss.config.js', 'postcss.config.mjs']) {
+      expect(existsSync(join(root, name)), name).toBe(false);
+    }
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(ts|tsx|css)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) files.push(full);
+      }
+    };
+    walk(join(root, 'src'));
+    expect(files.length).toBeGreaterThan(10);
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).not.toMatch(/tailwind|fonts\.googleapis|fonts\.gstatic|cdn\.|cdnjs|unpkg\.com|jsdelivr|font-?awesome|material-symbols/i);
+      expect(text, f).not.toMatch(/@font-face|<link[^>]+stylesheet/i);
+    }
   });
 });
 
@@ -108,5 +271,9 @@ describe('the style checks can fail', () => {
   it('contrast() rejects light grey on white and accepts black on white', () => {
     expect(contrast('#999999', '#ffffff')).toBeLessThan(4.5);
     expect(contrast('#000000', '#ffffff')).toBeGreaterThan(20);
+  });
+  it('rulesOf() finds a hex colour that a rule hides outside :root', () => {
+    const bad = rulesOf('.x { color: #123456; } :root { --a: #fff; }');
+    expect(bad.find((r) => r.selector === '.x')!.body).toMatch(/#[0-9a-f]{6}/);
   });
 });

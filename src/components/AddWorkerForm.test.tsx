@@ -387,6 +387,47 @@ describe('the live minimum-wage check', () => {
     }
   });
 
+  describe('colour classes', () => {
+    const has = (c: string) => status().classList.contains(c);
+
+    it('the empty view has no state colour', () => {
+      setup({ rules: VERIFIED_RULES });
+      expect(has('check-pass') || has('check-caution') || has('check-error')).toBe(false);
+    });
+    it('a pass is the only view that gets the green class', async () => {
+      const { user } = setup({ rules: VERIFIED_RULES });
+      await user.type(field(F.basic), '1000');
+      expect(has('check-pass')).toBe(true);
+      expect(has('check-caution') || has('check-error')).toBe(false);
+    });
+    it('a shortfall gets the error class and never the green one', async () => {
+      const { user } = setup({ rules: VERIFIED_RULES });
+      await user.type(field(F.basic), '900');
+      expect(has('check-error')).toBe(true);
+      expect(has('check-pass')).toBe(false);
+    });
+    it('"rate not verified" (unverified or missing) gets the caution class and never the green one', async () => {
+      const a = setup({ rules: UNVERIFIED_RULES });
+      await a.user.type(field(F.basic), '1000');
+      expect(has('check-caution')).toBe(true);
+      expect(has('check-pass')).toBe(false);
+    });
+    it('a missing rule gets the caution class too', async () => {
+      const { user } = setup({ rules: [] });
+      await user.type(field(F.basic), '1000');
+      expect(has('check-caution')).toBe(true);
+      expect(has('check-pass')).toBe(false);
+    });
+    it('with the real rules file, the green class never appears', async () => {
+      const { user } = setup({ rules: zmRules });
+      for (const pay of ['0', '1100', '5000']) {
+        await user.clear(field(F.basic));
+        await user.type(field(F.basic), pay);
+        expect(has('check-pass'), pay).toBe(false);
+      }
+    });
+  });
+
   it('never disables Save, in any state', async () => {
     const { user } = setup({ rules: VERIFIED_RULES });
     expect(save().hasAttribute('disabled')).toBe(false);

@@ -1,13 +1,42 @@
-/* Mobile first. System fonts, one column, 44 px touch targets, visible focus, no motion. */
+/*
+ * Mobile first. System fonts, one column, 44 px touch targets, visible focus, no motion.
+ * Every colour, radius and space comes from the tokens below. Nothing is loaded from outside.
+ */
 :root {
-  --bg: #ffffff;
-  --fg: #1a1a1a;
-  --muted: #4d4d4d;
-  --error: #b00020;
-  --link: #0b4f9e;
-  --border: #6b6b6b;
-  --button-bg: #0b4f9e;
-  --button-fg: #ffffff;
+  /* Colours */
+  --color-primary: #763a00;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #9a4d00;
+  --color-page: #faf9f5;
+  --color-card: #ffffff;
+  --color-panel: #f4f4f0;
+  --color-border: #dac2b3; /* decorative edges of cards and panels */
+  --color-border-control: #8a7567; /* the edge of an input, select or choice: at least 3:1 */
+  --color-text: #1b1c1a;
+  --color-muted: #544338;
+  --color-link: #216293;
+  --color-positive: #1b6b3a;
+  --color-positive-bg: #e6f4ec;
+  --color-caution: #a65300;
+  --color-caution-bg: #fff3e0;
+  --color-error: #ba1a1a;
+  --color-error-bg: #ffdad6;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 40px;
+  --page-margin: 24px;
 }
 
 * {
@@ -19,8 +48,9 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--fg);
-  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-page);
 }
 
 h1,
@@ -30,17 +60,21 @@ h3 {
 }
 
 a {
-  color: var(--link);
+  color: var(--color-link);
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
 }
 
 .page {
   max-width: 28rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: var(--space-3) var(--page-margin);
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 
 .shell-header {
@@ -48,22 +82,25 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .badge {
   display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--fg);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   font-weight: 700;
 }
 
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -77,13 +114,13 @@ a {
 
 .field {
   display: block;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-3);
 }
 
 .field label,
 .field .label {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
   font-weight: 600;
 }
 
@@ -91,18 +128,21 @@ a {
 .field select {
   display: block;
   width: 100%;
-  padding: 0.5rem;
+  padding: var(--space-2);
   font-size: 1rem;
-  border: 1px solid var(--border);
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
 }
 
 .field-hint {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
 }
 
 fieldset {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-3);
   padding: 0;
   border: 0;
 }
@@ -115,13 +155,13 @@ legend {
 .choice {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 44px;
 }
 
 .row {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .row > * {
@@ -130,12 +170,19 @@ legend {
 
 button,
 .button {
-  padding: 0.5rem 1rem;
+  padding: var(--space-2) var(--space-3);
   font-size: 1rem;
-  color: var(--button-fg);
-  background: var(--button-bg);
-  border: 1px solid var(--button-bg);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
   text-decoration: none;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 .button {
@@ -144,9 +191,9 @@ button,
 }
 
 button:disabled {
-  color: var(--fg);
-  background: var(--bg);
-  border-color: var(--border);
+  color: var(--color-muted);
+  background: var(--color-panel);
+  border-color: var(--color-border-control);
 }
 
 input,
@@ -163,54 +210,89 @@ input[type='checkbox'] {
 }
 
 .secondary {
-  color: var(--link);
-  background: var(--bg);
-  border-color: var(--link);
+  color: var(--color-primary);
+  background: var(--color-card);
+  border-color: var(--color-primary);
+}
+
+button.secondary:hover:not(:disabled) {
+  color: var(--color-on-primary);
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 :focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--color-link);
   outline-offset: 2px;
 }
 
 .error,
 .field-error {
-  color: var(--error);
+  color: var(--color-error);
 }
 
 .field-error {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
   font-weight: 600;
 }
 
 .summary {
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  border: 2px solid var(--error);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-error-bg);
+  border: 2px solid var(--color-error);
+  border-radius: var(--radius-md);
 }
 
 .card {
-  margin-bottom: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .card h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
 }
 
 .card p {
-  margin: 0.125rem 0;
+  margin: var(--space-1) 0;
 }
 
 .notice {
-  margin: 1rem 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  color: var(--color-caution);
+  background: var(--color-caution-bg);
+  border: 1px solid var(--color-caution);
+  border-radius: var(--radius-md);
 }
 
 .check {
-  margin: 1rem 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* The live check's states. Only a verified rule that passes is ever green. */
+.check-pass {
+  color: var(--color-positive);
+  background: var(--color-positive-bg);
+  border-color: var(--color-positive);
+}
+
+.check-caution {
+  color: var(--color-caution);
+  background: var(--color-caution-bg);
+  border-color: var(--color-caution);
+}
+
+.check-error {
+  color: var(--color-error);
+  background: var(--color-error-bg);
+  border-color: var(--color-error);
 }

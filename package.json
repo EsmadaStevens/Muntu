@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run && npm test --workspaces --if-present",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rls": "node scripts/rls-check.mjs"
   },
   "dependencies": {
     "@muntu/engine": "*",

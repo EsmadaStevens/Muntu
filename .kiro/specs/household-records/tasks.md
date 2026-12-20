@@ -119,7 +119,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R12, R13, R15.4.
   - Commit: "household-records: wording, accessibility and documentation sweep".
 
-- [ ] 17. The RLS isolation script (not run yet)
+- [x] 17. The RLS isolation script (not run yet)
   - Tests first (offline): the script's pure helpers: it refuses without `--confirm preview`, refuses when the preview and production backend URLs are the same, builds operator SQL only from fixed text and validated ids (no string from users or the network goes into SQL), prints the list of checks with `--list`, and sets a non-zero exit code when any check or any cleanup fails (tested with fake check results).
   - Add `scripts/rls-check.mjs` and the root script `test:rls` as in design 7.1 and R14.4. It is not part of `npm test`.
   - Requirements: R14.4, D14.

@@ -7,11 +7,11 @@ const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.ur
 describe('test configuration (R14.6)', () => {
   const config = read('../../vitest.config.mts');
 
-  it('the app tests include only src and rules, so the engine tests are never run twice', () => {
+  it('the app tests include only src, rules and scripts, so the engine tests are never run twice', () => {
     const includes = [...config.matchAll(/include:\s*\[([^\]]*)\]/g)].flatMap((m) => m[1]!.match(/'[^']+'/g) ?? []);
     expect(includes.length).toBeGreaterThan(0);
     for (const pattern of includes) {
-      expect(pattern).toMatch(/^'(src|rules)\//);
+      expect(pattern).toMatch(/^'(src|rules|scripts)\//);
       expect(pattern).not.toContain('packages');
     }
   });

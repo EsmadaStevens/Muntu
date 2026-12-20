@@ -125,7 +125,7 @@ Status: **approved**. Tasks are ticked as they are committed.
   - Requirements: R14.4, D14.
   - Commit: "household-records: add the RLS isolation script".
 
-- [ ] 18. Preview deployment and checks (**needs your go-ahead; stops here**)
+- [x] 18. Preview deployment and checks (**needs your go-ahead; stops here**)
   - Before anything: I show you the migration files and the exact commands, and wait for your go-ahead.
   - With your go-ahead: `aws amplifygen3 deploy` (preview only). Report the backend status, the migration list and the app URL.
   - With a second go-ahead, because it creates and deletes test users on preview: run `npm run test:rls -- --confirm preview`. Report every check and the emails of the test users created and deleted.

@@ -21,7 +21,7 @@ Built solo for the AWS "Amplify Your Ideas" hackathon (deadline Jan 15, 2027). T
 7. **Short-term jobs** (lowest priority): job record, payment receipt, history, and a repeat-hire flag.
 
 ## Polish (week 5, plan the data fields now)
-- **Demo household:** a "Try a demo household" button creates a fresh, isolated sample account (fictional names, labelled "Sample household"), deleted after 24 hours. AI calls are capped per demo account. Fields: `isDemo`, `expiresAt` on the employer.
+- **Demo household:** a "Try a demo household" button creates a fresh, isolated sample account (fictional names, labelled "Sample household"), deleted after 24 hours. There is no hosted AI for now, so there is no AI cap per demo account (if Bedrock access opens, calls are capped per account in code). Fields: `isDemo`, `expiresAt` on the employer.
 - **Payment reference:** optional mobile money transaction ID on each pay run (`paymentReference`), shown on the payslip.
 - **Low data:** system fonts, no animations, payslip page cached for offline viewing, export with a print stylesheet (no PDF library).
 

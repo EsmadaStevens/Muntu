@@ -47,7 +47,7 @@ How these run:
   - Requirements: R1.5, R14.
   - Commit: "pay-runs: add the optional household display name".
 
-- [ ] 5. The probe route and script (code only, nothing deployed)
+- [x] 5. The probe route and script (code only, nothing deployed)
   - Tests first (offline): the probe route answers 404 without the right token (`PROBE_TOKEN`) and never reveals why; with it, it answers a small JSON saying whether (a) a user client built from a JWT in the `Authorization` header can read `employers` and (b) a server-only client can run a harmless count on `employers`, each as `ok` or a short reason without any secret, row or id; the route's source never logs a token or a JWT; the probe script `scripts/probe-preview.mjs` refuses without `--confirm preview`, uses the same guard helpers as `rls-check`, and builds no SQL.
   - Add `src/server/clients.ts` (`userClient`, `adminClient`) with the new runtime dependency `@aws-sdk/credential-providers`; add the temporary `src/app/api/internal/probe/route.ts` and `scripts/probe-preview.mjs`. The script signs up one test user, calls `auth.token()`, sends the JWT to the deployed probe route, prints the answers, and deletes the user. **Neither is run in this task.**
   - Requirements: design DD2, DD10, DD12, risk "Server-only access from hosted code".

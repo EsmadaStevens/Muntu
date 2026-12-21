@@ -204,10 +204,14 @@ export function checkSql(sql: string): string[] {
 
   // Every policy is one per operation, to authenticated, with a real test (R2.4).
   const policies = parsePolicies(sql);
+  // A table needs exactly one policy for each operation that uthenticated has a grant for, and none for an operation it has no grant for.
+  const allGrants = parseGrants(sql);
   for (const t of tables) {
     for (const op of ['select', 'insert', 'update', 'delete']) {
+      const granted = allGrants.some((g) => g.table === t.name && g.roles.includes('authenticated') && g.privileges.some((p) => p.privilege === op));
       const n = policies.filter((p) => p.table === t.name && p.operation === op).length;
-      if (n !== 1) problems.push(`table ${t.name} has ${n} ${op} policies, it needs exactly 1`);
+      const wanted = granted ? 1 : 0;
+      if (n !== wanted) problems.push(`table ${t.name} has ${n} ${op} policies, it needs exactly ${wanted}`);
     }
   }
   for (const p of policies) {
@@ -262,21 +266,36 @@ export function checkFunctions(sql: string): string[] {
     const body = fn.body.replace(/'[^']*'/g, "''");
     for (const m of body.matchAll(/\b(from|join|into|update)\s+([a-z_][a-z0-9_.]*)/g)) {
       const target = m[2]!;
-      if (target.startsWith('v_') || target.includes('.')) continue;
+      if (target.startsWith('v_') || target.includes('.') || target === 'set') continue;
       problems.push(`${label} uses an unqualified name "${target}" after ${m[1]}`);
     }
 
-    const revoked = stmts.some(
-      (s) => s.startsWith(`revoke execute on function ${fn.name}(`) && /\bfrom public\b/.test(s) && /\banon\b/.test(s),
-    );
-    if (!revoked) problems.push(`${label} is not revoked from public and anon`);
-    const grants = stmts.filter((s) => s.startsWith(`grant execute on function ${fn.name}(`));
-    if (grants.length !== 1) problems.push(`${label} needs exactly one grant execute, found ${grants.length}`);
-    for (const g of grants) {
-      const roles = g.slice(g.lastIndexOf(' to ') + 4).split(',').map((r) => r.trim());
-      if (roles.length !== 1 || roles[0] !== 'authenticated') problems.push(`${label} is granted to ${roles.join(', ')}, not only authenticated`);
-    }
-    if (/\bcommit\b/.test(body)) problems.push(`${label} commits inside its body`);
+    // A trigger function is not called by a role, so it needs no execute grant.
+    if (/\) returns trigger\b/.test(fn.text)) {
+      if (stmts.some((s) => s.startsWith(`grant execute on function ${fn.name}(`))) problems.push(`${label} is a trigger function and should not be granted`);
+    } else {
+      const revokes = stmts.filter((s) => s.startsWith(`revoke execute on function ${fn.name}(`));
+      const grants = stmts.filter((s) => s.startsWith(`grant execute on function ${fn.name}(`));
+      const rolesOf = (s: string) => {
+        const to = s.lastIndexOf(' to ');
+        const from = s.lastIndexOf(' from ');
+        const rest = to > from ? s.slice(to + 4) : s.slice(from + 6);
+        return rest.split(',').map((r) => r.trim());
+      };
+      const grantedTo = grants.flatMap(rolesOf);
+      const serverOnly = grantedTo.length === 1 && grantedTo[0] === 'service_role';
+      // The server-only kind must be taken away from everyone a user can be.
+      const need = serverOnly ? ['public', 'anon', 'authenticated'] : ['public', 'anon'];
+      const revoked = revokes.some((s) => need.every((r) => rolesOf(s).includes(r)));
+      if (!revoked) problems.push(serverOnly ? `${label} is not revoked from public, anon and authenticated` : `${label} is not revoked from public and anon`);
+      if (grants.length !== 1) problems.push(`${label} needs exactly one grant execute, found ${grants.length}`);
+      for (const g of grants) {
+        const roles = rolesOf(g);
+        if (roles.length !== 1 || (roles[0] !== 'authenticated' && roles[0] !== 'service_role')) {
+          problems.push(`${label} is granted to ${roles.join(', ')}, not only authenticated`);
+        }
+      }
+    }    if (/\bcommit\b/.test(body)) problems.push(`${label} commits inside its body`);
   }
   return problems;
 }

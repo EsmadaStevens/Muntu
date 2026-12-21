@@ -35,7 +35,7 @@ How these run:
   - Requirements: R5.3, R5.5, R5.7, R6, R7, R9.1.
   - Commit: "pay-runs: add the shared pay-run, advance, token and WhatsApp libraries".
 
-- [ ] 3. Migrations and the static check
+- [x] 3. Migrations and the static check
   - Tests first (extend `src/test/migrations.test.ts` and `sql.ts` as needed): the five new files exist with later timestamps than the two applied files; each new table has `enable row level security`; no grant to `anon`; every foreign key has `on delete cascade`; no `using (true)`; no `security definer`; every policy is `to authenticated`; the user grants on `pay_runs` list only `worker_id, month, basic_ngwee, other_pay, holidays_worked, other_deductions, payment_reference` for insert and the same without `worker_id` and `month` for update, and never a frozen column or `advances_taken_in`; `advances` update grant is `acknowledged_on` only and there is no delete grant; `payslip_shares` has no delete grant and no `expires_at` grant; the guard triggers and the frozen check exist; `finalise_pay_run` is revoked from `public`, `anon` and `authenticated` and granted to `service_role` only; every function sets `search_path` to empty; column allowlists equal the lists in R1 (and `employers` plus `display_name`); no `drop`, `truncate` or retype.
   - Add the five migration files of design section 3. Allow `service_role` grants in the static grant parser while still refusing `anon`.
   - Requirements: R1, R2, R3, R4.

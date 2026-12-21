@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback } from 'react';
 import { copy } from '@/lib/copy';
+import { HouseholdName } from './HouseholdName';
 import { LoadState } from './LoadState';
 import { useApi } from './Providers';
 import { UnverifiedRatesNotice } from './UnverifiedRatesNotice';
@@ -17,6 +18,7 @@ export function Dashboard() {
   return (
     <div>
       <h1>{copy.dashboard.heading}</h1>
+      <HouseholdName />
       <UnverifiedRatesNotice />
       <LoadState
         state={result.state}

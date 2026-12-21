@@ -35,6 +35,18 @@ export const copy = {
     confirming: 'Setting up...',
   },
 
+  householdName: {
+    label: 'Household name',
+    hint: 'Optional. For example, Zimba household. It is shown on payslips.',
+    tooLong: 'The household name can have at most 60 characters.',
+    show: (name: string) => `Household: ${name}`,
+    add: 'Add a household name',
+    change: 'Change the household name',
+    save: 'Save the name',
+    saving: 'Saving...',
+    cancel: 'Cancel',
+  },
+
   shell: {
     signOut: 'Sign out',
     sampleHousehold: 'Sample household',

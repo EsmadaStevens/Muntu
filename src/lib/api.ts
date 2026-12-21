@@ -13,6 +13,8 @@ export interface Household {
   employerType: 'household' | 'business';
   isDemo: boolean;
   expiresAt: string | null;
+  /** The name the employer typed, for example "Zimba household", or null. */
+  displayName: string | null;
 }
 
 /** One pay change, in whole ngwee. */
@@ -63,7 +65,10 @@ export interface AppApi {
   household: {
     /** `null` when the user has no household yet. */
     get(): Promise<ApiResult<Household | null>>;
-    create(): Promise<ApiResult<Household>>;
+    /** Makes the household. The display name is optional and is sent only when there is one. */
+    create(displayName?: string | null): Promise<ApiResult<Household>>;
+    /** Changes or clears (null) the display name of the household with this id. */
+    updateName(id: string, displayName: string | null): Promise<ApiResult<Household>>;
   };
   workers: {
     list(): Promise<ApiResult<WorkerWithPay[]>>;
@@ -93,6 +98,7 @@ interface InsertBuilder {
 interface TableBuilder {
   select(columns: string): SelectBuilder;
   insert(row: Record<string, unknown>): InsertBuilder;
+  update(row: Record<string, unknown>): { eq(column: string, value: string): { select(columns: string): { single(): PromiseLike<Resp> } } };
 }
 export interface BackendLike {
   auth: {
@@ -166,7 +172,8 @@ function readHousehold(value: unknown): Household {
   if (r.employer_type !== 'household' && r.employer_type !== 'business') throw new BadRow();
   if (typeof r.is_demo !== 'boolean') throw new BadRow();
   if (r.expires_at !== null && typeof r.expires_at !== 'string') throw new BadRow();
-  return { id: str(r.id), employerType: r.employer_type, isDemo: r.is_demo, expiresAt: r.expires_at };
+  if (r.display_name !== null && r.display_name !== undefined && typeof r.display_name !== 'string') throw new BadRow();
+  return { id: str(r.id), employerType: r.employer_type, isDemo: r.is_demo, expiresAt: r.expires_at, displayName: r.display_name ?? null };
 }
 
 function readWorker(value: unknown): WorkerWithPay {
@@ -195,7 +202,7 @@ function readWorker(value: unknown): WorkerWithPay {
   };
 }
 
-const HOUSEHOLD_COLUMNS = 'id,employer_type,is_demo,expires_at';
+const HOUSEHOLD_COLUMNS = 'id,employer_type,is_demo,expires_at,display_name';
 
 /** The exact select for the worker list: workers with their pay changes embedded. */
 export const WORKERS_SELECT =
@@ -285,11 +292,10 @@ export function createAppApi(source: BackendLike | (() => BackendLike)): AppApi 
 
     household: {
       get: getHousehold,
-      async create() {
-        const created = await run(
-          () => be().from('employers').insert({ employer_type: 'household' }).select(HOUSEHOLD_COLUMNS).single(),
-          readHousehold,
-        );
+      async create(displayName) {
+        const row: Record<string, unknown> = { employer_type: 'household' };
+        if (displayName) row.display_name = displayName;
+        const created = await run(() => be().from('employers').insert(row).select(HOUSEHOLD_COLUMNS).single(), readHousehold);
         if (created.ok) return created;
         // Two tabs at once: the unique key refuses the second row. If the household now exists, that is success.
         if (created.kind === 'refused') {
@@ -298,6 +304,8 @@ export function createAppApi(source: BackendLike | (() => BackendLike)): AppApi 
         }
         return created;
       },
+      updateName: (id, displayName) =>
+        run(() => be().from('employers').update({ display_name: displayName }).eq('id', id).select(HOUSEHOLD_COLUMNS).single(), readHousehold),
     },
 
     workers: {

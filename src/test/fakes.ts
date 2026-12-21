@@ -3,7 +3,7 @@
 import { vi } from 'vitest';
 import type { AppApi, ApiResult, Household, WorkerWithPay } from '@/lib/api';
 
-export const HOUSEHOLD: Household = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null };
+export const HOUSEHOLD: Household = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null, displayName: null };
 
 export const ok = <T,>(data: T): ApiResult<T> => ({ ok: true, data });
 export const failure = <T,>(message: string, kind: 'network' | 'signedOut' | 'refused' | 'failed' = 'failed'): ApiResult<T> => ({
@@ -31,7 +31,8 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
     },
     household: {
       get: vi.fn(h.get ?? (async () => ok<Household | null>(HOUSEHOLD))),
-      create: vi.fn(h.create ?? (async () => ok(HOUSEHOLD))),
+      create: vi.fn(h.create ?? (async (displayName?: string | null) => ok({ ...HOUSEHOLD, displayName: displayName ?? null }))),
+      updateName: vi.fn(h.updateName ?? (async (_id: string, displayName: string | null) => ok({ ...HOUSEHOLD, displayName }))),
     },
     workers: {
       list: vi.fn(w.list ?? (async () => ok<WorkerWithPay[]>([]))),

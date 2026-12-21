@@ -7,6 +7,7 @@ import type { KwachaError } from './kwacha';
 // "every function has a sample" test, so a new sentence cannot slip past the word checks.
 const SAMPLES: Record<string, unknown[][]> = {
   'shell.signedInAs': [['mary@example.org']],
+  'householdName.show': [['Zimba household']],
   'dashboard.workerCount': [[0], [1], [2], [50]],
   'workerList.startedOn': [['2027-01-01'], ['2024-02-29']],
   'workerList.payInForce': [[130000, '2026-06-01'], [5, '2026-12-01'], [123456789, '2027-01-01']],

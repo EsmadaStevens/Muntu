@@ -20,6 +20,8 @@ type GateState =
 interface HouseholdContextValue {
   email: string;
   household: Household;
+  /** Replaces the household held in memory after it was changed (for example its display name). */
+  updateHousehold: (household: Household) => void;
 }
 
 const HouseholdContext = createContext<HouseholdContextValue | null>(null);
@@ -29,6 +31,12 @@ export function useHousehold(): HouseholdContextValue {
   const value = useContext(HouseholdContext);
   if (value === null) throw new Error('useHousehold is used outside a ready <AuthGate>.');
   return value;
+}
+
+/** The same, or 
+ull when there is no ready gate above (a screen shown on its own, as in a test). */
+export function useHouseholdMaybe(): HouseholdContextValue | null {
+  return useContext(HouseholdContext);
 }
 
 /**
@@ -112,7 +120,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
       );
     case 'ready':
       return (
-        <HouseholdContext.Provider value={{ email: state.email, household: state.household }}>
+        <HouseholdContext.Provider
+          value={{
+            email: state.email,
+            household: state.household,
+            updateHousehold: (household) => setState({ kind: 'ready', email: state.email, household }),
+          }}
+        >
           <AppShell email={state.email} isDemo={state.household.isDemo} onSignOut={() => void signOut()}>
             {children}
           </AppShell>

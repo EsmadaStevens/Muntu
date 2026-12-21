@@ -3,7 +3,7 @@
 
 /** The exact columns each table must have. A column added by mistake fails the check. */
 export const TABLE_COLUMNS = {
-  employers: ['id', 'owner_id', 'employer_type', 'is_demo', 'expires_at', 'created_at'],
+  employers: ['id', 'owner_id', 'employer_type', 'is_demo', 'expires_at', 'created_at', 'display_name'],
   workers: ['id', 'employer_id', 'name', 'role', 'worker_type', 'start_date', 'napsa_registered', 'created_at'],
   pay_changes: [
     'id',

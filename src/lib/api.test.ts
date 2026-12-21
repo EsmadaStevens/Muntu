@@ -46,6 +46,20 @@ function fakeBackend(queues: Record<string, Queued[]> = {}) {
           },
         };
       },
+      update: (row: unknown) => {
+        calls.push({ op: `${table}.update`, args: [row] });
+        return {
+          eq: (col: string, value: string) => {
+            calls.push({ op: `${table}.update.eq`, args: [col, value] });
+            return {
+              select: (cols: string) => {
+                calls.push({ op: `${table}.update.select`, args: [cols] });
+                return thenable(`${table}.update`, (op, args) => calls.push({ op: `${table}.update.${op}`, args }));
+              },
+            };
+          },
+        };
+      },
     }),
     rpc: (fn: string, args: object) => {
       calls.push({ op: `rpc.${fn}`, args: [args] });
@@ -62,8 +76,8 @@ const err = (status: number, code = '', message = 'raw database text'): Resp => 
   status,
 });
 
-const HOUSEHOLD_ROW = { id: 'h1', employer_type: 'household', is_demo: false, expires_at: null };
-const HOUSEHOLD = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null };
+const HOUSEHOLD_ROW = { id: 'h1', employer_type: 'household', is_demo: false, expires_at: null, display_name: null };
+const HOUSEHOLD = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null, displayName: null };
 
 const payload: AddWorkerPayload = {
   p_name: 'Test Worker',
@@ -84,7 +98,7 @@ describe('household.get', () => {
     const { backend, calls } = fakeBackend({ 'employers.select': [ok(null)] });
     const r = await createAppApi(backend).household.get();
     expect(r).toEqual({ ok: true, data: null });
-    expect(calls[0]).toEqual({ op: 'employers.select', args: ['id,employer_type,is_demo,expires_at'] });
+    expect(calls[0]).toEqual({ op: 'employers.select', args: ['id,employer_type,is_demo,expires_at,display_name'] });
   });
   it('returns the household when there is one', async () => {
     const { backend } = fakeBackend({ 'employers.select': [ok(HOUSEHOLD_ROW)] });
@@ -132,6 +146,43 @@ describe('household.create', () => {
     const r = await createAppApi(backend).household.create();
     expect(r).toMatchObject({ ok: false, kind: 'network' });
     expect(calls.map((c) => c.op)).not.toContain('employers.select');
+  });
+});
+
+describe('household display name', () => {
+  it('create with a name sends employer_type and display_name, and only those', async () => {
+    const { backend, calls } = fakeBackend({ 'employers.insert': [ok({ ...HOUSEHOLD_ROW, display_name: 'Zimba household' }, 201)] });
+    const r = await createAppApi(backend).household.create('Zimba household');
+    expect(r).toEqual({ ok: true, data: { ...HOUSEHOLD, displayName: 'Zimba household' } });
+    expect(calls.find((c) => c.op === 'employers.insert')!.args).toEqual([{ employer_type: 'household', display_name: 'Zimba household' }]);
+  });
+  it('create with no name, an empty name or null sends no display_name', async () => {
+    for (const name of [undefined, null, '']) {
+      const { backend, calls } = fakeBackend({ 'employers.insert': [ok(HOUSEHOLD_ROW, 201)] });
+      await createAppApi(backend).household.create(name);
+      expect(calls.find((c) => c.op === 'employers.insert')!.args).toEqual([{ employer_type: 'household' }]);
+    }
+  });
+  it('updateName updates only display_name, for the one household id, and reads the row back', async () => {
+    const { backend, calls } = fakeBackend({ 'employers.update': [ok({ ...HOUSEHOLD_ROW, display_name: 'New name' })] });
+    const r = await createAppApi(backend).household.updateName('h1', 'New name');
+    expect(r).toEqual({ ok: true, data: { ...HOUSEHOLD, displayName: 'New name' } });
+    expect(calls.find((c) => c.op === 'employers.update')!.args).toEqual([{ display_name: 'New name' }]);
+    expect(calls.find((c) => c.op === 'employers.update.eq')!.args).toEqual(['id', 'h1']);
+    expect(calls.find((c) => c.op === 'employers.update.select')!.args).toEqual(['id,employer_type,is_demo,expires_at,display_name']);
+  });
+  it('updateName with null clears the name', async () => {
+    const { backend, calls } = fakeBackend({ 'employers.update': [ok(HOUSEHOLD_ROW)] });
+    await createAppApi(backend).household.updateName('h1', null);
+    expect(calls.find((c) => c.op === 'employers.update')!.args).toEqual([{ display_name: null }]);
+  });
+  it('updateName maps a failure to a plain sentence', async () => {
+    const { backend } = fakeBackend({ 'employers.update': [err(0)] });
+    expect(await createAppApi(backend).household.updateName('h1', 'x')).toMatchObject({ ok: false, kind: 'network' });
+  });
+  it('a row whose display_name is not text is a failure', async () => {
+    const { backend } = fakeBackend({ 'employers.select': [ok({ ...HOUSEHOLD_ROW, display_name: 5 })] });
+    expect(await createAppApi(backend).household.get()).toMatchObject({ ok: false, kind: 'failed' });
   });
 });
 
@@ -332,6 +383,9 @@ describe('the source', () => {
     const { join } = await import('node:path');
     const text = readFileSync(join(__dirname, 'api.ts'), 'utf8').replace(/\/\/.*$/gm, '');
     expect(text).not.toMatch(/service_role|awsCredentialsProvider|createServerAdmin/);
-    expect(text).not.toMatch(/\.eq\(|\.match\(|\.filter\(\s*['"]employer/);
+    // No filter by owner or employer to stand in for RLS. An update must name its row, so `.eq('id', ...)` is the one allowed filter.
+    expect(text).not.toMatch(/\.match\(|\.filter\(\s*['"]employer|\.eq\(\s*['"](employer_id|owner_id|worker_id)/);
+    const filters = [...text.matchAll(/\.eq\(([^)]*)\)/g)].map((m) => m[1]!.trim());
+    expect(filters).toEqual(["'id', id"]);
   });
 });

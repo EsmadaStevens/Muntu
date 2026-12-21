@@ -41,7 +41,7 @@ How these run:
   - Requirements: R1, R2, R3, R4.
   - Commit: "pay-runs: add advances, pay runs and payslip share tables with RLS and the frozen-row guard".
 
-- [ ] 4. Household display name in the app
+- [x] 4. Household display name in the app
   - Tests first: the set-up step has an optional "Household name" field (empty allowed, 61 characters refused with a message naming the field); `household.create` sends `{ employer_type, display_name }` and only those, with `display_name` omitted when empty; `household.updateName` updates only `display_name` (empty clears it); the dashboard shows the name, or "Add a household name", and lets the user change or clear it; an old payslip is not affected (no code path reads the live name for a payslip); `Household` carries `displayName`; the static migration test and `scripts/rls-lib.mjs` allowlists include `display_name` (the household-records tests that listed the `employers` columns are updated in the same commit).
   - Add `HouseholdName.tsx`, change `SetupHousehold.tsx`, `api.ts` (the household reads and writes), `copy.ts` and `rls-lib.mjs`.
   - Requirements: R1.5, R14.

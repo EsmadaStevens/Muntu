@@ -1,0 +1,131 @@
+// One pure function for a month's pay, used by the browser preview and by the server when it finalises.
+// It has no React, no Node module, no network and no clock: today's date is passed in.
+import { calculatePay, ngwee } from '@muntu/engine';
+import type { PayInput, PayResult, RuleRequirement, StatutoryRule } from '@muntu/engine';
+import { digestOf } from './canonical';
+import { copy } from './copy';
+import { parseIsoDate } from './dates';
+
+export interface PayRunInputs {
+  /** The first day of the month, `YYYY-MM-01`. */
+  month: string;
+  basicNgwee: number;
+  otherPay: { name: string; amountNgwee: number }[];
+  /** `hoursWorked` is exact decimal text such as `"8"` or `"6.5"`. Left out, the engine uses a standard day. */
+  holidaysWorked: { ruleId: string; hoursWorked?: string }[];
+  otherDeductions: { label: string; amountNgwee: number }[];
+  paymentReference: string | null;
+}
+
+export interface WorkerFacts {
+  workerType: 'regular' | 'shortTerm';
+  /** `YYYY-MM-DD`. */
+  startDate: string;
+}
+
+export interface OutstandingAdvance {
+  id: string;
+  outstandingNgwee: number;
+}
+
+export interface BuiltPayRun {
+  /** The engine's answer, as returned. */
+  result: PayResult;
+  /** Copies of every rule in force for this month and scope, verified or not. */
+  rulesUsed: StatutoryRule[];
+  /** The engine's `ruleIdsUsed`. */
+  ruleIdsUsed: string[];
+  /** Exactly the advances the engine was given, with their outstanding amounts. */
+  advancesTakenIn: { id: string; outstanding: number }[];
+  /** The SHA-256 of the figures: `{ result, ruleIdsUsed }`. */
+  digest: string;
+}
+
+export interface BuildError {
+  code: 'month' | 'engine';
+  message: string;
+}
+
+export type BuildResult = { ok: true; value: BuiltPayRun } | { ok: false; errors: BuildError[] };
+
+export interface BuildArgs {
+  inputs: PayRunInputs;
+  worker: WorkerFacts;
+  advances: readonly OutstandingAdvance[];
+  rules: readonly StatutoryRule[];
+  requirements: readonly RuleRequirement[];
+  /** Today's date, `YYYY-MM-DD`, from the clock. */
+  today: string;
+}
+
+const monthKey = (date: string) => date.slice(0, 7);
+
+/** The engine's month for a `YYYY-MM-01` date, or `null` when it is not the first day of a real month. */
+function engineMonth(month: string): { year: number; month: number } | null {
+  const parts = parseIsoDate(month);
+  return parts && parts.day === 1 ? { year: parts.year, month: parts.month } : null;
+}
+
+/** Rules in force in `month` (`YYYY-MM-01`) that apply to a household and this worker type. */
+export function rulesInForce(rules: readonly StatutoryRule[], month: string, workerType: WorkerFacts['workerType']): StatutoryRule[] {
+  return rules.filter(
+    (r) =>
+      r.effectiveFrom <= month &&
+      (r.effectiveTo === undefined || r.effectiveTo >= month) &&
+      r.appliesTo.employerTypes.includes('household') &&
+      r.appliesTo.workerTypes.includes(workerType),
+  );
+}
+
+/** The engine's input for stored or typed values. The same function serves the preview, the server and the frozen check. */
+export function toPayInput(
+  inputs: Pick<PayRunInputs, 'basicNgwee' | 'otherPay' | 'holidaysWorked' | 'otherDeductions'>,
+  workerType: WorkerFacts['workerType'],
+  advancesTakenIn: readonly { id: string; outstanding: number }[],
+): PayInput {
+  return {
+    employerType: 'household',
+    workerType,
+    basic: ngwee(inputs.basicNgwee),
+    otherPay: inputs.otherPay.map((p) => ({ name: p.name, amount: ngwee(p.amountNgwee) })),
+    holidaysWorked: inputs.holidaysWorked.map((h) => ({ ruleId: h.ruleId, ...(h.hoursWorked !== undefined ? { hoursWorked: h.hoursWorked } : {}) })),
+    otherDeductions: inputs.otherDeductions.map((d) => ({ label: d.label, amount: ngwee(d.amountNgwee) })),
+    advances: advancesTakenIn.map((a) => ({ id: a.id, outstanding: ngwee(a.outstanding) })),
+  };
+}
+
+/**
+ * Works out one worker's pay for one month with the engine. It never guesses: a figure the engine
+ * cannot give is `null` in the result, and the rule is listed in `rateNotVerified`.
+ */
+export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
+  const { inputs, worker, advances, rules, requirements, today } = args;
+
+  const month = engineMonth(inputs.month);
+  if (!month) return { ok: false, errors: [{ code: 'month', message: copy.payRun.errors.monthInvalid }] };
+  if (monthKey(inputs.month) < monthKey(worker.startDate)) {
+    return { ok: false, errors: [{ code: 'month', message: copy.payRun.errors.monthBeforeStart }] };
+  }
+  if (monthKey(inputs.month) > monthKey(today)) {
+    return { ok: false, errors: [{ code: 'month', message: copy.payRun.errors.monthInFuture }] };
+  }
+
+  const advancesTakenIn = advances.map((a) => ({ id: a.id, outstanding: a.outstandingNgwee }));
+  let payInput: PayInput;
+  try {
+    payInput = toPayInput(inputs, worker.workerType, advancesTakenIn);
+  } catch {
+    return { ok: false, errors: [{ code: 'engine', message: copy.payRun.errors.engineFailed }] };
+  }
+
+  const answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });
+  if (!answer.ok) {
+    return { ok: false, errors: answer.errors.map((e) => ({ code: 'engine' as const, message: e.message })) };
+  }
+
+  const result = answer.value;
+  const ruleIdsUsed = [...result.ruleIdsUsed];
+  const rulesUsed = rulesInForce(rules, inputs.month, worker.workerType).map((r) => structuredClone(r));
+  const digest = await digestOf({ result, ruleIdsUsed });
+  return { ok: true, value: { result, rulesUsed, ruleIdsUsed, advancesTakenIn, digest } };
+}

@@ -22,7 +22,7 @@ How these run:
   - Requirements: R11.1, R11.4 to R11.8.
   - Commit: "pay-runs: add design tokens and restyle the existing screens".
 
-- [ ] 2. Shared pure libraries, and the engine consistency tests
+- [x] 2. Shared pure libraries, and the engine consistency tests
   - Tests first (all offline, real engine, fixture rules and `zmRules`):
     - `canonicalJson` (sorted keys, stable for the same value in any key order) and `digestOf` (known SHA-256 vector).
     - `buildPayRun`: month before the start month and after the current month refused; the stored shape; `rulesUsed` holds every rule in force for the month and scope, verified or not; `ruleIdsUsed` equals the engine's; `advancesTakenIn` equals what the engine got; a rule missing or unverified gives `null` figures and a `rateNotVerified` list; an advance too large to deduct carries forward; a worked holiday; a short-term worker; empty and invalid inputs return plain errors with no engine call.

@@ -14,6 +14,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   kwachaError: (['empty', 'letters', 'negative', 'tooManyDecimals', 'badCommas', 'tooLarge'] as KwachaError[]).flatMap(
     (r) => [[r, 'Basic pay'], [r, 'Transport allowance']],
   ),
+  'whatsapp.advance': [['Mary', 50000, '2026-12-05'], ['Joe', 5, '2027-01-01']],
+  'whatsapp.share': [['Mary', '2026-11-01', 'https://muntu.amplify.app/payslip/abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', '2027-01-20']],
   'minimumWageCheck.unverified': [['Domestic worker minimum wage']],
   'minimumWageCheck.pass': [['2026-12-01']],
   'minimumWageCheck.shortfall': [['2026-12-01', 5000], ['2026-12-01', 123456]],

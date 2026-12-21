@@ -131,6 +131,51 @@ export const copy = {
     }
   },
 
+  /** The two messages a person sends from WhatsApp. They hold text only: no phone number, no link to the app (except the payslip link). */
+  whatsapp: {
+    fallbackName: 'there',
+    advance: (firstName: string, amountNgwee: number, dateGivenIso: string) =>
+      `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.`,
+    share: (firstName: string, monthIso: string, link: string, expiresIso: string) =>
+      `Hello ${firstName}. Here is your payslip for ${formatMonth(monthIso)}: ${link} The link works until ${formatDate(expiresIso)}. I can turn it off at any time.`,
+  },
+
+  advance: {
+    fields: { amount: 'Amount', dateGiven: 'Date given', note: 'Note' },
+    errors: {
+      amountZero: 'The amount must be more than zero.',
+      dateInvalid: 'Enter the date given as a real date.',
+      dateTooEarly: 'The date given cannot be before 1 January 1990.',
+      dateInFuture: 'The date given cannot be in the future.',
+      noteTooLong: 'The note can have at most 200 characters.',
+    },
+  },
+
+  payRun: {
+    fields: {
+      basic: 'Basic pay for the month',
+      otherPayName: 'Name of the other pay',
+      otherPayAmount: 'Other pay amount',
+      holidayHours: 'Hours worked',
+      deductionLabel: 'Name of the deduction',
+      deductionAmount: 'Deduction amount',
+      reference: 'Payment reference',
+    },
+    errors: {
+      monthInvalid: 'Choose a month.',
+      monthBeforeStart: 'The pay run cannot be for a month before the worker started.',
+      monthInFuture: 'The pay run cannot be for a month that has not started yet.',
+      tooManyItems: 'There are too many items. The most allowed is 40.',
+      otherPayNameEmpty: 'Enter a name for each other pay item.',
+      otherPayNameTooLong: 'A name for other pay can have at most 40 characters.',
+      deductionLabelEmpty: 'Enter a name for each deduction.',
+      deductionLabelTooLong: 'A name for a deduction can have at most 40 characters.',
+      hoursInvalid: 'Hours worked must be a number from 0.25 to 24, like 8 or 6.5.',
+      referenceTooLong: 'The payment reference can have at most 40 characters.',
+      engineFailed: 'We could not work out the figures. Please check what you entered.',
+    },
+  },
+
   /** Messages for the add-worker fields. Each names its field. */
   fieldError: {
     nameEmpty: 'Enter the worker\u2019s name.',

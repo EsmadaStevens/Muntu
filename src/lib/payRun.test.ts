@@ -448,3 +448,44 @@ describe('with the real rules file (verified on 2026-12-21 and 2026-12-22)', () 
     expect(zmRules.filter((r) => r.kind === 'publicHoliday').every((r) => !r.verified)).toBe(true);
   });
 });
+describe('rate guards: a guard or watchperson (s.75(4)(b), 240 hours, not supported yet)', () => {
+  const guards = [{ kind: 'holidayPay' as const, ruleName: 'Test holiday pay', withholdForGuardWithHolidays: true }];
+  const guard = { ...worker, isGuard: true };
+  const withHoliday = inputs({ holidaysWorked: [{ ruleId: 't-holiday-june', hoursWorked: '8' }] });
+
+  it('a guard with a holiday worked gets no holiday pay, and the rule says it is missing', async () => {
+    const b = await built({ inputs: withHoliday, worker: guard, guards });
+    expect(b.result.holidayPay).toEqual([]);
+    expect(b.result.rateNotVerified).toEqual([expect.objectContaining({ kind: 'holidayPay', reason: 'missing' })]);
+    expect(b.ruleIdsUsed).not.toContain('t-holidaypay');
+    expect(b.rulesUsed.map((r) => r.id)).not.toContain('t-holidaypay');
+  });
+  it('a guard with no holiday worked is calculated as for anyone else', async () => {
+    const plain = await built({ worker: guard, guards });
+    const other = await built({ guards });
+    expect(plain.digest).toBe(other.digest);
+    expect(plain.result.rateNotVerified).toEqual([]);
+  });
+  it('a worker who is not a guard, or whose flag is left out, is calculated in full with a holiday', async () => {
+    const full = await built({ inputs: withHoliday });
+    expect(full.result.holidayPay).toHaveLength(1);
+    for (const w of [{ ...worker, isGuard: false }, worker]) {
+      const b = await built({ inputs: withHoliday, worker: w, guards });
+      expect(b.digest).toBe(full.digest);
+    }
+  });
+  it('is the stored result that counts: a frozen recalculation cannot be made when the holiday pay rule was left out', async () => {
+    // The stored rule ids do not include the holiday pay rule, so the engine's frozen mode has no holiday to match the
+    // worked holiday against and refuses. Nothing recalculates a stored pay run: the payslip shows the stored result.
+    const b = await built({ inputs: withHoliday, worker: guard, guards });
+    const again = calculatePay(toPayInput(withHoliday, 'regular', b.advancesTakenIn), b.rulesUsed, { year: 2027, month: 6 }, { requirements, recordedRuleIds: b.ruleIdsUsed });
+    expect(again.ok).toBe(false);
+    // The same inputs built again give the same digest, which is what the server compares.
+    const twice = await built({ inputs: withHoliday, worker: guard, guards });
+    expect(twice.digest).toBe(b.digest);
+  });
+  it('a guard rule that sets no gross pay limit does not withhold on gross pay alone', async () => {
+    const b = await built({ inputs: inputs({ basicNgwee: 9_000_000 }), worker: guard, guards });
+    expect(b.result.rateNotVerified).toEqual([]);
+  });
+});

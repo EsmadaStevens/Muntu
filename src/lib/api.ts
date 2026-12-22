@@ -36,16 +36,19 @@ export interface WorkerWithPay {
   startDate: string;
   /** `true`, `false`, or `null` for "not sure". What the employer says, not a fact. */
   napsaRegistered: boolean | null;
+  /** "Guard or watchperson": holiday pay for this worker is not worked out (section 75(4)(b) uses 240 hours). */
+  isGuard: boolean;
   payChanges: StoredPay[];
 }
 
-/** The parameters of the database function `add_worker`, with its own snake_case names. */
+/** The parameters of the database function `add_worker_v2`, with its own snake_case names. */
 export interface AddWorkerPayload {
   p_name: string;
   p_role: string;
   p_worker_type: 'regular' | 'shortTerm';
   p_start_date: string;
   p_napsa_registered: boolean | null;
+  p_is_guard: boolean;
   p_effective_month: string;
   p_basic_ngwee: number;
   p_transport_ngwee: number;
@@ -180,6 +183,7 @@ function readWorker(value: unknown): WorkerWithPay {
   const r = record(value);
   if (r.worker_type !== 'regular' && r.worker_type !== 'shortTerm') throw new BadRow();
   if (r.napsa_registered !== null && typeof r.napsa_registered !== 'boolean') throw new BadRow();
+  if (typeof r.is_guard !== 'boolean') throw new BadRow();
   if (!Array.isArray(r.pay_changes)) throw new BadRow();
   return {
     id: str(r.id),
@@ -188,6 +192,7 @@ function readWorker(value: unknown): WorkerWithPay {
     workerType: r.worker_type,
     startDate: str(r.start_date),
     napsaRegistered: r.napsa_registered,
+    isGuard: r.is_guard,
     payChanges: r.pay_changes.map((p) => {
       const pr = record(p);
       return {
@@ -206,7 +211,7 @@ const HOUSEHOLD_COLUMNS = 'id,employer_type,is_demo,expires_at,display_name';
 
 /** The exact select for the worker list: workers with their pay changes embedded. */
 export const WORKERS_SELECT =
-  'id,name,role,worker_type,start_date,napsa_registered,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)';
+  'id,name,role,worker_type,start_date,napsa_registered,is_guard,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)';
 
 const NGWEE_FIELDS = [
   'p_basic_ngwee',
@@ -323,7 +328,7 @@ export function createAppApi(source: BackendLike | (() => BackendLike)): AppApi 
           if (!Number.isSafeInteger(n) || n < 0) return fail({ kind: 'refused', message: copy.errors.refused });
         }
         return run(
-          () => be().rpc('add_worker', { ...payload }),
+          () => be().rpc('add_worker_v2', { ...payload }),
           (data) => ({ id: str(data) }),
         );
       },

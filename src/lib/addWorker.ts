@@ -28,6 +28,8 @@ export interface AddWorkerValues {
   meals: string;
   other: string;
   napsa: 'yes' | 'no' | 'unsure';
+  /** "Guard or watchperson". Off by default. */
+  isGuard: boolean;
 }
 
 export type FieldKey =
@@ -146,6 +148,7 @@ export function validateAddWorker(values: AddWorkerValues, today: string): AddWo
       p_worker_type: values.workerType,
       p_start_date: startDate,
       p_napsa_registered: napsa,
+      p_is_guard: values.isGuard === true,
       p_effective_month: effectiveMonth,
       p_basic_ngwee: ngwee.basic!,
       p_transport_ngwee: ngwee.transport!,

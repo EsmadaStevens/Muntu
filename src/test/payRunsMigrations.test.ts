@@ -346,3 +346,42 @@ describe('the checkers catch mistakes in the new kinds of SQL', () => {
     ).toMatch(/1 delete policies, it needs exactly 0/);
   });
 });
+
+describe('workers.is_guard and add_worker_v2 (the guard or watchperson flag)', () => {
+  const guardFile = file('_add_worker_is_guard.sql')!;
+  const sql = guardFile?.sql ?? '';
+  const text = normalize(sql);
+  const stmts = statements(sql).map(normalize);
+
+  it('exists and sorts after the pay-runs migrations', () => {
+    expect(guardFile).toBeDefined();
+    expect(guardFile.name > guardsFile!.name).toBe(true);
+  });
+  it('adds one column, not null, default false, and nothing is dropped, retyped or deleted', () => {
+    expect(stmts).toContain('alter table public.workers add column is_guard boolean not null default false');
+    expect(text).not.toMatch(/\b(drop|truncate)\b/);
+    expect(text).not.toMatch(/alter column/);
+    expect(text).not.toContain('security definer');
+  });
+  it('grants insert and update on that one column only, to authenticated, with no new policy', () => {
+    expect(grantColumns(sql, 'workers', 'insert')).toEqual(['is_guard']);
+    expect(grantColumns(sql, 'workers', 'update')).toEqual(['is_guard']);
+    expect(tableLevel(sql, 'workers')).toEqual([]);
+    expect(parsePolicies(sql)).toEqual([]);
+    for (const g of parseGrants(sql)) expect(g.roles).toEqual(['authenticated']);
+  });
+  it('creates only add_worker_v2, invoker, with an empty search_path, open to authenticated only', () => {
+    const fns = parseFunctions(sql);
+    expect(fns.map((f) => f.name)).toEqual(['public.add_worker_v2']);
+    expect(checkFunctions(sql)).toEqual([]);
+    expect(text).toContain("set search_path = ''");
+    expect(stmts.some((s) => s.startsWith('revoke execute on function public.add_worker_v2(') && s.endsWith('from public, anon'))).toBe(true);
+    expect(stmts.filter((s) => s.startsWith('grant execute on function public.add_worker_v2(') && s.endsWith('to authenticated'))).toHaveLength(1);
+  });
+  it('takes the flag as a boolean, writes it to the new worker, and leaves add_worker as it was', () => {
+    expect(text).toContain('p_is_guard boolean');
+    expect(text).toMatch(/insert into public\.workers \(employer_id, name, role, worker_type, start_date, napsa_registered, is_guard\)/);
+    expect(text).not.toMatch(/(create|replace) (or replace )?function public\.add_worker\(/);
+    expect(all.find((m) => m.name.endsWith('_add_worker_function.sql'))!.sql).not.toContain('is_guard');
+  });
+});

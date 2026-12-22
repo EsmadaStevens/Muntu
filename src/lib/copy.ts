@@ -70,6 +70,9 @@ export const copy = {
     loadError: 'We could not load your household. Please try again.',
   },
 
+  /** Added to a holiday pay line that says rate not verified because the worker is marked as a guard or watchperson. */
+  holidayGuardNote: 's.75(4)(b) uses 240 hours; not yet supported.',
+
   unverifiedRatesNotice:
     "Some rates in this app have not been checked by a person yet. Figures that depend on them say 'rate not verified'.",
 
@@ -89,6 +92,7 @@ export const copy = {
       unsure: 'NAPSA registration (employer says): not sure',
     },
     shortTermNote: 'This may need review.',
+    guard: 'Guard or watchperson',
   },
 
   addWorker: {
@@ -108,7 +112,9 @@ export const copy = {
       meals: 'Meals allowance',
       other: 'Other allowance',
       napsa: 'Is the worker registered with NAPSA?',
+      isGuard: 'Guard or watchperson',
     },
+    isGuardHint: 'Tick this if the worker is a guard or watchperson. Holiday pay for a guard uses 240 hours (s.75(4)(b)), which is not yet supported, so it will say rate not verified.',
     payHeading: 'Pay',
     allowancesHeading: 'Allowances (leave empty if none)',
     roles: ['Maid', 'Housekeeper', 'Gardener', 'Guard', 'Nanny', 'Cook', 'Driver'],

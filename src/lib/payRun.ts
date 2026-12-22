@@ -21,6 +21,8 @@ export interface WorkerFacts {
   workerType: 'regular' | 'shortTerm';
   /** `YYYY-MM-DD`. */
   startDate: string;
+  /** A guard or watchperson. Their holiday pay uses 240 hours (s.75(4)(b)), which the engine cannot hold yet. Left out means no. */
+  isGuard?: boolean;
 }
 
 export interface OutstandingAdvance {
@@ -49,15 +51,17 @@ export interface BuildError {
 export type BuildResult = { ok: true; value: BuiltPayRun } | { ok: false; errors: BuildError[] };
 
 /**
- * A rule that is not used above a gross pay, because its figures are not confirmed there. Above withholdWhenGrossAbove,
- * every rule of this kind and name is left out, so the engine reports it as missing (\ate not verified\) and the figures that
- * depend on it are empty. Nothing is guessed, and the engine is not changed.
+ * A rule that is not used, because its figures are not confirmed there. Above withholdWhenGrossAbove, or for a guard with a
+ * holiday worked when withholdForGuardWithHolidays is set, every rule of this kind and name is left out, so the engine
+ * reports it as missing (rate not verified) and the figures that depend on it are empty. Nothing is guessed, and the engine is not changed.
  */
 export interface RateGuard {
   kind: RuleKind;
   ruleName: string;
   /** Whole ngwee. A gross pay of exactly this amount is not withheld. */
-  withholdWhenGrossAbove: number;
+  withholdWhenGrossAbove?: number;
+  /** Leave the rule out when the worker is a guard and a holiday was worked. */
+  withholdForGuardWithHolidays?: boolean;
   /** The first and last month (YYYY-MM-01) the guard applies to. Left out, it applies to every month. */
   effectiveFrom?: string;
   effectiveTo?: string;
@@ -141,7 +145,7 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
     // Gross pay does not depend on any contribution rule, so the first answer says whether a guard applies.
     const gross = answer.value.gross;
     const inWindow = (g: RateGuard) => (g.effectiveFrom === undefined || inputs.month >= g.effectiveFrom) && (g.effectiveTo === undefined || inputs.month <= g.effectiveTo);
-    const withheld = (args.guards ?? []).filter((g) => inWindow(g) && gross > g.withholdWhenGrossAbove);
+    const withheld = (args.guards ?? []).filter((g) => inWindow(g) && ((g.withholdWhenGrossAbove !== undefined && gross > g.withholdWhenGrossAbove) || (g.withholdForGuardWithHolidays === true && worker.isGuard === true && inputs.holidaysWorked.length > 0)));
     if (withheld.length > 0) {
       rules = rules.filter((r) => !withheld.some((g) => g.kind === r.kind && g.ruleName === r.name));
       answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });

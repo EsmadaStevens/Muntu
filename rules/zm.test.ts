@@ -76,6 +76,7 @@ describe('rules/zm.ts and zm.sources.md', () => {
     expect(zmRateGuards).toEqual([
       { kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 2_981_600, effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31' },
       { kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_723_600, effectiveFrom: '2027-01-01' },
+      { kind: 'holidayPay', ruleName: 'Holiday pay', withholdForGuardWithHolidays: true },
     ]);
     expect(zmRateGuards.some((g) => g.withholdWhenGrossAbove === 3_700_000)).toBe(false);
     // 2025 and 2026 have a ceiling on the rule, so they have no guard.

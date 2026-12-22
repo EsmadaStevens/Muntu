@@ -19,11 +19,11 @@ import { WorkerList } from './WorkerList';
 
 const WORKERS: WorkerWithPay[] = [
   {
-    id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2026-03-01', napsaRegistered: true,
+    id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2026-03-01', napsaRegistered: true, isGuard: false,
     payChanges: [{ effectiveMonth: '2026-03-01', basicNgwee: 130000, transportNgwee: 5000, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0 }],
   },
   {
-    id: 'w2', name: 'Joe Phiri', role: 'Gardener', workerType: 'shortTerm', startDate: '2027-02-01', napsaRegistered: null,
+    id: 'w2', name: 'Joe Phiri', role: 'Gardener', workerType: 'shortTerm', startDate: '2027-02-01', napsaRegistered: null, isGuard: false,
     payChanges: [{ effectiveMonth: '2027-02-01', basicNgwee: 90000, transportNgwee: 0, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0 }],
   },
 ];

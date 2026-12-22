@@ -26,6 +26,7 @@ const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
   workerType: 'regular',
   startDate: '2026-03-01',
   napsaRegistered: null,
+  isGuard: false,
   payChanges: [pay('2026-03-01', 130000)],
   ...patch,
 });
@@ -98,6 +99,13 @@ describe('WorkerList', () => {
     expect(inside.getByText('Started 1 March 2026')).toBeTruthy();
     expect(inside.getByText('Pay: K1,350.50 a month (applies from March 2026)')).toBeTruthy();
     expect(inside.getByText(copy.workerList.napsa.yes)).toBeTruthy();
+  });
+  it('shows the guard line only for a worker marked as a guard or watchperson', async () => {
+    renderWithProviders(<WorkerList />, { api: apiWith([worker({ isGuard: true }), worker({ id: 'w2', name: 'Joe', isGuard: false })]) });
+    const mary = (await screen.findByRole('heading', { name: 'Mary Banda' })).closest('article')!;
+    const joe = screen.getByRole('heading', { name: 'Joe' }).closest('article')!;
+    expect(within(mary as HTMLElement).getByText(copy.workerList.guard)).toBeTruthy();
+    expect(within(joe as HTMLElement).queryByText(copy.workerList.guard)).toBeNull();
   });
   it.each([
     [true, copy.workerList.napsa.yes],

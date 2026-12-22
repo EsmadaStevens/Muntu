@@ -64,6 +64,13 @@ How these run:
   - Requirements: R13.2, design DD12.
   - Commit: "pay-runs: remove the temporary probe" (and, if the findings change anything in the spec, the spec edits, after your approval).
 
+- [x] 6a. Guard or watchperson flag (added on your decision of 2026-12-22; app only, no engine change)
+  - A new optional tick box "Guard or watchperson" on the worker, off by default. New column `workers.is_guard` (not null, default false) and a new function `add_worker_v2` (a new name, so a call is never ambiguous; `add_worker` stays and makes workers with the flag off). Row level security is unchanged: the same visible-parent policies cover the column, and the user gets insert and update on that one column.
+  - For a guard with a holiday worked, `buildPayRun` leaves the holiday pay rule out (a new `withholdForGuardWithHolidays` guard in `zmRateGuards`), so holiday pay says "rate not verified" with the note "s.75(4)(b) uses 240 hours; not yet supported." (Employment Code s.75(4)(b): a guard's hourly rate is monthly basic divided by 240.) The engine is not changed; the engine change stays a later option.
+  - Touches committed work: `api.ts` (`isGuard`, `p_is_guard`, `is_guard` in the select, the rpc name `add_worker_v2`), `addWorker.ts`, `AddWorkerForm`, `WorkerList`, `copy.ts`, `rules/zm.ts` and `zm.sources.md`, `scripts/rls-lib.mjs` (`is_guard` in the column list) and the tests that build a worker.
+  - Requirements: R4 (worker record), R10.6, Employment Code s.75.
+  - Commit: "pay-runs: add the guard or watchperson flag".
+
 - [ ] 7. API additions, fakes and error mapping
   - Tests first (`api.test.ts` extended, fake SDK client): `advances.list` sends the exact select and order; `advances.create` sends only `worker_id, amount_ngwee, date_given, note` with whole-ngwee numbers; `advances.acknowledge` updates only `acknowledged_on`; `payRuns.get`, `getById`, `listFinalForWorker` (exact selects); `saveDraft` inserts or updates only the input columns, never a frozen column or `status`; `deleteDraft`; `shares.list` (never selects `token_hash`), `create` sends only `pay_run_id` and `token_hash`, `revoke` updates only `revoked_at`; `payRuns.finalise` gets the JWT from `auth.token()` and calls the injected server action with exactly the allowed fields, and maps its outcomes; error mapping for `pay_run_final`, `already_final`, `share_limit` and the date guards into their own plain sentences; no code or database text ever reaches a message.
   - Update `api.ts`, `src/test/fakes.ts` and `copy.ts` (error sentences, with samples).

@@ -87,6 +87,9 @@ const napsa: StatutoryRule[] = NAPSA_YEARS.flatMap((y) =>
 export const zmRateGuards = [
   { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 2_981_600, effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31' },
   { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_723_600, effectiveFrom: '2027-01-01' },
+  // Employment Code section 75(4)(b): a guard or watchperson's hourly rate is the month's basic pay divided by 240 hours.
+  // The engine cannot hold 240 yet, so for a worker marked as a guard, holiday pay is not worked out when a holiday was worked.
+  { kind: 'holidayPay' as const, ruleName: 'Holiday pay', withholdForGuardWithHolidays: true as const },
 ];
 
 /**
@@ -172,7 +175,8 @@ const nhima: StatutoryRule[] = (['employee', 'employer'] as const).map((party) =
  * that is not part of the normal working week, with the hourly rate the month's basic pay divided by 208
  * hours for a full-time employee. 48 hours a week gives exactly 208 hours a month (48 x 52 / 12), and an
  * 8-hour day (section 74(1)). The Act says 240 hours for a full-time watchperson or guard. The engine
- * cannot hold 240 (a week of 55.38 hours), so a guard is paid on 208 until that is decided. The Act
+ * cannot hold 240 (a week of 55.38 hours), so for a worker marked as a guard this rule is not used and the
+ * holiday pay says "rate not verified" (see zmRateGuards) until the engine is changed. The Act
  * comes into operation on a date set by statutory instrument that was not read, so the rule
  * starts on 2020-01-01 by decision.
  */

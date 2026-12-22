@@ -65,6 +65,7 @@ export function WorkerList() {
                   <p>{w.role}</p>
                   <p>{copy.workerList.workerType[w.workerType]}</p>
                   {w.workerType === 'shortTerm' ? <p>{copy.workerList.shortTermNote}</p> : null}
+                  {w.isGuard ? <p>{copy.workerList.guard}</p> : null}
                   <p>{copy.workerList.startedOn(w.startDate)}</p>
                   <p>{payLine(w, month)}</p>
                   <p>{napsaWords(w.napsaRegistered)}</p>

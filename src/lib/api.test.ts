@@ -85,6 +85,7 @@ const payload: AddWorkerPayload = {
   p_worker_type: 'regular',
   p_start_date: '2026-12-01',
   p_napsa_registered: null,
+  p_is_guard: false,
   p_effective_month: '2026-12-01',
   p_basic_ngwee: 130000,
   p_transport_ngwee: 0,
@@ -194,6 +195,7 @@ describe('workers.list', () => {
     worker_type: 'shortTerm',
     start_date: '2026-03-01',
     napsa_registered: true,
+    is_guard: false,
     pay_changes: [
       {
         effective_month: '2026-03-01',
@@ -211,7 +213,7 @@ describe('workers.list', () => {
     expect(calls[0]).toEqual({
       op: 'workers.select',
       args: [
-        'id,name,role,worker_type,start_date,napsa_registered,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)',
+        'id,name,role,worker_type,start_date,napsa_registered,is_guard,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)',
       ],
     });
     expect(WORKERS_SELECT).toBe(calls[0]!.args[0]);
@@ -230,6 +232,7 @@ describe('workers.list', () => {
           workerType: 'shortTerm',
           startDate: '2026-03-01',
           napsaRegistered: true,
+          isGuard: false,
           payChanges: [
             { effectiveMonth: '2026-03-01', basicNgwee: 130000, transportNgwee: 5000, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0 },
           ],
@@ -249,6 +252,15 @@ describe('workers.list', () => {
     const { backend } = fakeBackend({ 'workers.select': [ok([bad])] });
     expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
   });
+  it('reads the guard flag, and treats a missing or non-boolean flag as a failure', async () => {
+    const on = fakeBackend({ 'workers.select': [ok([{ ...row, is_guard: true }])] });
+    const r = await createAppApi(on.backend).workers.list();
+    expect(r.ok && r.data[0]!.isGuard).toBe(true);
+    for (const bad of [undefined, null, 'true', 1]) {
+      const { backend } = fakeBackend({ 'workers.select': [ok([{ ...row, is_guard: bad }])] });
+      expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
+    }
+  });
   it('treats an unknown worker type as a failure', async () => {
     const { backend } = fakeBackend({ 'workers.select': [ok([{ ...row, worker_type: 'casual' }])] });
     expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
@@ -256,11 +268,11 @@ describe('workers.list', () => {
 });
 
 describe('workers.add', () => {
-  it('calls rpc add_worker once with snake_case names and whole-ngwee numbers', async () => {
-    const { backend, calls } = fakeBackend({ 'rpc.add_worker': [ok('new-id')] });
+  it('calls rpc add_worker_v2 once with snake_case names and whole-ngwee numbers', async () => {
+    const { backend, calls } = fakeBackend({ 'rpc.add_worker_v2': [ok('new-id')] });
     const r = await createAppApi(backend).workers.add(payload);
     expect(r).toEqual({ ok: true, data: { id: 'new-id' } });
-    const rpcCalls = calls.filter((c) => c.op === 'rpc.add_worker');
+    const rpcCalls = calls.filter((c) => c.op === 'rpc.add_worker_v2');
     expect(rpcCalls).toHaveLength(1);
     const sent = rpcCalls[0]!.args[0] as Record<string, unknown>;
     expect(Object.keys(sent).sort()).toEqual(Object.keys(payload).sort());
@@ -271,14 +283,14 @@ describe('workers.add', () => {
   });
   it('does not call the backend when an amount is not whole ngwee', async () => {
     for (const bad of [1.5, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
-      const { backend, calls } = fakeBackend({ 'rpc.add_worker': [ok('x')] });
+      const { backend, calls } = fakeBackend({ 'rpc.add_worker_v2': [ok('x')] });
       const r = await createAppApi(backend).workers.add({ ...payload, p_basic_ngwee: bad });
       expect(r).toMatchObject({ ok: false, kind: 'refused' });
       expect(calls).toEqual([]);
     }
   });
   it('maps a missing id in the answer to a failure', async () => {
-    const { backend } = fakeBackend({ 'rpc.add_worker': [ok(null)] });
+    const { backend } = fakeBackend({ 'rpc.add_worker_v2': [ok(null)] });
     expect(await createAppApi(backend).workers.add(payload)).toMatchObject({ ok: false, kind: 'failed' });
   });
 });

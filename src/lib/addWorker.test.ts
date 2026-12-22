@@ -20,6 +20,7 @@ const valid: AddWorkerValues = {
   meals: '',
   other: '',
   napsa: 'unsure',
+  isGuard: false,
 };
 
 const run = (patch: Partial<AddWorkerValues> = {}, today = TODAY) => validateAddWorker({ ...valid, ...patch }, today);
@@ -39,6 +40,7 @@ describe('a valid form', () => {
       p_worker_type: 'regular',
       p_start_date: '2026-12-01',
       p_napsa_registered: null,
+      p_is_guard: false,
       p_effective_month: '2026-12-01',
       p_basic_ngwee: 130000,
       p_transport_ngwee: 5000,

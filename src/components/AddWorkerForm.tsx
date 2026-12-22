@@ -68,6 +68,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
     meals: '',
     other: '',
     napsa: 'unsure',
+    isGuard: false,
   });
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -246,6 +247,14 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
       <KwachaField id="other" label={F.other} value={values.other} onChange={(v) => set('other', v)} error={errors.other} />
 
       <MinimumWageCheck view={view} />
+
+      <label className="choice">
+        <input type="checkbox" name="isGuard" checked={values.isGuard} onChange={(e) => set('isGuard', e.target.checked)} aria-describedby="isGuard-hint" />
+        {F.isGuard}
+      </label>
+      <p className="field-hint" id="isGuard-hint">
+        {copy.addWorker.isGuardHint}
+      </p>
 
       <fieldset>
         <legend>{F.napsa}</legend>

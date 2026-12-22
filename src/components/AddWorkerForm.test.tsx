@@ -216,6 +216,23 @@ describe('validation', () => {
   });
 });
 
+describe('guard or watchperson', () => {
+  const box = () => screen.getByRole('checkbox', { name: F.isGuard }) as HTMLInputElement;
+  it('is an unticked tick box with a hint that holiday pay is not yet supported', () => {
+    setup();
+    expect(box().checked).toBe(false);
+    expect(screen.getByText(copy.addWorker.isGuardHint)).toBeTruthy();
+    expect(box().getAttribute('aria-describedby')).toBe('isGuard-hint');
+  });
+  it('sends p_is_guard true when ticked', async () => {
+    const { api, user } = setup();
+    await fillValid(user);
+    await user.click(box());
+    await user.click(save());
+    expect(api.workers.add).toHaveBeenCalledWith(expect.objectContaining({ p_is_guard: true }));
+  });
+});
+
 describe('saving', () => {
   it('sends whole-ngwee integers and snake_case names, once', async () => {
     const { api, user } = setup();
@@ -230,6 +247,7 @@ describe('saving', () => {
       p_worker_type: 'regular',
       p_start_date: '2026-12-01',
       p_napsa_registered: true,
+      p_is_guard: false,
       p_effective_month: '2026-12-01',
       p_basic_ngwee: 130000,
       p_transport_ngwee: 5050,

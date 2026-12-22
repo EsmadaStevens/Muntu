@@ -20,7 +20,10 @@ export function createClock(now: () => Date): Clock {
   return { today, thisMonth: () => firstOfMonth(today()) };
 }
 
-export const systemClock: Clock = createClock(() => new Date());
+/** The current instant. */
+export const systemNow = (): Date => new Date();
+
+export const systemClock: Clock = createClock(systemNow);
 
 /** A clock that always says the same day. For tests. */
 export function fixedClock(date: string): Clock {

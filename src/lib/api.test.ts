@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { WORKERS_SELECT, createAppApi, mapError, type AddWorkerPayload, type BackendLike } from './api';
+import {
+  ADVANCE_COLUMNS,
+  FINAL_RUN_COLUMNS,
+  PAY_RUN_COLUMNS,
+  SHARE_COLUMNS,
+  WORKERS_SELECT,
+  createAppApi,
+  mapError,
+  type AddWorkerPayload,
+  type BackendLike,
+} from './api';
+import type { PayRunInputs } from './payRun';
 import { copy } from './copy';
 
 type Resp = { data: unknown; error: { code?: string; message?: string; status?: number } | null; status: number };
@@ -16,6 +27,7 @@ function fakeBackend(queues: Record<string, Queued[]> = {}) {
   };
   const thenable = (key: string, rec: (op: string, args: unknown[]) => void) => {
     const b: Record<string, unknown> = {
+      eq: (...a: unknown[]) => (rec('eq', a), b),
       order: (...a: unknown[]) => (rec('order', a), b),
       maybeSingle: () => (rec('maybeSingle', []), answer(key)),
       single: () => (rec('single', []), answer(key)),
@@ -31,8 +43,13 @@ function fakeBackend(queues: Record<string, Queued[]> = {}) {
       signOut: async () => {
         calls.push({ op: 'signOut', args: [] });
       },
+      token: async () => (calls.push({ op: 'token', args: [] }), (await answer('auth.token')) as never),
     },
     from: (table: string) => ({
+      delete: () => {
+        calls.push({ op: `${table}.delete`, args: [] });
+        return thenable(`${table}.delete`, (op, args) => calls.push({ op: `${table}.delete.${op}`, args }));
+      },
       select: (cols: string) => {
         calls.push({ op: `${table}.select`, args: [cols] });
         return thenable(`${table}.select`, (op, args) => calls.push({ op: `${table}.${op}`, args }));
@@ -395,9 +412,241 @@ describe('the source', () => {
     const { join } = await import('node:path');
     const text = readFileSync(join(__dirname, 'api.ts'), 'utf8').replace(/\/\/.*$/gm, '');
     expect(text).not.toMatch(/service_role|awsCredentialsProvider|createServerAdmin/);
-    // No filter by owner or employer to stand in for RLS. An update must name its row, so `.eq('id', ...)` is the one allowed filter.
-    expect(text).not.toMatch(/\.match\(|\.filter\(\s*['"]employer|\.eq\(\s*['"](employer_id|owner_id|worker_id)/);
+    // No filter by owner or employer to stand in for RLS. A filter may only name one row (`id`) or narrow a list to
+    // one worker's records (`worker_id`, `pay_run_id`, `month`, `status`): row level security still decides who sees them.
+    expect(text).not.toMatch(/\.match\(|\.filter\(\s*['"]employer|\.eq\(\s*['"](employer_id|owner_id)/);
     const filters = [...text.matchAll(/\.eq\(([^)]*)\)/g)].map((m) => m[1]!.trim());
-    expect(filters).toEqual(["'id', id"]);
+    const allowed = new Set(["'id', id", "'worker_id', workerId", "'month', month", "'status', 'final'", "'pay_run_id', payRunId"]);
+    expect(filters.length).toBeGreaterThan(0);
+    for (const f of filters) expect(allowed.has(f), f).toBe(true);
+  });
+});
+
+// ---- Advances, pay runs and shares ----
+
+const ADV_ROW = { id: 'a1', worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: 'Bus fare', acknowledged_on: null };
+const ADV = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: 'Bus fare', acknowledgedOn: null };
+
+describe('advances', () => {
+  it('list sends the exact select, the worker filter and the order', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.select': [ok([ADV_ROW])] });
+    const r = await createAppApi(backend).advances.list('w1');
+    expect(r).toEqual({ ok: true, data: [ADV] });
+    expect(calls[0]).toEqual({ op: 'advances.select', args: [ADVANCE_COLUMNS] });
+    expect(calls.find((c) => c.op === 'advances.eq')?.args).toEqual(['worker_id', 'w1']);
+    expect(calls.find((c) => c.op === 'advances.order')?.args).toEqual(['date_given', { ascending: true }]);
+  });
+  it('create sends only worker_id, amount_ngwee, date_given and note', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.insert': [ok(ADV_ROW)] });
+    const r = await createAppApi(backend).advances.create({ workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: 'Bus fare' });
+    expect(r).toEqual({ ok: true, data: ADV });
+    expect(calls.find((c) => c.op === 'advances.insert')!.args[0]).toEqual({ worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: 'Bus fare' });
+  });
+  it('create refuses an amount that is not whole ngwee, or is zero, without calling the backend', async () => {
+    for (const bad of [0, 1.5, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      const { backend, calls } = fakeBackend({ 'advances.insert': [ok(ADV_ROW)] });
+      const r = await createAppApi(backend).advances.create({ workerId: 'w1', amountNgwee: bad, dateGiven: '2026-12-05', note: '' });
+      expect(r).toMatchObject({ ok: false, kind: 'refused' });
+      expect(calls).toEqual([]);
+    }
+  });
+  it('acknowledge updates only acknowledged_on, for one id', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.update': [ok({ ...ADV_ROW, acknowledged_on: '2026-12-06' })] });
+    const r = await createAppApi(backend).advances.acknowledge('a1', '2026-12-06');
+    expect(r).toEqual({ ok: true, data: { ...ADV, acknowledgedOn: '2026-12-06' } });
+    expect(calls.find((c) => c.op === 'advances.update')!.args[0]).toEqual({ acknowledged_on: '2026-12-06' });
+    expect(calls.find((c) => c.op === 'advances.update.eq')!.args).toEqual(['id', 'a1']);
+  });
+  it('a row that does not look right is a failure', async () => {
+    const { backend } = fakeBackend({ 'advances.select': [ok([{ ...ADV_ROW, amount_ngwee: 'many' }])] });
+    expect(await createAppApi(backend).advances.list('w1')).toMatchObject({ ok: false, kind: 'failed' });
+  });
+});
+
+const INPUTS: PayRunInputs = {
+  month: '2026-11-01',
+  basicNgwee: 130000,
+  otherPay: [{ name: 'Bonus', amountNgwee: 5000 }],
+  holidaysWorked: [{ ruleId: 'h1', hoursWorked: '8' }],
+  otherDeductions: [],
+  paymentReference: null,
+};
+const RUN_ROW = {
+  id: 'p1',
+  worker_id: 'w1',
+  month: '2026-11-01',
+  status: 'draft',
+  basic_ngwee: 130000,
+  other_pay: [{ name: 'Bonus', amountNgwee: 5000 }],
+  holidays_worked: [{ ruleId: 'h1', hoursWorked: '8' }],
+  other_deductions: [],
+  payment_reference: null,
+  result: null,
+  rules_used: null,
+  rule_ids_used: null,
+  employer_name: null,
+  worker_name: null,
+  worker_role: null,
+  finalised_at: null,
+};
+
+describe('payRuns', () => {
+  it('get and getById send the exact select and filters, and map a draft', async () => {
+    const a = fakeBackend({ 'pay_runs.select': [ok(RUN_ROW)] });
+    const r = await createAppApi(a.backend).payRuns.get('w1', '2026-11-01');
+    expect(a.calls[0]).toEqual({ op: 'pay_runs.select', args: [PAY_RUN_COLUMNS] });
+    expect(a.calls.filter((c) => c.op === 'pay_runs.eq').map((c) => c.args)).toEqual([['worker_id', 'w1'], ['month', '2026-11-01']]);
+    expect(r).toMatchObject({ ok: true, data: { id: 'p1', status: 'draft', basicNgwee: 130000, result: null, holidaysWorked: [{ ruleId: 'h1', hoursWorked: '8' }] } });
+    const b = fakeBackend({ 'pay_runs.select': [ok(null)] });
+    expect(await createAppApi(b.backend).payRuns.getById('p1')).toEqual({ ok: true, data: null });
+    expect(b.calls.find((c) => c.op === 'pay_runs.eq')!.args).toEqual(['id', 'p1']);
+  });
+  it('never selects advances_taken_in, and the select holds no token or hash', () => {
+    expect(PAY_RUN_COLUMNS).not.toMatch(/advances_taken_in|token/);
+    expect(SHARE_COLUMNS).not.toMatch(/token/);
+  });
+  it('maps a final row with its frozen figures', async () => {
+    const final = { ...RUN_ROW, status: 'final', result: { gross: 135000 }, rules_used: [{ id: 'r1' }], rule_ids_used: ['r1'], employer_name: 'Zimba household', worker_name: 'Mary', worker_role: 'Cook', finalised_at: '2026-12-01T10:00:00Z' };
+    const { backend } = fakeBackend({ 'pay_runs.select': [ok(final)] });
+    const r = await createAppApi(backend).payRuns.getById('p1');
+    expect(r).toMatchObject({ ok: true, data: { status: 'final', ruleIdsUsed: ['r1'], employerName: 'Zimba household', workerName: 'Mary', workerRole: 'Cook' } });
+  });
+  it('listFinalForWorker selects month and result for final runs only, oldest first', async () => {
+    const { backend, calls } = fakeBackend({ 'pay_runs.select': [ok([{ month: '2026-10-01', result: { advances: [{ id: 'a1', deducted: 1000 }] } }])] });
+    const r = await createAppApi(backend).payRuns.listFinalForWorker('w1');
+    expect(r).toEqual({ ok: true, data: [{ month: '2026-10-01', result: { advances: [{ id: 'a1', deducted: 1000 }] } }] });
+    expect(calls[0]).toEqual({ op: 'pay_runs.select', args: [FINAL_RUN_COLUMNS] });
+    expect(calls.filter((c) => c.op === 'pay_runs.eq').map((c) => c.args)).toEqual([['worker_id', 'w1'], ['status', 'final']]);
+    expect(calls.find((c) => c.op === 'pay_runs.order')!.args).toEqual(['month', { ascending: true }]);
+  });
+  it('saveDraft inserts only the input columns, never a frozen column or status', async () => {
+    const { backend, calls } = fakeBackend({ 'pay_runs.insert': [ok({ id: 'p9' })] });
+    const r = await createAppApi(backend).payRuns.saveDraft({ id: null, workerId: 'w1', inputs: INPUTS });
+    expect(r).toEqual({ ok: true, data: { id: 'p9' } });
+    const sent = calls.find((c) => c.op === 'pay_runs.insert')!.args[0] as Record<string, unknown>;
+    expect(Object.keys(sent).sort()).toEqual(['basic_ngwee', 'holidays_worked', 'month', 'other_deductions', 'other_pay', 'payment_reference', 'worker_id']);
+    for (const banned of ['status', 'result', 'rules_used', 'rule_ids_used', 'employer_name', 'worker_name', 'worker_role', 'finalised_at', 'advances_taken_in']) {
+      expect(sent).not.toHaveProperty(banned);
+    }
+  });
+  it('saveDraft with an id updates the input columns only, and not the month or worker', async () => {
+    const { backend, calls } = fakeBackend({ 'pay_runs.update': [ok({ id: 'p1' })] });
+    await createAppApi(backend).payRuns.saveDraft({ id: 'p1', workerId: 'w1', inputs: INPUTS });
+    const sent = calls.find((c) => c.op === 'pay_runs.update')!.args[0] as Record<string, unknown>;
+    expect(Object.keys(sent).sort()).toEqual(['basic_ngwee', 'holidays_worked', 'other_deductions', 'other_pay', 'payment_reference']);
+    expect(calls.find((c) => c.op === 'pay_runs.update.eq')!.args).toEqual(['id', 'p1']);
+  });
+  it('saveDraft refuses an amount that is not whole ngwee without calling the backend', async () => {
+    const { backend, calls } = fakeBackend({ 'pay_runs.insert': [ok({ id: 'x' })] });
+    const r = await createAppApi(backend).payRuns.saveDraft({ id: null, workerId: 'w1', inputs: { ...INPUTS, basicNgwee: 1.5 } });
+    expect(r).toMatchObject({ ok: false, kind: 'refused' });
+    expect(calls).toEqual([]);
+  });
+  it('deleteDraft deletes by id', async () => {
+    const { backend, calls } = fakeBackend({ 'pay_runs.delete': [ok(null)] });
+    expect(await createAppApi(backend).payRuns.deleteDraft('p1')).toEqual({ ok: true, data: null });
+    expect(calls.find((c) => c.op === 'pay_runs.delete.eq')!.args).toEqual(['id', 'p1']);
+  });
+});
+
+describe('payRuns.finalise', () => {
+  const backendWithToken = (token: Queued = ok({ token: 'jwt-123' })) => fakeBackend({ 'auth.token': [token] });
+  it('gets the token from auth.token() and sends the action exactly the allowed fields', async () => {
+    const { backend, calls } = backendWithToken();
+    const seen: unknown[] = [];
+    const api = createAppApi(backend, { finalise: async (req) => (seen.push(req), { ok: true, payRunId: 'p5', alreadyFinal: false }) });
+    const r = await api.payRuns.finalise('w1', INPUTS, 'abc');
+    expect(r).toEqual({ ok: true, data: { kind: 'final', payRunId: 'p5', alreadyFinal: false } });
+    expect(calls.map((c) => c.op)).toEqual(['token']);
+    expect(seen).toEqual([{ accessToken: 'jwt-123', workerId: 'w1', inputs: INPUTS, previewDigest: 'abc' }]);
+    expect(Object.keys(seen[0] as object).sort()).toEqual(['accessToken', 'inputs', 'previewDigest', 'workerId']);
+  });
+  it('maps a changed answer to data with the server figures', async () => {
+    const { backend } = backendWithToken();
+    const figures = { digest: 'new' } as never;
+    const api = createAppApi(backend, { finalise: async () => ({ ok: false, kind: 'changed', figures, message: 'The figures changed.' }) });
+    expect(await api.payRuns.finalise('w1', INPUTS, 'abc')).toEqual({ ok: true, data: { kind: 'changed', figures, message: 'The figures changed.' } });
+  });
+  it('maps each failed outcome to a failure with its own sentence', async () => {
+    for (const [kind, expected] of [['signedOut', 'signedOut'], ['refused', 'refused'], ['invalid', 'refused'], ['failed', 'failed']] as const) {
+      const { backend } = backendWithToken();
+      const api = createAppApi(backend, { finalise: async () => ({ ok: false, kind, message: 'A plain sentence.' }) });
+      expect(await api.payRuns.finalise('w1', INPUTS, 'abc')).toEqual({ ok: false, kind: expected, message: 'A plain sentence.' });
+    }
+  });
+  it('is signed out, and does not call the action, when there is no token', async () => {
+    for (const bad of [ok(null), err(401), ok({ token: '' })]) {
+      const { backend } = backendWithToken(bad);
+      let called = 0;
+      const api = createAppApi(backend, { finalise: async () => (called++, { ok: true, payRunId: 'x', alreadyFinal: false }) });
+      expect(await api.payRuns.finalise('w1', INPUTS, 'abc')).toEqual({ ok: false, kind: 'signedOut', message: copy.errors.signedOut });
+      expect(called).toBe(0);
+    }
+  });
+  it('a thrown action is a network problem, and a missing action is a failure', async () => {
+    const a = createAppApi(backendWithToken().backend, { finalise: async () => { throw new Error('boom'); } });
+    expect(await a.payRuns.finalise('w1', INPUTS, 'abc')).toEqual({ ok: false, kind: 'network', message: copy.errors.network });
+    const b = createAppApi(backendWithToken().backend);
+    expect(await b.payRuns.finalise('w1', INPUTS, 'abc')).toEqual({ ok: false, kind: 'failed', message: copy.errors.failed });
+  });
+});
+
+const HASH = 'a'.repeat(64);
+const SHARE_ROW = { id: 's1', pay_run_id: 'p1', expires_at: '2027-01-20T00:00:00Z', revoked_at: null, created_at: '2026-12-21T00:00:00Z' };
+const SHARE = { id: 's1', payRunId: 'p1', expiresAt: '2027-01-20T00:00:00Z', revokedAt: null, createdAt: '2026-12-21T00:00:00Z' };
+
+describe('shares', () => {
+  it('list never selects token_hash, filters by pay run and shows the newest first', async () => {
+    const { backend, calls } = fakeBackend({ 'payslip_shares.select': [ok([SHARE_ROW])] });
+    expect(await createAppApi(backend).shares.list('p1')).toEqual({ ok: true, data: [SHARE] });
+    expect(calls[0]).toEqual({ op: 'payslip_shares.select', args: [SHARE_COLUMNS] });
+    expect(SHARE_COLUMNS).not.toContain('token_hash');
+    expect(calls.find((c) => c.op === 'payslip_shares.eq')!.args).toEqual(['pay_run_id', 'p1']);
+    expect(calls.find((c) => c.op === 'payslip_shares.order')!.args).toEqual(['created_at', { ascending: false }]);
+  });
+  it('create sends only pay_run_id and token_hash', async () => {
+    const { backend, calls } = fakeBackend({ 'payslip_shares.insert': [ok(SHARE_ROW)] });
+    expect(await createAppApi(backend).shares.create('p1', HASH)).toEqual({ ok: true, data: SHARE });
+    expect(calls.find((c) => c.op === 'payslip_shares.insert')!.args[0]).toEqual({ pay_run_id: 'p1', token_hash: HASH });
+  });
+  it('create refuses anything that is not a SHA-256 hex hash, so a raw token cannot be stored', async () => {
+    for (const bad of ['abc', 'A'.repeat(64), 'x'.repeat(43), '']) {
+      const { backend, calls } = fakeBackend({ 'payslip_shares.insert': [ok(SHARE_ROW)] });
+      expect(await createAppApi(backend).shares.create('p1', bad)).toMatchObject({ ok: false, kind: 'refused' });
+      expect(calls).toEqual([]);
+    }
+  });
+  it('revoke updates only revoked_at, for one id', async () => {
+    const { backend, calls } = fakeBackend({ 'payslip_shares.update': [ok({ ...SHARE_ROW, revoked_at: '2026-12-22T08:00:00.000Z' })] });
+    const api = createAppApi(backend, { now: () => new Date('2026-12-22T08:00:00.000Z') });
+    const r = await api.shares.revoke('s1');
+    expect(r).toMatchObject({ ok: true, data: { revokedAt: '2026-12-22T08:00:00.000Z' } });
+    expect(calls.find((c) => c.op === 'payslip_shares.update')!.args[0]).toEqual({ revoked_at: '2026-12-22T08:00:00.000Z' });
+    expect(calls.find((c) => c.op === 'payslip_shares.update.eq')!.args).toEqual(['id', 's1']);
+  });
+});
+
+describe('error mapping for the guards', () => {
+  it.each([
+    ['pay_run_final', copy.errors.payRunFinal],
+    ['already_final', copy.errors.alreadyFinal],
+    ['share_limit', copy.errors.shareLimit],
+    ['share_revoked', copy.errors.shareRevoked],
+    ['advance_date_in_future', copy.errors.advanceDateInFuture],
+    ['advance_ack_in_future', copy.errors.advanceDateInFuture],
+    ['advance_ack_set', copy.errors.advanceAckSet],
+  ])('%s has its own sentence and shows no code', (word, sentence) => {
+    expect(mapError({ status: 400, code: 'P0001', message: word })).toEqual({ kind: 'refused', message: sentence });
+    expect(sentence).not.toMatch(/_|P0001|\d{3}/);
+  });
+  it('an unknown guard word is a plain failure', () => {
+    expect(mapError({ status: 400, code: 'P0001', message: 'something_else' })).toEqual({ kind: 'failed', message: copy.errors.failed });
+  });
+});
+
+describe('auth.token', () => {
+  it('returns the token text only', async () => {
+    const { backend } = fakeBackend({ 'auth.token': [ok({ token: 'jwt-1' })] });
+    expect(await createAppApi(backend).auth.token()).toEqual({ ok: true, data: 'jwt-1' });
   });
 });

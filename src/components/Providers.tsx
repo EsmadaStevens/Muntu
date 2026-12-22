@@ -27,9 +27,9 @@ export interface ProvidersProps {
   rules?: readonly StatutoryRule[];
   /** For tests. The app uses the system clock. */
   clock?: Clock;
-  /** For tests. The app uses the guards in ules/zm.ts. */
+  /** For tests. The app uses the guards in rules/zm.ts. */
   guards?: readonly RateGuard[];
-  /** For tests. The app uses the allowances in ules/zm.ts. */
+  /** For tests. The app uses the allowances in rules/zm.ts. */
   separateAllowances?: readonly SeparateAllowance[];
   children: ReactNode;
 }

@@ -204,7 +204,7 @@ export function checkSql(sql: string): string[] {
 
   // Every policy is one per operation, to authenticated, with a real test (R2.4).
   const policies = parsePolicies(sql);
-  // A table needs exactly one policy for each operation that uthenticated has a grant for, and none for an operation it has no grant for.
+  // A table needs exactly one policy for each operation that authenticated has a grant for, and none for an operation it has no grant for.
   const allGrants = parseGrants(sql);
   for (const t of tables) {
     for (const op of ['select', 'insert', 'update', 'delete']) {

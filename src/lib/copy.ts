@@ -243,5 +243,11 @@ export const copy = {
     invalidLogin: 'The email or password is not right.',
     passwordTooShort: 'The password must be at least 8 characters.',
     emailTaken: 'An account with this email already exists. Try signing in.',
+    payRunFinal: 'This pay run is final and cannot be changed.',
+    alreadyFinal: 'This pay run has already been finalised.',
+    shareLimit: 'This payslip already has 5 links that work. Turn one off first.',
+    shareRevoked: 'That link is already turned off.',
+    advanceDateInFuture: 'The date cannot be in the future.',
+    advanceAckSet: 'The worker is already recorded as having confirmed this advance.',
   },
 } as const;

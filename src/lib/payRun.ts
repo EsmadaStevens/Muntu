@@ -43,6 +43,21 @@ export interface BuiltPayRun {
   digest: string;
 }
 
+/** What the browser sends to the finalise action. No result, rule list or advance list can be sent: the server works those out. */
+export interface FinaliseRequest {
+  /** The user's short-lived token. */
+  accessToken: string;
+  workerId: string;
+  inputs: PayRunInputs;
+  /** The digest of the figures the user looked at. */
+  previewDigest: string;
+}
+
+export type FinaliseOutcome =
+  | { ok: true; payRunId: string; alreadyFinal: boolean }
+  | { ok: false; kind: 'changed'; figures: BuiltPayRun; message: string }
+  | { ok: false; kind: 'signedOut' | 'refused' | 'invalid' | 'failed'; message: string };
+
 export interface BuildError {
   code: 'month' | 'engine';
   message: string;

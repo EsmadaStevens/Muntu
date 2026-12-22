@@ -59,7 +59,7 @@ How these run:
   - With your go-ahead for the probe (it creates and deletes one test user on preview): run `node scripts/probe-preview.mjs --confirm preview`. Report **S1** (can the deployed server connect as the server-only role?) and **S2** (does `auth.token()` give a JWT that the server's `webTokenProvider` client accepts?).
   - **If S1 fails with a permission error,** I do not change anything. I show you the deployment's session policy and ask before running `aws amplifygen3 env edit --env preview --role-permissions-mode full`, say what it widens, and wait for your separate yes. If you say no, or it still fails, I stop and report with options.
   - **If S2 fails,** I stop and report. The fallback in DD2 (a cookie session) changes how every page signs in, so it needs your decision.
-  - **Result (2026-12-22):** preview deployment x7kaepwpzc, 5 migrations applied, backend READY, /health 200. The probe passed both questions: **S2 ok** (the server accepts the user's token from uth.token() and acts as that user) and **S1 ok** (deployed server code acts as the server-only role with the default session policy; no ole-permissions-mode full change was needed). The probe's test user ls-check-0324bf8f49393591@example.com was created and deleted. The probe route and script are removed in this task's commit.
+  - **Result (2026-12-22):** preview deployment x7kaepwpzc, 5 migrations applied, backend READY, /health 200. The probe passed both questions: **S2 ok** (the server accepts the user's token from auth.token() and acts as that user) and **S1 ok** (deployed server code acts as the server-only role with the default session policy; no ole-permissions-mode full change was needed). The probe's test user ls-check-0324bf8f49393591@example.com was created and deleted. The probe route and script are removed in this task's commit.
   - After the answers: remove the probe route and script in a follow-up commit ("pay-runs: remove the temporary probe"), and record the findings in the spec's hand-off notes.
   - Requirements: R13.2, design DD12.
   - Commit: "pay-runs: remove the temporary probe" (and, if the findings change anything in the spec, the spec edits, after your approval).
@@ -71,7 +71,7 @@ How these run:
   - Requirements: R4 (worker record), R10.6, Employment Code s.75.
   - Commit: "pay-runs: add the guard or watchperson flag".
 
-- [ ] 7. API additions, fakes and error mapping
+- [x] 7. API additions, fakes and error mapping
   - Tests first (`api.test.ts` extended, fake SDK client): `advances.list` sends the exact select and order; `advances.create` sends only `worker_id, amount_ngwee, date_given, note` with whole-ngwee numbers; `advances.acknowledge` updates only `acknowledged_on`; `payRuns.get`, `getById`, `listFinalForWorker` (exact selects); `saveDraft` inserts or updates only the input columns, never a frozen column or `status`; `deleteDraft`; `shares.list` (never selects `token_hash`), `create` sends only `pay_run_id` and `token_hash`, `revoke` updates only `revoked_at`; `payRuns.finalise` gets the JWT from `auth.token()` and calls the injected server action with exactly the allowed fields, and maps its outcomes; error mapping for `pay_run_final`, `already_final`, `share_limit` and the date guards into their own plain sentences; no code or database text ever reaches a message.
   - Update `api.ts`, `src/test/fakes.ts` and `copy.ts` (error sentences, with samples).
   - Requirements: R5.9, R6, R9.1, R9.3.

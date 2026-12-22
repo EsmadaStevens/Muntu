@@ -1,7 +1,7 @@
 // A fake AppApi for component tests. Every method is a spy with a sensible default, and a test
 // replaces only what it cares about. A replacement is wrapped in a spy too, so calls can be counted.
 import { vi } from 'vitest';
-import type { AppApi, ApiResult, Household, WorkerWithPay } from '@/lib/api';
+import type { AdvanceRow, AppApi, ApiResult, FinalRunSummary, Household, PayRunRow, ShareRow, WorkerWithPay } from '@/lib/api';
 
 export const HOUSEHOLD: Household = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null, displayName: null };
 
@@ -16,14 +16,24 @@ export interface FakeApiOverrides {
   auth?: Partial<AppApi['auth']>;
   household?: Partial<AppApi['household']>;
   workers?: Partial<AppApi['workers']>;
+  advances?: Partial<AppApi['advances']>;
+  payRuns?: Partial<AppApi['payRuns']>;
+  shares?: Partial<AppApi['shares']>;
 }
+
+const SHARE: ShareRow = { id: 's1', payRunId: 'p1', expiresAt: '2027-01-20T00:00:00.000Z', revokedAt: null, createdAt: '2026-12-21T00:00:00.000Z' };
+const ADVANCE: AdvanceRow = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null };
 
 export function fakeApi(overrides: FakeApiOverrides = {}) {
   const a = overrides.auth ?? {};
   const h = overrides.household ?? {};
   const w = overrides.workers ?? {};
+  const adv = overrides.advances ?? {};
+  const pr = overrides.payRuns ?? {};
+  const sh = overrides.shares ?? {};
   return {
     auth: {
+      token: vi.fn(a.token ?? (async () => ok('test-token'))),
       getSession: vi.fn(a.getSession ?? (async () => ok<{ email: string } | null>({ email: 'mary@example.org' }))),
       signIn: vi.fn(a.signIn ?? (async (email: string) => ok({ email }))),
       signUp: vi.fn(a.signUp ?? (async (email: string) => ok({ email }))),
@@ -37,6 +47,27 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
     workers: {
       list: vi.fn(w.list ?? (async () => ok<WorkerWithPay[]>([]))),
       add: vi.fn(w.add ?? (async () => ok({ id: 'w-new' }))),
+    },
+    advances: {
+      list: vi.fn(adv.list ?? (async () => ok<AdvanceRow[]>([]))),
+      create: vi.fn(adv.create ?? (async (input: Parameters<AppApi['advances']['create']>[0]) => ok<AdvanceRow>({ ...ADVANCE, ...input, acknowledgedOn: null }))),
+      acknowledge: vi.fn(adv.acknowledge ?? (async (id: string, date: string) => ok<AdvanceRow>({ ...ADVANCE, id, acknowledgedOn: date }))),
+    },
+    payRuns: {
+      get: vi.fn(pr.get ?? (async () => ok<PayRunRow | null>(null))),
+      getById: vi.fn(pr.getById ?? (async () => ok<PayRunRow | null>(null))),
+      listFinalForWorker: vi.fn(pr.listFinalForWorker ?? (async () => ok<FinalRunSummary[]>([]))),
+      saveDraft: vi.fn(pr.saveDraft ?? (async () => ok({ id: 'p-new' }))),
+      deleteDraft: vi.fn(pr.deleteDraft ?? (async () => ok<null>(null))),
+      finalise: vi.fn(
+        pr.finalise ??
+          (async () => ok<Awaited<ReturnType<AppApi['payRuns']['finalise']>> extends ApiResult<infer D> ? D : never>({ kind: 'final', payRunId: 'p-final', alreadyFinal: false })),
+      ),
+    },
+    shares: {
+      list: vi.fn(sh.list ?? (async () => ok<ShareRow[]>([]))),
+      create: vi.fn(sh.create ?? (async (payRunId: string) => ok<ShareRow>({ ...SHARE, payRunId }))),
+      revoke: vi.fn(sh.revoke ?? (async (id: string) => ok<ShareRow>({ ...SHARE, id, revokedAt: '2026-12-22T00:00:00.000Z' }))),
     },
   };
 }

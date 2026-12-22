@@ -77,7 +77,7 @@ How these run:
   - Requirements: R5.9, R6, R9.1, R9.3.
   - Commit: "pay-runs: add advances, pay runs and shares to the app API".
 
-- [ ] 8. Wording scan for the new feature
+- [x] 8. Wording scan for the new feature
   - Tests first: the shared wording checks in `src/test/wording.ts` ban `official`, `proof`, and `verified` unless it is inside "rate not verified"; samples prove "official payslip" and "This record is verified" are caught and "Rate not verified." passes; the existing sweeps still pass; the arrears words and agency claims stay banned.
   - Update `wording.ts` and the copy and screen tests.
   - Requirements: R10, design 4.9.

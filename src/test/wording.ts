@@ -9,6 +9,11 @@ export const BANNED = [
   /\b(this|that|it|pay|payslip|record|figure)\s+is\s+correct\b/i,
   /\bcorrect(ly|ed|ion)?\b/i,
   /\bapproved?\b/i,
+  // A payslip is an employer-signed record. It is never called official, and nothing says it proves or verifies anything.
+  /\bofficial(ly)?\b/i,
+  /\bproof\b/i,
+  // "verified" is only allowed as part of "rate not verified" (and "not verified").
+  /(?<!\bnot\s+)\bverified\b/i,
 ];
 export const AGENCY = /(NAPSA|NHIMA|ZRA|Workers.? Compensation|Ministry of Labour)/i;
 export const AGENCY_CLAIMS = [

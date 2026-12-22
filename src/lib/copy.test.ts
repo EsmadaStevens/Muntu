@@ -145,6 +145,22 @@ describe('the word checks catch bad sentences', () => {
     expect(bad(BANNED, text)).toBe(true);
   });
   it.each([
+    'This is an official payslip.',
+    'This record is verified.',
+    'A verified payslip',
+    'This is proof of payment.',
+    'The rate is verified by Muntu.',
+    'Officially recorded.',
+  ])('banned for the pay-runs feature: %s', (text) => {
+    expect(bad(BANNED, text)).toBe(true);
+  });
+  it.each(['Rate not verified.', 'rate not verified', "Figures that depend on them say 'rate not verified'.", 'This rate is not verified yet.', 'Employer-signed record'])(
+    'allowed: %s',
+    (text) => {
+      expect(bad(BANNED, text)).toBe(false);
+    },
+  );
+  it.each([
     'Muntu files with NAPSA.',
     'Muntu connects to NHIMA.',
     'NAPSA approved this.',

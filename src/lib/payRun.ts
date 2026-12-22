@@ -58,6 +58,9 @@ export interface RateGuard {
   ruleName: string;
   /** Whole ngwee. A gross pay of exactly this amount is not withheld. */
   withholdWhenGrossAbove: number;
+  /** The first and last month (YYYY-MM-01) the guard applies to. Left out, it applies to every month. */
+  effectiveFrom?: string;
+  effectiveTo?: string;
 }
 
 export interface BuildArgs {
@@ -137,7 +140,8 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
   if (answer.ok) {
     // Gross pay does not depend on any contribution rule, so the first answer says whether a guard applies.
     const gross = answer.value.gross;
-    const withheld = (args.guards ?? []).filter((g) => gross > g.withholdWhenGrossAbove);
+    const inWindow = (g: RateGuard) => (g.effectiveFrom === undefined || inputs.month >= g.effectiveFrom) && (g.effectiveTo === undefined || inputs.month <= g.effectiveTo);
+    const withheld = (args.guards ?? []).filter((g) => inWindow(g) && gross > g.withholdWhenGrossAbove);
     if (withheld.length > 0) {
       rules = rules.filter((r) => !withheld.some((g) => g.kind === r.kind && g.ruleName === r.name));
       answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });

@@ -226,7 +226,7 @@ describe('colour states', () => {
   });
 
   it('caution and error have their own selectors, and neither uses green', () => {
-    for (const sel of ['.check-caution', '.check-error', '.notice']) {
+    for (const sel of ['.check-caution', '.check-error', '.check-note', '.notice']) {
       const r = rules.find((x) => x.selector === sel)!;
       expect(r, sel).toBeTruthy();
       expect(r.body, sel).not.toMatch(/positive/);

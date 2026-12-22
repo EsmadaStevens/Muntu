@@ -1,15 +1,24 @@
 'use client';
 
 import type { StatutoryRule } from '@muntu/engine';
-import { zmRules } from '@rules/zm';
+import { zmRateGuards, zmRules, zmSeparateAllowances } from '@rules/zm';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { createAppApi, type AppApi, type BackendLike } from '@/lib/api';
 import { backend } from '@/lib/backend';
 import { systemClock, type Clock } from '@/lib/clock';
+import type { PayComponent } from '@/lib/minimumWageCheck';
+import type { RateGuard } from '@/lib/payRun';
 
 const ApiContext = createContext<AppApi | null>(null);
 const RulesContext = createContext<readonly StatutoryRule[] | null>(null);
 const ClockContext = createContext<Clock | null>(null);
+const GuardsContext = createContext<readonly RateGuard[] | null>(null);
+const AllowancesContext = createContext<readonly SeparateAllowance[] | null>(null);
+
+export interface SeparateAllowance {
+  component: PayComponent;
+  ngwee: number;
+}
 
 export interface ProvidersProps {
   /** For tests. The app builds the real API over the browser client. */
@@ -18,6 +27,10 @@ export interface ProvidersProps {
   rules?: readonly StatutoryRule[];
   /** For tests. The app uses the system clock. */
   clock?: Clock;
+  /** For tests. The app uses the guards in ules/zm.ts. */
+  guards?: readonly RateGuard[];
+  /** For tests. The app uses the allowances in ules/zm.ts. */
+  separateAllowances?: readonly SeparateAllowance[];
   children: ReactNode;
 }
 
@@ -25,12 +38,16 @@ export interface ProvidersProps {
  * The API, the bundled rules and the clock, for every page. The real API asks for the browser
  * client only when a request is made, so rendering on the server never touches it.
  */
-export function Providers({ api, rules, clock, children }: ProvidersProps) {
+export function Providers({ api, rules, clock, guards, separateAllowances, children }: ProvidersProps) {
   const realApi = useMemo(() => createAppApi(() => backend() as unknown as BackendLike), []);
   return (
     <ApiContext.Provider value={api ?? realApi}>
       <RulesContext.Provider value={rules ?? zmRules}>
-        <ClockContext.Provider value={clock ?? systemClock}>{children}</ClockContext.Provider>
+        <ClockContext.Provider value={clock ?? systemClock}>
+          <GuardsContext.Provider value={guards ?? zmRateGuards}>
+            <AllowancesContext.Provider value={separateAllowances ?? zmSeparateAllowances}>{children}</AllowancesContext.Provider>
+          </GuardsContext.Provider>
+        </ClockContext.Provider>
       </RulesContext.Provider>
     </ApiContext.Provider>
   );
@@ -44,3 +61,5 @@ function need<T>(value: T | null, name: string): T {
 export const useApi = (): AppApi => need(useContext(ApiContext), 'useApi');
 export const useRules = (): readonly StatutoryRule[] => need(useContext(RulesContext), 'useRules');
 export const useClock = (): Clock => need(useContext(ClockContext), 'useClock');
+export const useGuards = (): readonly RateGuard[] => need(useContext(GuardsContext), 'useGuards');
+export const useSeparateAllowances = (): readonly SeparateAllowance[] => need(useContext(AllowancesContext), 'useSeparateAllowances');

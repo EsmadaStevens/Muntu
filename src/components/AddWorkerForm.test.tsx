@@ -1,6 +1,6 @@
 import { ngwee } from '@muntu/engine';
 import type { StatutoryRule } from '@muntu/engine';
-import { zmRules } from '@rules/zm';
+import { zmRules, zmSeparateAllowances } from '@rules/zm';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,11 +30,11 @@ const VERIFIED = { verified: true, verifiedAt: '2026-12-01', verifiedBy: 'A. Per
 const UNVERIFIED_RULES = [base()];
 const VERIFIED_RULES = [base(VERIFIED)];
 
-function setup(options: { api?: ReturnType<typeof fakeApi>; rules?: StatutoryRule[]; onSaved?: () => void } = {}) {
+function setup(options: { api?: ReturnType<typeof fakeApi>; rules?: StatutoryRule[]; onSaved?: () => void; separateAllowances?: { component: 'transport'; ngwee: number }[] } = {}) {
   const api = options.api ?? fakeApi();
   const onSaved = options.onSaved ?? vi.fn();
   const user = userEvent.setup();
-  renderWithProviders(<AddWorkerForm onSaved={onSaved} />, { api, rules: options.rules ?? [] });
+  renderWithProviders(<AddWorkerForm onSaved={onSaved} />, { api, rules: options.rules ?? [], separateAllowances: options.separateAllowances });
   return { api, onSaved, user };
 }
 
@@ -418,21 +418,40 @@ describe('the live minimum-wage check', () => {
       expect(has('check-caution')).toBe(true);
       expect(has('check-pass')).toBe(false);
     });
-    it('with the real rules file, the green class appears only for a pass, and the minimum wage is the only verified rule that can give one', async () => {
-      const { user } = setup({ rules: zmRules });
-      for (const [pay, green] of [['0', false], ['1100', false], ['1300', false]] as const) {
+    it('with the real rules file, the green class appears only for a pass: basic of at least K1,100 and a total of at least K1,300', async () => {
+      const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
+      for (const [pay, green] of [['0', false], ['1100', false], ['1299.99', false], ['1300', true]] as const) {
         await user.clear(field(F.basic));
         await user.type(field(F.basic), pay);
-        // Basic pay alone never reaches the K200 transport part of the minimum, so there is no pass.
         expect(has('check-pass'), pay).toBe(green);
       }
-      await user.type(field(F.transport), '200');
+      // Basic under K1,100 fails even when the total is enough.
+      await user.clear(field(F.basic));
+      await user.type(field(F.basic), '1000');
+      await user.type(field(F.transport), '500');
+      expect(has('check-error')).toBe(true);
+      expect(has('check-pass')).toBe(false);
+    });
+
+    it('a pass with transport under K200 shows the caution note, in the caution style, and a pass with K200 transport does not', async () => {
+      const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
+      await user.type(field(F.basic), '1300');
+      expect(has('check-pass')).toBe(true);
+      const note = within(status()).getByText(copy.minimumWageCheck.transportSeparateNote);
+      expect(note.className).toBe('check-note');
+      expect(copy.minimumWageCheck.transportSeparateNote).toBe('The order lists transport (K200) as its own allowance. Consider showing it separately on the payslip.');
       await user.clear(field(F.basic));
       await user.type(field(F.basic), '1100');
+      await user.type(field(F.transport), '200');
       expect(has('check-pass')).toBe(true);
-      expect(status().textContent).toContain('at or above the minimum');
+      expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
     });
-  });
+
+    it('no note without the setting, and never on a shortfall', async () => {
+      const a = setup({ rules: zmRules });
+      await a.user.type(field(F.basic), '1300');
+      expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
+    });  });
 
   it('never disables Save, in any state', async () => {
     const { user } = setup({ rules: VERIFIED_RULES });

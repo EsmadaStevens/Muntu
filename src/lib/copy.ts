@@ -208,6 +208,7 @@ export const copy = {
       `Rate not verified. We have a minimum wage for this month ('${ruleName}'), but a person has not checked it yet, so we cannot say whether this pay is enough.`,
     missing:
       'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
+    transportSeparateNote: 'The order lists transport (K200) as its own allowance. Consider showing it separately on the payslip.',
     pass: (rulesDatedIso: string) =>
       `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is at or above the minimum.`,
     shortfall: (rulesDatedIso: string, totalShortNgwee: number) =>

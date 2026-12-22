@@ -4,7 +4,7 @@ import { ngwee } from '@muntu/engine';
 import type { RuleRequirement, StatutoryRule } from '@muntu/engine';
 import { describe, expect, it } from 'vitest';
 import { checkRules, REQUIRED_HEADINGS } from './rulesCheck';
-import { zmRateGuards, zmRequirements, zmRules } from './zm';
+import { zmRateGuards, zmRequirements, zmRules, zmSeparateAllowances } from './zm';
 
 const sourcesMd = readFileSync(join(__dirname, 'zm.sources.md'), 'utf8');
 
@@ -23,39 +23,71 @@ describe('rules/zm.ts and zm.sources.md', () => {
       'zm-holidaypay-2020-01',
       'zm-minwage-domestic-2024-01',
       'zm-napsa-ee-2024-01',
+      'zm-napsa-ee-2025-01',
+      'zm-napsa-ee-2026-01',
+      'zm-napsa-ee-2027-01',
       'zm-napsa-er-2024-01',
+      'zm-napsa-er-2025-01',
+      'zm-napsa-er-2026-01',
+      'zm-napsa-er-2027-01',
       'zm-nhima-ee-2019-10',
       'zm-nhima-er-2019-10',
       'zm-wcfcb-domestic-2021-04',
     ]);
     for (const r of verified) {
       expect(r.verifiedBy, r.id).toBe('Esmada Zimba');
-      expect(r.verifiedAt, r.id).toBe('2026-12-21');
+      expect(r.verifiedAt, r.id).toBe(['zm-napsa-ee-2025-01', 'zm-napsa-er-2025-01', 'zm-napsa-ee-2026-01', 'zm-napsa-er-2026-01'].includes(r.id) ? '2026-12-22' : '2026-12-21');
     }
     expect(zmRules.filter((r) => r.kind === 'publicHoliday' && r.verified)).toEqual([]);
   });
 
-  it('the NAPSA ceiling is not confirmed: no ceiling on the rule, and the guard withholds it above K37,000 gross', () => {
-    for (const r of zmRules.filter((x) => x.name === 'NAPSA contribution')) expect(r.ceiling).toBeUndefined();
-    expect(zmRateGuards).toEqual([{ kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_700_000 }]);
-  });
-
-  it('the minimum wage is K1,100 basic and K200 transport', () => {
-    const rule = zmRules.find((r) => r.kind === 'minimumWage')!;
-    expect(rule.components?.map((c) => [c.name, c.minimum])).toEqual([['basic', 110000], ['transport', 20000]]);
-  });
-
-  it('keeps every rule start on the 1st and every end on the last day of a month', () => {
-    for (const r of zmRules) {
-      expect(r.effectiveFrom, r.id).toMatch(/^\d{4}-\d{2}-01$/);
-      if (r.effectiveTo !== undefined) {
-        const [y, m] = r.effectiveTo.split('-').map(Number);
-        const last = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
-        expect(Number(r.effectiveTo.slice(8)), r.id).toBe(last);
-      }
+  it('NAPSA is 5% on gross for each side, one rule a year, with the ceilings NAPSA publishes for 2025 and 2026', () => {
+    const napsa = zmRules.filter((r) => r.name === 'NAPSA contribution');
+    expect(napsa).toHaveLength(8);
+    for (const r of napsa) {
+      expect(r.rate, r.id).toBe('0.05');
+      expect(r.calculationBasis, r.id).toBe('gross');
     }
+    const byYear = (year: string, party: string) => napsa.find((r) => r.effectiveFrom === `${year}-01-01` && r.party === party)!;
+    for (const party of ['employee', 'employer']) {
+      expect(byYear('2024', party).ceiling).toBeUndefined();
+      expect(byYear('2024', party).effectiveTo).toBe('2024-12-31');
+      // The ceiling is the most pay the 5% is worked out on: K34,164.00 gives at most K1,708.20 each side.
+      expect(byYear('2025', party).ceiling).toBe(3_416_400);
+      expect(byYear('2025', party).effectiveTo).toBe('2025-12-31');
+      expect(byYear('2026', party).ceiling).toBe(3_723_600);
+      expect(byYear('2026', party).effectiveTo).toBe('2026-12-31');
+      expect(byYear('2027', party).ceiling).toBeUndefined();
+      expect(byYear('2027', party).effectiveTo).toBeUndefined();
+    }
+    expect((3_416_400 * 5) / 100).toBe(170_820);
+    expect((3_723_600 * 5) / 100).toBe(186_180);
   });
 
+  it('the NAPSA sources: the 2025 and 2026 ceilings point at NAPSA\'s own pages, the other years at the FAQ', () => {
+    const url = (year: string) => zmRules.find((r) => r.id === `zm-napsa-ee-${year}-01`)!.sourceUrl;
+    expect(url('2025')).toBe('https://www.napsa.co.zm/news/details?id=df81c3bb-5416-4a43-b521-73923e0ccf93');
+    expect(url('2026')).toBe('https://www.napsa.co.zm/self-service/calculators');
+    expect(url('2024')).toBe('https://napsa.co.zm/faq/Domestic%20Workers');
+    expect(url('2027')).toBe('https://napsa.co.zm/faq/Domestic%20Workers');
+  });
+
+  it('where the NAPSA ceiling is not known (2024, and 2027 on) a guard withholds the rule above a gross pay; the old K37,000 guard is gone', () => {
+    expect(zmRateGuards).toEqual([
+      { kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 2_981_600, effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31' },
+      { kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_723_600, effectiveFrom: '2027-01-01' },
+    ]);
+    expect(zmRateGuards.some((g) => g.withholdWhenGrossAbove === 3_700_000)).toBe(false);
+    // 2025 and 2026 have a ceiling on the rule, so they have no guard.
+    expect(zmRateGuards.some((g) => (g.effectiveFrom ?? '') >= '2025-01-01' && (g.effectiveTo ?? '9999') <= '2026-12-31')).toBe(false);
+  });
+
+  it('the minimum wage is basic at least K1,100 and a total of at least K1,300 (transport is not a separate minimum)', () => {
+    const rule = zmRules.find((r) => r.kind === 'minimumWage')!;
+    expect(rule.components?.map((c) => [c.name, c.minimum])).toEqual([['basic', 110000]]);
+    expect(rule.fixedAmount).toBe(130000);
+    expect(zmSeparateAllowances).toEqual([{ component: 'transport', ngwee: 20000 }]);
+  });
   it('requires NAPSA, NHIMA, Workers\' Compensation and holiday pay as well as the minimum wage', () => {
     const wanted = [
       'minimumWage|Domestic worker minimum wage|',

@@ -317,20 +317,51 @@ describe('rate guards: a rule withheld above a gross pay', () => {
   });
 });
 
-describe('with the real rules file (verified on 2026-12-21)', () => {
-  const real = (patch: Partial<BuildArgs> = {}) =>
-    built({ rules: zmRules, requirements: zmRequirements, guards: zmRateGuards, inputs: inputs({ month: '2027-03-01', otherPay: [] }), today: '2027-12-31', ...patch });
+describe('rate guards: a window of months', () => {
+  const guards = [{ kind: 'contribution' as const, ruleName: 'Test pension', withholdWhenGrossAbove: 100_000, effectiveFrom: '2027-06-01', effectiveTo: '2027-06-01' }];
+  const big = inputs({ basicNgwee: 500_000, otherPay: [] });
 
-  it('gives every figure for a household worker on K1,500 basic: NAPSA 5% each on gross, NHIMA 1% each on basic, K10 Workers\' Compensation', async () => {
-    const b = await real();
+  it('applies inside its window', async () => {
+    const b = await built({ inputs: big, guards });
+    expect(b.result.rateNotVerified).toHaveLength(2);
+  });
+  it('does not apply the month before or the month after', async () => {
+    const may = await built({ inputs: { ...big, month: '2027-05-01' }, guards, rules: RULES.filter((r) => r.kind !== 'publicHoliday') });
+    expect(may.result.rateNotVerified).toEqual([]);
+    const july = await built({ inputs: { ...big, month: '2027-07-01' }, guards, rules: RULES.filter((r) => r.kind !== 'publicHoliday'), today: '2027-12-31' });
+    expect(july.result.rateNotVerified).toEqual([]);
+  });
+  it('with no end it applies from its first month on', async () => {
+    const open = [{ ...guards[0]!, effectiveTo: undefined }];
+    const b = await built({ inputs: big, guards: open, today: '2027-12-31' });
+    expect(b.result.rateNotVerified).toHaveLength(2);
+    const before = await built({ inputs: { ...big, month: '2027-05-01' }, guards: open, rules: RULES.filter((r) => r.kind !== 'publicHoliday') });
+    expect(before.result.rateNotVerified).toEqual([]);
+  });
+});
+describe('with the real rules file (verified on 2026-12-21 and 2026-12-22)', () => {
+  const longAgo = { workerType: 'regular' as const, startDate: '2024-01-01' };
+  const real = (month: string, basicNgwee: number, patch: Partial<BuildArgs> = {}) =>
+    built({
+      rules: zmRules,
+      requirements: zmRequirements,
+      guards: zmRateGuards,
+      worker: longAgo,
+      inputs: inputs({ month, basicNgwee, otherPay: [] }),
+      today: '2027-12-31',
+      ...patch,
+    });
+  const napsa = (b: Awaited<ReturnType<typeof real>>) => b.result.contributions.find((c) => c.name === 'NAPSA contribution')!;
+  const nhima = (b: Awaited<ReturnType<typeof real>>) => b.result.contributions.find((c) => c.name === 'NHIMA contribution')!;
+
+  it("gives every figure for a household worker on K1,500 in March 2027: NAPSA 5% each on gross, NHIMA 1% each on basic, K10 Workers' Compensation", async () => {
+    const b = await real('2027-03-01', 150000);
     expect(b.result.rateNotVerified).toEqual([]);
     expect(b.result.gross).toBe(150000);
-    const napsa = b.result.contributions.find((c) => c.name === 'NAPSA contribution')!;
-    expect(napsa.employee.amount).toBe(7500);
-    expect(napsa.employer.amount).toBe(7500);
-    const nhima = b.result.contributions.find((c) => c.name === 'NHIMA contribution')!;
-    expect(nhima.employee.amount).toBe(1500);
-    expect(nhima.employer.amount).toBe(1500);
+    expect(napsa(b).employee.amount).toBe(7500);
+    expect(napsa(b).employer.amount).toBe(7500);
+    expect(nhima(b).employee.amount).toBe(1500);
+    expect(nhima(b).employer.amount).toBe(1500);
     expect(b.result.fixedFees).toEqual([expect.objectContaining({ party: 'employer', amount: 1000 })]);
     expect(b.result.employeeStatutoryTotal).toBe(9000);
     expect(b.result.netPay).toBe(141000);
@@ -338,47 +369,82 @@ describe('with the real rules file (verified on 2026-12-21)', () => {
   });
 
   it('NAPSA is on gross, so another pay item raises it, but NHIMA stays on basic', async () => {
-    const b = await real({ inputs: inputs({ month: '2027-03-01', otherPay: [{ name: 'transport', amountNgwee: 20000 }] }) });
-    expect(b.result.contributions.find((c) => c.name === 'NAPSA contribution')!.employee.amount).toBe(8500);
-    expect(b.result.contributions.find((c) => c.name === 'NHIMA contribution')!.employee.amount).toBe(1500);
+    const b = await real('2027-03-01', 150000, { inputs: inputs({ month: '2027-03-01', otherPay: [{ name: 'transport', amountNgwee: 20000 }] }) });
+    expect(napsa(b).employee.amount).toBe(8500);
+    expect(nhima(b).employee.amount).toBe(1500);
   });
 
-  it('above K37,000 gross NAPSA is "rate not verified" and the figures that need it are empty', async () => {
-    const b = await real({ inputs: inputs({ month: '2027-03-01', basicNgwee: 3_700_001, otherPay: [] }) });
-    expect(b.result.rateNotVerified.every((r) => r.name === 'NAPSA contribution')).toBe(true);
-    expect(b.result.rateNotVerified).toHaveLength(2);
-    expect(b.result.netPay).toBeNull();
-    const nhima = b.result.contributions.find((c) => c.name === 'NHIMA contribution')!;
-    expect(nhima.employee.amount).toBe(37000);
+  describe('NAPSA ceilings', () => {
+    it('2025: capped at K34,164.00 of pay, so at most K1,708.20 each side', async () => {
+      const below = await real('2025-06-01', 3_416_400);
+      expect(napsa(below).employee.amount).toBe(170_820);
+      const above = await real('2025-06-01', 5_000_000);
+      expect(above.result.rateNotVerified).toEqual([]);
+      expect(napsa(above).employee.amount).toBe(170_820);
+      expect(napsa(above).employer.amount).toBe(170_820);
+    });
+    it('2026: capped at K37,236.00 of pay, so at most K1,861.80 each side', async () => {
+      const above = await real('2026-06-01', 9_000_000);
+      expect(above.result.rateNotVerified).toEqual([]);
+      expect(napsa(above).employee.amount).toBe(186_180);
+      expect(napsa(above).employer.amount).toBe(186_180);
+      const below = await real('2026-06-01', 1_000_000);
+      expect(napsa(below).employee.amount).toBe(50_000);
+    });
+    it('2024: no official ceiling, so above K29,816.00 gross NAPSA is "rate not verified" and below it is worked out', async () => {
+      const at = await real('2024-06-01', 2_981_600);
+      expect(at.result.rateNotVerified).toEqual([]);
+      expect(napsa(at).employee.amount).toBe(149_080);
+      const above = await real('2024-06-01', 2_981_601);
+      expect(above.result.rateNotVerified.map((r) => r.name)).toEqual(['NAPSA contribution', 'NAPSA contribution']);
+      expect(above.result.netPay).toBeNull();
+      expect(nhima(above).employee.amount).toBe(29_816);
+    });
+    it('2027 on: the ceiling is not announced, so above K37,236.00 gross NAPSA is "rate not verified"', async () => {
+      const at = await real('2027-03-01', 3_723_600);
+      expect(at.result.rateNotVerified).toEqual([]);
+      expect(napsa(at).employee.amount).toBe(186_180);
+      const above = await real('2027-03-01', 3_723_601);
+      expect(above.result.rateNotVerified).toHaveLength(2);
+      expect(above.result.netPay).toBeNull();
+    });
+    it('the old K37,000 guard is gone: K37,100 in March 2027 is worked out', async () => {
+      const b = await real('2027-03-01', 3_710_000);
+      expect(b.result.rateNotVerified).toEqual([]);
+    });
+    it('the frozen recalculation reproduces a withheld month and a capped month', async () => {
+      for (const [month, basic] of [['2024-06-01', 2_981_601], ['2025-06-01', 5_000_000], ['2027-03-01', 3_723_601]] as const) {
+        const b = await real(month, basic);
+        const a = { inputs: inputs({ month, basicNgwee: basic, otherPay: [] }) };
+        const [y, m] = month.split('-').map(Number);
+        const again = calculatePay(toPayInput(a.inputs, 'regular', b.advancesTakenIn), b.rulesUsed, { year: y!, month: m! }, { requirements: zmRequirements, recordedRuleIds: b.ruleIdsUsed });
+        expect(again.ok, month).toBe(true);
+        if (again.ok) expect(again.value.gross).toBe(b.result.gross);
+        if (again.ok) expect(again.value.netPay).toBe(b.result.netPay);
+      }
+    });
   });
 
-  it('a worked holiday follows the Employment Code: double the hourly rate, hourly rate = basic / 208', async () => {
-    // Holiday rules are not verified, so a holiday pay line is not produced from them yet.
-    const b = await real({ inputs: inputs({ month: '2027-03-01', otherPay: [], holidaysWorked: [{ ruleId: 'zm-ph-2027-03-12-youth-day', hoursWorked: '8' }] }) });
+  it('a worked holiday is not paid from an unverified holiday rule: "rate not verified"', async () => {
+    const b = await real('2027-03-01', 150000, { inputs: inputs({ month: '2027-03-01', otherPay: [], holidaysWorked: [{ ruleId: 'zm-ph-2027-03-12-youth-day', hoursWorked: '8' }] }) });
     expect(b.result.holidayPay).toEqual([]);
     expect(b.result.rateNotVerified.some((r) => r.kind === 'publicHoliday')).toBe(true);
   });
 
-  it('holiday pay is exactly basic / 208 x hours x 2 with the same rule when the holiday is verified', async () => {
+  it('holiday pay is exactly basic / 208 x hours x 2 (Employment Code s.75(3) and (4)(a)) when the holiday is verified', async () => {
     const holidayRule = zmRules.find((r) => r.id === 'zm-ph-2027-03-12-youth-day')!;
     const verifiedHoliday = { ...holidayRule, verified: true as const, verifiedAt: '2026-12-21', verifiedBy: 'Test' };
     const rules = zmRules.map((r) => (r.id === holidayRule.id ? verifiedHoliday : r));
-    const b = await real({ rules, inputs: inputs({ month: '2027-03-01', basicNgwee: 208000, otherPay: [], holidaysWorked: [{ ruleId: holidayRule.id, hoursWorked: '8' }] }) });
+    const b = await real('2027-03-01', 208000, { rules, inputs: inputs({ month: '2027-03-01', basicNgwee: 208000, otherPay: [], holidaysWorked: [{ ruleId: holidayRule.id, hoursWorked: '8' }] }) });
     // 208000 ngwee / 208 hours = 1000 ngwee an hour; 8 hours at double = 16000.
     expect(b.result.holidayPay).toEqual([expect.objectContaining({ ruleId: holidayRule.id, amount: 16000 })]);
   });
 
   it('the rules this file holds verify as the owner said, and the holidays do not', () => {
     const verifiedIds = zmRules.filter((r) => r.verified).map((r) => r.id).sort();
-    expect(verifiedIds).toEqual([
-      'zm-holidaypay-2020-01',
-      'zm-minwage-domestic-2024-01',
-      'zm-napsa-ee-2024-01',
-      'zm-napsa-er-2024-01',
-      'zm-nhima-ee-2019-10',
-      'zm-nhima-er-2019-10',
-      'zm-wcfcb-domestic-2021-04',
-    ]);
+    expect(verifiedIds).toHaveLength(13);
+    expect(verifiedIds).toContain('zm-minwage-domestic-2024-01');
+    expect(verifiedIds).toContain('zm-holidaypay-2020-01');
     expect(zmRules.filter((r) => r.kind === 'publicHoliday').every((r) => !r.verified)).toBe(true);
   });
 });

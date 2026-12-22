@@ -16,19 +16,18 @@ const MIN_WAGE_SOURCE = 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legi
 const HOLIDAYS_ACT_SOURCE = 'https://www.parliament.gov.zm/sites/default/files/documents/acts/Public%20Holidays%20Act.pdf';
 
 /**
- * SI No. 49 of 2023: for a domestic worker, K1,100.00 basic pay and K200.00 transport a month,
- * not counting an amount paid in lieu of rations. In operation from 1 January 2024.
- * The engine compares each component and the total (K1,300.00).
+ * SI No. 49 of 2023: for a domestic worker, basic pay of at least K1,100.00 and a total of at least
+ * K1,300.00 a month (K200.00 of it is transport), not counting an amount paid in lieu of rations. In
+ * operation from 1 January 2024. The engine compares `basic` and the total. If basic pay is higher and
+ * covers the transport part, nothing is short, and the live check adds a caution note (`zmSeparateAllowances`).
  */
 const minimumWage: StatutoryRule[] = [
   {
     id: 'zm-minwage-domestic-2024-01',
     name: 'Domestic worker minimum wage',
     kind: 'minimumWage',
-    components: [
-      { name: 'basic', minimum: ngwee(110000) },
-      { name: 'transport', minimum: ngwee(20000) },
-    ],
+    components: [{ name: 'basic', minimum: ngwee(110000) }],
+    fixedAmount: ngwee(130000),
     appliesTo: HOUSEHOLD_REGULAR,
     effectiveFrom: '2024-01-01',
     sourceUrl: MIN_WAGE_SOURCE,
@@ -36,36 +35,65 @@ const minimumWage: StatutoryRule[] = [
   },
 ];
 
-const NAPSA_SOURCE = 'https://www.napsa.co.zm/';
+const NAPSA_FAQ_SOURCE = 'https://napsa.co.zm/faq/Domestic%20Workers';
+const NAPSA_2025_SOURCE = 'https://www.napsa.co.zm/news/details?id=df81c3bb-5416-4a43-b521-73923e0ccf93';
+const NAPSA_2026_SOURCE = 'https://www.napsa.co.zm/self-service/calculators';
 
 /**
  * NAPSA, from the NAPSA domestic workers FAQ: 5% from the employee and 5% from the employer, on gross
- * pay, paid by the 10th of the following month. The earnings ceiling is NOT confirmed, so the rule has no
- * ceiling and the app withholds it above K37,000 gross (see `zmRateGuards`). The start month is the
- * first month the app supports, not a date in the source.
+ * pay, paid by the 10th of the following month. The earnings ceiling is set each January from the
+ * national average earnings figure, so there is one rule for each year. `ceiling` is the most pay the 5%
+ * is worked out on (K34,164.00 gives at most K1,708.20 each side; K37,236.00 gives K1,861.80).
+ *   2024: no official figure found, so no ceiling and a guard (`zmRateGuards`): above K29,816.00 gross the
+ *         figure says "rate not verified". K29,816.00 is 4 x K7,454, the 2024 average earnings figure,
+ *         worked out by us and not stated by NAPSA.
+ *   2025 and 2026: the ceiling from NAPSA's own pages.
+ *   2027 on: not announced, so no ceiling and a guard at K37,236.00 until the 2027 figure is added.
+ * The start month 2024-01 is the first month the app supports, not a date in the source.
  */
-const napsa: StatutoryRule[] = (['employee', 'employer'] as const).map((party) => ({
-  id: `zm-napsa-${party === 'employee' ? 'ee' : 'er'}-2024-01`,
-  name: 'NAPSA contribution',
-  kind: 'contribution' as const,
-  party,
-  rate: '0.05',
-  calculationBasis: 'gross' as const,
-  appliesTo: HOUSEHOLD_REGULAR,
-  effectiveFrom: '2024-01-01',
-  sourceUrl: NAPSA_SOURCE,
-  ...VERIFIED,
-}));
+const NAPSA_YEARS = [
+  { tag: '2024-01', from: '2024-01-01', to: '2024-12-31', ceiling: undefined, source: NAPSA_FAQ_SOURCE, verifiedAt: '2026-12-21' },
+  { tag: '2025-01', from: '2025-01-01', to: '2025-12-31', ceiling: 3_416_400, source: NAPSA_2025_SOURCE, verifiedAt: '2026-12-22' },
+  { tag: '2026-01', from: '2026-01-01', to: '2026-12-31', ceiling: 3_723_600, source: NAPSA_2026_SOURCE, verifiedAt: '2026-12-22' },
+  { tag: '2027-01', from: '2027-01-01', to: undefined, ceiling: undefined, source: NAPSA_FAQ_SOURCE, verifiedAt: '2026-12-21' },
+] as const;
+
+const napsa: StatutoryRule[] = NAPSA_YEARS.flatMap((y) =>
+  (['employee', 'employer'] as const).map((party) => ({
+    id: `zm-napsa-${party === 'employee' ? 'ee' : 'er'}-${y.tag}`,
+    name: 'NAPSA contribution',
+    kind: 'contribution' as const,
+    party,
+    rate: '0.05',
+    calculationBasis: 'gross' as const,
+    ...(y.ceiling !== undefined ? { ceiling: ngwee(y.ceiling) } : {}),
+    appliesTo: HOUSEHOLD_REGULAR,
+    effectiveFrom: y.from,
+    ...(y.to !== undefined ? { effectiveTo: y.to } : {}),
+    sourceUrl: y.source,
+    verified: true as const,
+    verifiedAt: y.verifiedAt,
+    verifiedBy: 'Esmada Zimba',
+  })),
+);
 
 /**
- * Above this gross pay a month (K37,000.00), the NAPSA rule is not used and the figure says "rate not
- * verified", because the earnings ceiling is not confirmed. The app applies it in `buildPayRun`; the
- * engine is not changed. Remove this guard when the ceiling is confirmed and set the rule's `ceiling`.
+ * Where a rule is not used, because its figures are not confirmed: above the gross pay named, in the
+ * months named, every rule of that kind and name is left out and the figure says "rate not verified".
+ * The app applies it in `buildPayRun`; the engine is not changed. Amounts are whole ngwee.
+ *   2024 (K29,816.00) and 2027 on (K37,236.00): the NAPSA ceiling is not confirmed for those years.
+ * Remove a guard when its year's ceiling is confirmed and set on that year's rule.
  */
 export const zmRateGuards = [
-  { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_700_000 },
+  { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 2_981_600, effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31' },
+  { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_723_600, effectiveFrom: '2027-01-01' },
 ];
 
+/**
+ * The order lists transport (K200.00) as its own allowance. A pay can meet the minimum with a higher basic
+ * pay alone, so a missing transport allowance is not a shortfall, but the live check adds a caution note.
+ */
+export const zmSeparateAllowances = [{ component: 'transport' as const, ngwee: 20000 }];
 const LAST_DAY: Record<string, string> = {
   '01': '31', '02': '28', '03': '31', '04': '30', '05': '31', '06': '30',
   '07': '31', '08': '31', '09': '30', '10': '31', '11': '30', '12': '31',

@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react';
 import type { StatutoryRule } from '@muntu/engine';
 import type { ReactElement } from 'react';
-import { Providers } from '@/components/Providers';
+import { Providers, type SeparateAllowance } from '@/components/Providers';
 import type { AppApi } from '@/lib/api';
 import { fixedClock, type Clock } from '@/lib/clock';
+import type { RateGuard } from '@/lib/payRun';
 import { fakeApi } from './fakes';
 
 export const TEST_TODAY = '2026-12-16';
@@ -12,6 +13,10 @@ export interface RenderOptions {
   api?: AppApi;
   rules?: readonly StatutoryRule[];
   clock?: Clock;
+  /** Default: none, so a test sees only what it asks for. */
+  guards?: readonly RateGuard[];
+  /** Default: none. */
+  separateAllowances?: readonly SeparateAllowance[];
 }
 
 /** Renders a component inside the same providers the app uses, with a fixed day and a fake API. */
@@ -20,7 +25,7 @@ export function renderWithProviders(ui: ReactElement, options: RenderOptions = {
   const clock = options.clock ?? fixedClock(TEST_TODAY);
   const rules = options.rules ?? [];
   const result = render(
-    <Providers api={api} rules={rules} clock={clock}>
+    <Providers api={api} rules={rules} clock={clock} guards={options.guards ?? []} separateAllowances={options.separateAllowances ?? []}>
       {ui}
     </Providers>,
   );

@@ -17,6 +17,11 @@ export interface CheckInput {
    * valid yet. A field the user left empty is simply absent.
    */
   components: Partial<Record<PayComponent, number>> | null;
+  /**
+   * Allowances the order lists as their own part (for example transport). When the pay passes but one of them is below its
+   * own amount, the view says so, as a note and not as a shortfall. Left out, there is no note.
+   */
+  separateAllowances?: readonly { component: PayComponent; ngwee: number }[];
 }
 
 export interface ShortComponent {
@@ -29,7 +34,7 @@ export interface ShortComponent {
 export type CheckView =
   | { kind: 'empty' }
   | { kind: 'notVerified'; reason: 'unverified' | 'missing'; ruleName: string }
-  | { kind: 'pass'; rulesDated: string }
+  | { kind: 'pass'; rulesDated: string; /** Allowances below the amount the order lists for them. Present only when there are some. */ separate?: PayComponent[] }
   | {
       kind: 'shortfall';
       rulesDated: string;
@@ -75,7 +80,10 @@ export function describeMinimumWageCheck(input: CheckInput, deps: CheckDeps = { 
   // The engine named a rule that is not in the list we gave it. That cannot happen; if it does, say nothing about the pay.
   if (rule === undefined) return { kind: 'notVerified', reason: 'missing', ruleName: FALLBACK_NAME };
   const rulesDated = rule.effectiveFrom;
-  if (answer.status === 'pass') return { kind: 'pass', rulesDated };
+  if (answer.status === 'pass') {
+    const separate = (input.separateAllowances ?? []).filter((a) => (input.components?.[a.component] ?? 0) < a.ngwee).map((a) => a.component);
+    return separate.length > 0 ? { kind: 'pass', rulesDated, separate } : { kind: 'pass', rulesDated };
+  }
 
   return {
     kind: 'shortfall',

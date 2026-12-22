@@ -10,7 +10,7 @@ import { ErrorSummary } from './ErrorSummary';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
 import { MinimumWageCheck } from './MinimumWageCheck';
-import { useApi, useClock, useRules } from './Providers';
+import { useApi, useClock, useRules, useSeparateAllowances } from './Providers';
 
 /** The id of the element that gets focus and the error text for each field. */
 const DOM_ID: Record<FieldKey, string> = {
@@ -49,6 +49,7 @@ export interface AddWorkerFormProps {
 export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
   const api = useApi();
   const rules = useRules();
+  const separateAllowances = useSeparateAllowances();
   const clock = useClock();
   const today = clock.today();
   const thisMonth = parseIsoDate(clock.thisMonth())!;
@@ -90,6 +91,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
     month: checkMonth ?? clock.thisMonth(),
     workerType: values.workerType,
     components: checkMonth === null ? null : liveComponents(values),
+    separateAllowances,
   });
 
   // Years: from the start-date year (or this year) to a year after this year, plus the one chosen.

@@ -33,7 +33,12 @@ function Body({ view }: { view: CheckView }) {
     case 'notVerified':
       return <p>{view.reason === 'unverified' ? copy.minimumWageCheck.unverified(view.ruleName) : copy.minimumWageCheck.missing}</p>;
     case 'pass':
-      return <p>{copy.minimumWageCheck.pass(view.rulesDated)}</p>;
+      return (
+        <div>
+          <p>{copy.minimumWageCheck.pass(view.rulesDated)}</p>
+          {view.separate?.includes('transport') ? <p className="check-note">{copy.minimumWageCheck.transportSeparateNote}</p> : null}
+        </div>
+      );
     case 'shortfall':
       return (
         <div>

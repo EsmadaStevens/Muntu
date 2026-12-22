@@ -1,9 +1,11 @@
 // Zambian statutory rules for the household app.
 //
-// NOTHING HERE IS VERIFIED. Every rule has `verified: false`. A person must check each rule
-// against `zm.sources.md` and then set `verified: true` with `verifiedAt` and `verifiedBy`.
+// Verified by Esmada Zimba on 2026-12-21: the minimum wage, NAPSA, NHIMA, Workers' Compensation and
+// holiday pay. The public holidays are NOT verified. A rule is verified only with `verifiedAt`,
+// `verifiedBy` and an https `sourceUrl`; `zm.sources.md` says what each one was checked against.
 // Figures not found, and rules that start or end mid-month, are left out and listed in
-// `zm.sources.md`. Nothing is guessed or rounded.
+// `zm.sources.md`. Nothing is guessed or rounded. For anything uncertain, follow the Employment Code.
+const VERIFIED = { verified: true, verifiedAt: '2026-12-21', verifiedBy: 'Esmada Zimba' } as const;
 import { ngwee } from '@muntu/engine';
 import type { AppliesTo, RuleRequirement, StatutoryRule } from '@muntu/engine';
 
@@ -14,20 +16,54 @@ const MIN_WAGE_SOURCE = 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legi
 const HOLIDAYS_ACT_SOURCE = 'https://www.parliament.gov.zm/sites/default/files/documents/acts/Public%20Holidays%20Act.pdf';
 
 /**
- * SI No. 49 of 2023, para 5(1): K1,100.00 a month for a domestic worker, not counting an
- * amount paid in lieu of rations. In operation from 1 January 2024 (para 1(2)).
+ * SI No. 49 of 2023: for a domestic worker, K1,100.00 basic pay and K200.00 transport a month,
+ * not counting an amount paid in lieu of rations. In operation from 1 January 2024.
+ * The engine compares each component and the total (K1,300.00).
  */
 const minimumWage: StatutoryRule[] = [
   {
     id: 'zm-minwage-domestic-2024-01',
     name: 'Domestic worker minimum wage',
     kind: 'minimumWage',
-    components: [{ name: 'basic', minimum: ngwee(110000) }],
+    components: [
+      { name: 'basic', minimum: ngwee(110000) },
+      { name: 'transport', minimum: ngwee(20000) },
+    ],
     appliesTo: HOUSEHOLD_REGULAR,
     effectiveFrom: '2024-01-01',
     sourceUrl: MIN_WAGE_SOURCE,
-    verified: false,
+    ...VERIFIED,
   },
+];
+
+const NAPSA_SOURCE = 'https://www.napsa.co.zm/';
+
+/**
+ * NAPSA, from the NAPSA domestic workers FAQ: 5% from the employee and 5% from the employer, on gross
+ * pay, paid by the 10th of the following month. The earnings ceiling is NOT confirmed, so the rule has no
+ * ceiling and the app withholds it above K37,000 gross (see `zmRateGuards`). The start month is the
+ * first month the app supports, not a date in the source.
+ */
+const napsa: StatutoryRule[] = (['employee', 'employer'] as const).map((party) => ({
+  id: `zm-napsa-${party === 'employee' ? 'ee' : 'er'}-2024-01`,
+  name: 'NAPSA contribution',
+  kind: 'contribution' as const,
+  party,
+  rate: '0.05',
+  calculationBasis: 'gross' as const,
+  appliesTo: HOUSEHOLD_REGULAR,
+  effectiveFrom: '2024-01-01',
+  sourceUrl: NAPSA_SOURCE,
+  ...VERIFIED,
+}));
+
+/**
+ * Above this gross pay a month (K37,000.00), the NAPSA rule is not used and the figure says "rate not
+ * verified", because the earnings ceiling is not confirmed. The app applies it in `buildPayRun`; the
+ * engine is not changed. Remove this guard when the ceiling is confirmed and set the rule's `ceiling`.
+ */
+export const zmRateGuards = [
+  { kind: 'contribution' as const, ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_700_000 },
 ];
 
 const LAST_DAY: Record<string, string> = {
@@ -86,9 +122,9 @@ const EMPLOYMENT_CODE_SOURCE = 'https://www.hcwpolicylab.org/wp-content/uploads/
 
 /**
  * NHIMA's own brochure: the employer pays 1% of basic salary and 1% is deducted from the
- * employee. The brochure is the authority's publication, not the law. The rule starts on
- * 2019-10-01 because the scheme began on 20 September 2019 and a start in September is not
- * estimated.
+ * employee. The brochure is the authority's publication, not the law. It may move to gross pay from
+ * January 2027 (unconfirmed). The rule starts on 2019-10-01 because the scheme began on 20 September
+ * 2019 and a start in September is not estimated.
  */
 const nhima: StatutoryRule[] = (['employee', 'employer'] as const).map((party) => ({
   id: `zm-nhima-${party === 'employee' ? 'ee' : 'er'}-2019-10`,
@@ -100,12 +136,15 @@ const nhima: StatutoryRule[] = (['employee', 'employer'] as const).map((party) =
   appliesTo: HOUSEHOLD_REGULAR,
   effectiveFrom: '2019-10-01',
   sourceUrl: NHIMA_SOURCE,
-  verified: false,
+  ...VERIFIED,
 }));
 
 /**
- * Employment Code Act, 2019, section 74: double the hourly rate for work on a public holiday that
- * is not part of the normal working week; an 8-hour day and at most 48 hours a week. The Act
+ * Employment Code Act, 2019, section 75(3) and (4): double the hourly rate for work on a public holiday
+ * that is not part of the normal working week, with the hourly rate the month's basic pay divided by 208
+ * hours for a full-time employee. 48 hours a week gives exactly 208 hours a month (48 x 52 / 12), and an
+ * 8-hour day (section 74(1)). The Act says 240 hours for a full-time watchperson or guard. The engine
+ * cannot hold 240 (a week of 55.38 hours), so a guard is paid on 208 until that is decided. The Act
  * comes into operation on a date set by statutory instrument that was not read, so the rule
  * starts on 2020-01-01 by decision.
  */
@@ -120,7 +159,7 @@ const holidayPay: StatutoryRule[] = [
     appliesTo: HOUSEHOLD_ANY,
     effectiveFrom: '2020-01-01',
     sourceUrl: EMPLOYMENT_CODE_SOURCE,
-    verified: false,
+    ...VERIFIED,
   },
 ];
 
@@ -139,15 +178,15 @@ const workersCompensation: StatutoryRule[] = [
     appliesTo: HOUSEHOLD_ANY,
     effectiveFrom: '2021-04-01',
     sourceUrl: 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2021/013.pdf',
-    verified: false,
+    ...VERIFIED,
   },
 ];
 
-export const zmRules: StatutoryRule[] = [...minimumWage, ...nhima, ...holidayPay, ...workersCompensation, ...publicHolidays];
+export const zmRules: StatutoryRule[] = [...minimumWage, ...napsa, ...nhima, ...holidayPay, ...workersCompensation, ...publicHolidays];
 
 /**
  * Rules the app needs in force for a household with a regular worker. A requirement may name a
- * rule that is not in `zmRules` (NAPSA, Workers' Compensation) only if `zm.sources.md` lists it as
+ * rule that is not in `zmRules` only if `zm.sources.md` lists it as
  * missing. The app then shows "rate not verified" for it.
  */
 export const zmRequirements: RuleRequirement[] = [

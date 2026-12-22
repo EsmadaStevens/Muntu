@@ -1,7 +1,7 @@
 // One pure function for a month's pay, used by the browser preview and by the server when it finalises.
 // It has no React, no Node module, no network and no clock: today's date is passed in.
 import { calculatePay, ngwee } from '@muntu/engine';
-import type { PayInput, PayResult, RuleRequirement, StatutoryRule } from '@muntu/engine';
+import type { PayInput, PayResult, RuleKind, RuleRequirement, StatutoryRule } from '@muntu/engine';
 import { digestOf } from './canonical';
 import { copy } from './copy';
 import { parseIsoDate } from './dates';
@@ -48,12 +48,26 @@ export interface BuildError {
 
 export type BuildResult = { ok: true; value: BuiltPayRun } | { ok: false; errors: BuildError[] };
 
+/**
+ * A rule that is not used above a gross pay, because its figures are not confirmed there. Above withholdWhenGrossAbove,
+ * every rule of this kind and name is left out, so the engine reports it as missing (\ate not verified\) and the figures that
+ * depend on it are empty. Nothing is guessed, and the engine is not changed.
+ */
+export interface RateGuard {
+  kind: RuleKind;
+  ruleName: string;
+  /** Whole ngwee. A gross pay of exactly this amount is not withheld. */
+  withholdWhenGrossAbove: number;
+}
+
 export interface BuildArgs {
   inputs: PayRunInputs;
   worker: WorkerFacts;
   advances: readonly OutstandingAdvance[];
   rules: readonly StatutoryRule[];
   requirements: readonly RuleRequirement[];
+  /** Rules to leave out above a gross pay. The browser and the server pass the same list, so their figures match. */
+  guards?: readonly RateGuard[];
   /** Today's date, `YYYY-MM-DD`, from the clock. */
   today: string;
 }
@@ -99,7 +113,8 @@ export function toPayInput(
  * cannot give is `null` in the result, and the rule is listed in `rateNotVerified`.
  */
 export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
-  const { inputs, worker, advances, rules, requirements, today } = args;
+  const { inputs, worker, advances, requirements, today } = args;
+  let rules: readonly StatutoryRule[] = args.rules;
 
   const month = engineMonth(inputs.month);
   if (!month) return { ok: false, errors: [{ code: 'month', message: copy.payRun.errors.monthInvalid }] };
@@ -118,7 +133,16 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
     return { ok: false, errors: [{ code: 'engine', message: copy.payRun.errors.engineFailed }] };
   }
 
-  const answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });
+  let answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });
+  if (answer.ok) {
+    // Gross pay does not depend on any contribution rule, so the first answer says whether a guard applies.
+    const gross = answer.value.gross;
+    const withheld = (args.guards ?? []).filter((g) => gross > g.withholdWhenGrossAbove);
+    if (withheld.length > 0) {
+      rules = rules.filter((r) => !withheld.some((g) => g.kind === r.kind && g.ruleName === r.name));
+      answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });
+    }
+  }
   if (!answer.ok) {
     return { ok: false, errors: answer.errors.map((e) => ({ code: 'engine' as const, message: e.message })) };
   }

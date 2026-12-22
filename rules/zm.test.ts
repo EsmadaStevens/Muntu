@@ -4,7 +4,7 @@ import { ngwee } from '@muntu/engine';
 import type { RuleRequirement, StatutoryRule } from '@muntu/engine';
 import { describe, expect, it } from 'vitest';
 import { checkRules, REQUIRED_HEADINGS } from './rulesCheck';
-import { zmRequirements, zmRules } from './zm';
+import { zmRateGuards, zmRequirements, zmRules } from './zm';
 
 const sourcesMd = readFileSync(join(__dirname, 'zm.sources.md'), 'utf8');
 
@@ -17,8 +17,32 @@ describe('rules/zm.ts and zm.sources.md', () => {
     expect(zmRules.length).toBeGreaterThan(0);
   });
 
-  it('has no rule marked verified at delivery', () => {
-    expect(zmRules.filter((r) => r.verified)).toEqual([]);
+  it('verifies exactly the rules the owner verified, by name and date, and none of the public holidays', () => {
+    const verified = zmRules.filter((r) => r.verified);
+    expect(verified.map((r) => r.id).sort()).toEqual([
+      'zm-holidaypay-2020-01',
+      'zm-minwage-domestic-2024-01',
+      'zm-napsa-ee-2024-01',
+      'zm-napsa-er-2024-01',
+      'zm-nhima-ee-2019-10',
+      'zm-nhima-er-2019-10',
+      'zm-wcfcb-domestic-2021-04',
+    ]);
+    for (const r of verified) {
+      expect(r.verifiedBy, r.id).toBe('Esmada Zimba');
+      expect(r.verifiedAt, r.id).toBe('2026-12-21');
+    }
+    expect(zmRules.filter((r) => r.kind === 'publicHoliday' && r.verified)).toEqual([]);
+  });
+
+  it('the NAPSA ceiling is not confirmed: no ceiling on the rule, and the guard withholds it above K37,000 gross', () => {
+    for (const r of zmRules.filter((x) => x.name === 'NAPSA contribution')) expect(r.ceiling).toBeUndefined();
+    expect(zmRateGuards).toEqual([{ kind: 'contribution', ruleName: 'NAPSA contribution', withholdWhenGrossAbove: 3_700_000 }]);
+  });
+
+  it('the minimum wage is K1,100 basic and K200 transport', () => {
+    const rule = zmRules.find((r) => r.kind === 'minimumWage')!;
+    expect(rule.components?.map((c) => [c.name, c.minimum])).toEqual([['basic', 110000], ['transport', 20000]]);
   });
 
   it('keeps every rule start on the 1st and every end on the last day of a month', () => {

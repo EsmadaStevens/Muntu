@@ -1,6 +1,6 @@
 import { calculatePay, ngwee } from '@muntu/engine';
 import type { PayResult, RuleRequirement, StatutoryRule } from '@muntu/engine';
-import { zmRequirements, zmRules } from '@rules/zm';
+import { zmRateGuards, zmRequirements, zmRules } from '@rules/zm';
 import { describe, expect, it } from 'vitest';
 import { canonicalJson, digestOf, sha256Hex } from './canonical';
 import { buildPayRun, rulesInForce, toPayInput, type BuildArgs, type PayRunInputs } from './payRun';
@@ -249,16 +249,136 @@ describe('S3: the frozen recalculation reproduces the stored result', () => {
   });
 });
 
-describe('with the real rules file', () => {
-  it('every household rule is unverified at delivery, so the money figures that need a rate are null, never guessed', async () => {
-    const b = await built({
-      rules: zmRules,
-      requirements: zmRequirements,
-      inputs: inputs({ month: '2027-03-01' }),
-      today: '2027-12-31',
-    });
-    expect(b.result.rateNotVerified.length).toBeGreaterThan(0);
+describe('rate guards: a rule withheld above a gross pay', () => {
+  const guards = [{ kind: 'contribution' as const, ruleName: 'Test pension', withholdWhenGrossAbove: 3_700_000 }];
+  const gross = (basicNgwee: number) => inputs({ basicNgwee, otherPay: [] });
+
+  it('applies the rule at exactly the limit and below it', async () => {
+    for (const basicNgwee of [150000, 3_699_999, 3_700_000]) {
+      const b = await built({ inputs: gross(basicNgwee), guards });
+      expect(b.result.gross).toBe(basicNgwee);
+      expect(b.result.rateNotVerified, String(basicNgwee)).toEqual([]);
+      expect(b.result.employeeStatutoryTotal).not.toBeNull();
+      expect(b.rulesUsed.map((r) => r.id)).toContain('t-pension-employee');
+    }
+  });
+
+  it('withholds the rule one ngwee above the limit: the figures are empty and say rate not verified, never guessed', async () => {
+    const b = await built({ inputs: gross(3_700_001), guards });
+    expect(b.result.gross).toBe(3_700_001);
+    expect(b.result.rateNotVerified.map((r) => `${r.kind}|${r.name}|${r.party}|${r.reason}`).sort()).toEqual([
+      'contribution|Test pension|employee|missing',
+      'contribution|Test pension|employer|missing',
+    ]);
     expect(b.result.netPay).toBeNull();
     expect(b.result.employeeStatutoryTotal).toBeNull();
+    expect(b.result.employerTotalCost).toBeNull();
+  });
+
+  it('only the named rule is withheld: the others still give figures', async () => {
+    const b = await built({ inputs: gross(3_700_001), guards });
+    expect(b.result.fixedFees.find((f) => f.name === 'Test employer fee')).toMatchObject({ amount: 1000 });
+  });
+
+  it('the rule copies leave the withheld rules out, so the frozen recalculation matches', async () => {
+    const b = await built({ inputs: gross(3_700_001), guards });
+    expect(b.rulesUsed.map((r) => r.id).sort()).toEqual(['t-fee-er', 't-holiday-june', 't-holidaypay']);
+    const a = args({ inputs: gross(3_700_001), guards });
+    const again = calculatePay(toPayInput(a.inputs, a.worker.workerType, b.advancesTakenIn), b.rulesUsed, { year: 2027, month: 6 }, {
+      requirements,
+      recordedRuleIds: b.ruleIdsUsed,
+    });
+    expect(again.ok && again.value).toEqual(b.result);
+  });
+
+  it('holiday pay counts towards the gross that decides it', async () => {
+    const holidayInputs = inputs({ basicNgwee: 3_699_000, otherPay: [], holidaysWorked: [{ ruleId: 't-holiday-june', hoursWorked: '8' }] });
+    const b = await built({ inputs: holidayInputs, guards });
+    expect(b.result.gross).toBeGreaterThan(3_700_000);
+    expect(b.result.rateNotVerified.length).toBeGreaterThan(0);
+  });
+
+  it('without guards the same pay is calculated in full', async () => {
+    const b = await built({ inputs: gross(3_700_001) });
+    expect(b.result.rateNotVerified).toEqual([]);
+    expect(b.result.netPay).not.toBeNull();
+  });
+
+  it('the same guards give the same digest every time', async () => {
+    const a = await built({ inputs: gross(3_700_001), guards });
+    const b = await built({ inputs: gross(3_700_001), guards });
+    expect(a.digest).toBe(b.digest);
+  });
+
+  it('does not change the rules list it is given', async () => {
+    const before = RULES.length;
+    await built({ inputs: gross(3_700_001), guards });
+    expect(RULES).toHaveLength(before);
+  });
+});
+
+describe('with the real rules file (verified on 2026-12-21)', () => {
+  const real = (patch: Partial<BuildArgs> = {}) =>
+    built({ rules: zmRules, requirements: zmRequirements, guards: zmRateGuards, inputs: inputs({ month: '2027-03-01', otherPay: [] }), today: '2027-12-31', ...patch });
+
+  it('gives every figure for a household worker on K1,500 basic: NAPSA 5% each on gross, NHIMA 1% each on basic, K10 Workers\' Compensation', async () => {
+    const b = await real();
+    expect(b.result.rateNotVerified).toEqual([]);
+    expect(b.result.gross).toBe(150000);
+    const napsa = b.result.contributions.find((c) => c.name === 'NAPSA contribution')!;
+    expect(napsa.employee.amount).toBe(7500);
+    expect(napsa.employer.amount).toBe(7500);
+    const nhima = b.result.contributions.find((c) => c.name === 'NHIMA contribution')!;
+    expect(nhima.employee.amount).toBe(1500);
+    expect(nhima.employer.amount).toBe(1500);
+    expect(b.result.fixedFees).toEqual([expect.objectContaining({ party: 'employer', amount: 1000 })]);
+    expect(b.result.employeeStatutoryTotal).toBe(9000);
+    expect(b.result.netPay).toBe(141000);
+    expect(b.result.employerTotalCost).toBe(150000 + 7500 + 1500 + 1000);
+  });
+
+  it('NAPSA is on gross, so another pay item raises it, but NHIMA stays on basic', async () => {
+    const b = await real({ inputs: inputs({ month: '2027-03-01', otherPay: [{ name: 'transport', amountNgwee: 20000 }] }) });
+    expect(b.result.contributions.find((c) => c.name === 'NAPSA contribution')!.employee.amount).toBe(8500);
+    expect(b.result.contributions.find((c) => c.name === 'NHIMA contribution')!.employee.amount).toBe(1500);
+  });
+
+  it('above K37,000 gross NAPSA is "rate not verified" and the figures that need it are empty', async () => {
+    const b = await real({ inputs: inputs({ month: '2027-03-01', basicNgwee: 3_700_001, otherPay: [] }) });
+    expect(b.result.rateNotVerified.every((r) => r.name === 'NAPSA contribution')).toBe(true);
+    expect(b.result.rateNotVerified).toHaveLength(2);
+    expect(b.result.netPay).toBeNull();
+    const nhima = b.result.contributions.find((c) => c.name === 'NHIMA contribution')!;
+    expect(nhima.employee.amount).toBe(37000);
+  });
+
+  it('a worked holiday follows the Employment Code: double the hourly rate, hourly rate = basic / 208', async () => {
+    // Holiday rules are not verified, so a holiday pay line is not produced from them yet.
+    const b = await real({ inputs: inputs({ month: '2027-03-01', otherPay: [], holidaysWorked: [{ ruleId: 'zm-ph-2027-03-12-youth-day', hoursWorked: '8' }] }) });
+    expect(b.result.holidayPay).toEqual([]);
+    expect(b.result.rateNotVerified.some((r) => r.kind === 'publicHoliday')).toBe(true);
+  });
+
+  it('holiday pay is exactly basic / 208 x hours x 2 with the same rule when the holiday is verified', async () => {
+    const holidayRule = zmRules.find((r) => r.id === 'zm-ph-2027-03-12-youth-day')!;
+    const verifiedHoliday = { ...holidayRule, verified: true as const, verifiedAt: '2026-12-21', verifiedBy: 'Test' };
+    const rules = zmRules.map((r) => (r.id === holidayRule.id ? verifiedHoliday : r));
+    const b = await real({ rules, inputs: inputs({ month: '2027-03-01', basicNgwee: 208000, otherPay: [], holidaysWorked: [{ ruleId: holidayRule.id, hoursWorked: '8' }] }) });
+    // 208000 ngwee / 208 hours = 1000 ngwee an hour; 8 hours at double = 16000.
+    expect(b.result.holidayPay).toEqual([expect.objectContaining({ ruleId: holidayRule.id, amount: 16000 })]);
+  });
+
+  it('the rules this file holds verify as the owner said, and the holidays do not', () => {
+    const verifiedIds = zmRules.filter((r) => r.verified).map((r) => r.id).sort();
+    expect(verifiedIds).toEqual([
+      'zm-holidaypay-2020-01',
+      'zm-minwage-domestic-2024-01',
+      'zm-napsa-ee-2024-01',
+      'zm-napsa-er-2024-01',
+      'zm-nhima-ee-2019-10',
+      'zm-nhima-er-2019-10',
+      'zm-wcfcb-domestic-2021-04',
+    ]);
+    expect(zmRules.filter((r) => r.kind === 'publicHoliday').every((r) => !r.verified)).toBe(true);
   });
 });

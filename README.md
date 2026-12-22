@@ -76,7 +76,7 @@ It refuses a pay that starts before the start-date month (`pay_before_start`). *
 
 ### The Zambian rules
 
-`rules/zm.ts` holds the rules the app uses (minimum wage, NHIMA, holiday pay, Workers' Compensation, public holidays) as data, typed from the engine. The app bundles it; nothing is stored in the database. **Every rule has `verified: false`.** `rules/zm.sources.md` lists, for each rule, the figure, the source link, the section or page, the date it was copied, and what a person must check. It also lists what was **not found** (NAPSA), and what **starts mid-month and needs a decision**.
+`rules/zm.ts` holds the rules the app uses (minimum wage, NHIMA, holiday pay, Workers' Compensation, public holidays) as data, typed from the engine. The app bundles it; nothing is stored in the database. **The minimum wage, NAPSA, NHIMA, holiday pay and Workers' Compensation are verified (by Esmada Zimba, 2026-12-21); the public holidays are not.** Above K37,000 gross a month the NAPSA rule is not used and the figure says "rate not verified", because its earnings ceiling is not confirmed. `rules/zm.sources.md` lists, for each rule, the figure, the source link, the section or page, the date it was copied, and what a person must check. It also lists what was **not found** (NAPSA), and what **starts mid-month and needs a decision**.
 
 To verify a rule, a person:
 

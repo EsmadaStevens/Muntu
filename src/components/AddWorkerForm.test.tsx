@@ -418,13 +418,19 @@ describe('the live minimum-wage check', () => {
       expect(has('check-caution')).toBe(true);
       expect(has('check-pass')).toBe(false);
     });
-    it('with the real rules file, the green class never appears', async () => {
+    it('with the real rules file, the green class appears only for a pass, and the minimum wage is the only verified rule that can give one', async () => {
       const { user } = setup({ rules: zmRules });
-      for (const pay of ['0', '1100', '5000']) {
+      for (const [pay, green] of [['0', false], ['1100', false], ['1300', false]] as const) {
         await user.clear(field(F.basic));
         await user.type(field(F.basic), pay);
-        expect(has('check-pass'), pay).toBe(false);
+        // Basic pay alone never reaches the K200 transport part of the minimum, so there is no pass.
+        expect(has('check-pass'), pay).toBe(green);
       }
+      await user.type(field(F.transport), '200');
+      await user.clear(field(F.basic));
+      await user.type(field(F.basic), '1100');
+      expect(has('check-pass')).toBe(true);
+      expect(status().textContent).toContain('at or above the minimum');
     });
   });
 

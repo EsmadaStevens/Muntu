@@ -1,27 +1,43 @@
 # Zambian rules: source checklist
 
-Every rule in `rules/zm.ts` has `verified: false`. A person must check the rule against the source,
-then set `verified: true`, `verifiedAt` and `verifiedBy` in `zm.ts`. Nothing here is legal advice.
+**Rule for anything uncertain: follow the Employment Code.** Where a source is unclear or two sources disagree, the Employment Code Act, 2019 decides, and the app says "rate not verified" instead of guessing.
 
-Date copied: 2026-12-14 (NHIMA, holiday pay and Workers' Compensation: 2026-12-16). Figures were copied from the sources named below. A figure that was not found
+Seven rules in `rules/zm.ts` are verified: the minimum wage, NAPSA (both shares), NHIMA (both shares), holiday pay and Workers' Compensation.
+Each has `verified: true`, `verifiedAt: 2026-12-21` and `verifiedBy: Esmada Zimba`. The public holidays are **not** verified.
+The NAPSA and NHIMA figures were confirmed by a NAPSA/NHIMA practitioner. Nothing here is legal advice.
+
+Date copied: 2026-12-14 (NHIMA, holiday pay and Workers' Compensation: 2026-12-16; verification notes: 2026-12-21). A figure that was not found
 is not in `zm.ts`; it is listed under "Not found".
 
 ## Rules in `zm.ts`
 
 ### Minimum wage
 
-| Rule id | Figure | Source | Section or page | Date copied | What a person must check |
+| Rule id | Figure | Source | Section or page | Date copied | What was checked, and what is left |
 | --- | --- | --- | --- | --- | --- |
-| `zm-minwage-domestic-2024-01` | K1,100.00 per month (the order also says K5.29 per hour), not counting an amount paid in lieu of rations. From 2024-01-01, no end date. Applies to household, regular worker. | Employment Code (Domestic Workers) (Minimum Wages and Conditions of Employment) Order, 2023, SI No. 49 of 2023: <https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2023/049.pdf>. Also <https://zambialii.org/akn/zm/act/si/2023/49/eng@2023-11-24/source.pdf> | Paragraph 5(1) (amount); paragraph 1(2) (comes into operation 1 January 2024) | 2026-12-14 | The PDF is a scan with no text layer, and I could read it only through quoted text in search results. Open the PDF and read paragraphs 1(2) and 5(1). Confirm that no later order replaced SI 49 of 2023. Confirm the K1,100 is compared with basic pay only, or with basic plus allowances, and how "rations" are treated (the rule compares the `basic` component). Confirm the order covers a part-time or short-term worker (the rule applies to regular workers only). |
+| `zm-minwage-domestic-2024-01` | **Verified 2026-12-21 by Esmada Zimba.** K1,100.00 basic pay and K200.00 transport a month (K1,300.00 in all), not counting an amount paid in lieu of rations. From 2024-01-01, no end date. Household, regular worker. The engine compares `basic` and `transport` separately and the total. | Employment Code (Domestic Workers) (Minimum Wages and Conditions of Employment) Order, 2023, SI No. 49 of 2023: <https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2023/049.pdf>. Also <https://zambialii.org/akn/zm/act/si/2023/49/eng@2023-11-24/source.pdf> | Paragraph 1(2) (comes into operation 1 January 2024); paragraph 5 (amount) | 2026-12-14 | Verified against SI 49 of 2023 by the owner. My own reading of the scanned PDF came only from quoted text and showed K1,100 a month and K5.29 an hour; the K200 transport part comes from the owner's verification. A pay with all K1,300 as basic and nothing as transport shows `transport` as short, because the rule compares each part. Still open: the order also gives K5.29 an hour (see "Not found"), and no later order replacing it was found. |
 
 ### Contributions and holiday pay
 
-| Rule id | Figure | Source | Section or page | Date copied | What a person must check |
+| Rule id | Figure | Source | Section or page | Date copied | What was checked, and what is left |
 | --- | --- | --- | --- | --- | --- |
-| `zm-nhima-ee-2019-10` | Employee: 1% of basic salary, deducted from the employee. From 2019-10-01 (owner's decision), no end date. Household, regular worker. | NHIMA brochure "What you need to know", 4th edition, 2025: <https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf> | Page headed "Contributions", under "For Employees" | 2026-12-16 | The brochure is the authority's own publication, not the law. The National Health Insurance Act, 2018, section 15(1) says only "a prescribed percentage". Find the instrument that sets the percentage. Confirm it applies to a household employing a domestic worker, and the start month. |
-| `zm-nhima-er-2019-10` | Employer: 1% of basic salary. Same dates and scope. | Same brochure | Same | 2026-12-16 | Same. |
-| `zm-holidaypay-2020-01` | Double the hourly rate for work on a public holiday that is not part of the normal working week; 8-hour day; 48 hours a week. From 2020-01-01 (owner's decision, see "Decided by the owner"). Household, regular and short-term worker. | Employment Code Act, 2019 (Act No. 3 of 2019): <https://www.hcwpolicylab.org/wp-content/uploads/2024/04/2019_Zambia_Employment-code-act.pdf>. This is a third-party copy of the Act, not a government copy; a copy also appears at <https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/108714/ZMB108714.pdf> | Section 74(1) (8-hour day), section 74(3) (double rate), section 74(4) (hourly rate is the month's basic wages divided by 208 hours), section 3 ("full-time" is at most 48 hours a week), section 1 (commencement) | 2026-12-16 | Check the text against a government copy. Check SI 49 of 2023 for any hours or holiday rule specific to domestic workers. Check section 35 (paid public holidays are designated by statutory instrument). |
-| `zm-wcfcb-domestic-2021-04` | Employer pays ZMW 10.00 (K10.00) every month the domestic worker is employed. From 2021-04-01 (owner's decision), no end date. Household, regular and short-term worker. | Workers' Compensation (Domestic Workers) Regulations, SI No. 13 of 2021: <https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2021/013.pdf>. Also <https://zambialii.org/akn/zm/act/si/2021/13/eng@2021-03-11/source> | The paragraph on the rate of assessment (read only as quoted text in search results; the PDF is a scan) | 2026-12-16 | Open the PDF and read the rate paragraph and the commencement paragraph. The Regulations were gazetted on 11 March 2021, so the start month 2021-04-01 is the owner's choice, not a date in the source. Confirm they apply to a household, and that no later instrument changed the rate. |
+| `zm-napsa-ee-2024-01` | **Verified 2026-12-21 by Esmada Zimba.** Employee: 5% of gross pay, deducted from the employee, due by the 10th of the following month. Household, regular worker. | NAPSA domestic workers FAQ (as cited by the verifier; the exact page address was not given to me, so the NAPSA site address is the recorded source): <https://www.napsa.co.zm/> | The FAQ for domestic workers | 2026-12-21 | Confirmed by a NAPSA/NHIMA practitioner. **The start month 2024-01 is mine, not a date in the source:** it is the first month the app supports (the minimum wage order). The **earnings ceiling is not confirmed**, so the rule has none, and above K37,000.00 gross a month the app does not use this rule: the figure says "rate not verified" (`zmRateGuards`). Give me the ceiling and the exact FAQ address and I update the rule and remove the guard. |
+| `zm-napsa-er-2024-01` | **Verified 2026-12-21 by Esmada Zimba.** Employer: 5% of gross pay, due by the 10th. Same scope and notes. | Same | Same | 2026-12-21 | Same. |
+| `zm-nhima-ee-2019-10` | **Verified 2026-12-21 by Esmada Zimba.** Employee: 1% of basic salary, deducted from the employee. From 2019-10-01 (owner's decision), no end date. Household, regular worker. | NHIMA brochure "What you need to know", 4th edition, 2025: <https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf> | Page headed "Contributions", under "For Employees" | 2026-12-16 | Confirmed by a NAPSA/NHIMA practitioner. **It may move to gross pay from January 2027. This is unconfirmed.** Until it is confirmed the rule stays on basic pay; when it is confirmed, end this rule on 2026-12-31 and add a gross-pay version from 2027-01-01 (a new rule id). The National Health Insurance Act, 2018, section 15(1) says only "a prescribed percentage". |
+| `zm-nhima-er-2019-10` | **Verified 2026-12-21 by Esmada Zimba.** Employer: 1% of basic salary. Same dates, scope and notes. | Same brochure | Same | 2026-12-16 | Same. |
+| `zm-holidaypay-2020-01` | **Verified 2026-12-21 by Esmada Zimba, against the Act.** Double the hourly rate for work on a public holiday (or a weekly rest day) that is not part of the normal working week. The hourly rate is the month's basic wages divided by 208 hours for a full-time employee. 8-hour day. From 2020-01-01 (owner's decision, see "Decided by the owner"). Household, regular and short-term worker. | Employment Code Act, 2019 (Act No. 3 of 2019): <https://www.hcwpolicylab.org/wp-content/uploads/2024/04/2019_Zambia_Employment-code-act.pdf>. A third-party copy of the Act, not a government copy; a copy also appears at <https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/108714/ZMB108714.pdf> | **Section 75(3)** (double the hourly rate), **section 75(4)(a)** (divide by 208), section 74(1) (8-hour day), section 3 ("full-time" is at most 48 hours a week), section 1 (commencement) | 2026-12-16, read again 2026-12-21 | The engine's formula is basic x 12 / (52 x hours a week) x hours x 2. With 48 hours a week that is exactly basic / 208, so the figures match section 75(4)(a) (a test checks 208,000 ngwee a month gives 1,000 ngwee an hour). **Watchperson or guard: section 75(4)(b) says 240 hours.** See "Open: guards and holiday pay". **Time off instead of pay: section 75 does not allow it** (see below). The Act's own start date was not read. |
+| `zm-wcfcb-domestic-2021-04` | **Verified 2026-12-21 by Esmada Zimba.** Employer pays ZMW 10.00 (K10.00) every month the domestic worker is employed. From 2021-04-01 (owner's decision), no end date. Household, regular and short-term worker. | Workers' Compensation (Domestic Workers) Regulations, SI No. 13 of 2021: <https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2021/013.pdf>. Also <https://zambialii.org/akn/zm/act/si/2021/13/eng@2021-03-11/source> | The paragraph on the rate of assessment | 2026-12-16 | Verified against SI 13 of 2021 by the owner. The start month 2021-04-01 is the owner's choice (the Regulations were gazetted on 11 March 2021), not a date in the source. |
+
+### Open: guards and holiday pay (needs a decision; the engine is not changed)
+
+Section 75(4)(b) divides by **240 hours** for a full-time watchperson or guard, where section 75(4)(a) divides by 208. The engine takes a whole number of hours a week and works out the hourly rate as basic x 12 / (52 x hours a week). 240 hours a month is 55.38 hours a week, which a whole number cannot hold, and the engine does not know a worker's role (a role is free text in the app). So today **a guard's holiday pay uses 208**, which gives a **higher** hourly rate than the Act (basic / 208 is more than basic / 240). Two ways to fix it, both needing your go-ahead:
+
+1. **Engine change:** let a `holidayPay` rule carry an exact monthly-hours divisor (208 or 240) in place of hours a week, and let the engine take a worker category (guard or not). Then two rules (208 and 240) exist and the right one is chosen. This changes the engine and its tests.
+2. **App change without touching the engine:** a rate guard like the NAPSA one. When the worker's role is a guard or watchperson and a holiday was worked, the holiday pay rule is not used and the figure says "rate not verified". It is cautious and simple, but it gives no figure for guards.
+
+### Time off instead of pay (Employment Code section 75)
+
+Section 75(3) says an employer **shall pay** double the hourly rate for work on a public holiday or on a weekly rest day outside the normal working week. Sections 75 and 76 contain **no time off in place of that pay**. The only "in lieu" provisions in the Act are pay in place of annual leave (section 36(5)) and pay in place of notice (section 53). So the app adds no time-off option for holiday work.
 
 ### Public holidays (Schedule of the Public Holidays Act, Cap. 272)
 
@@ -55,7 +71,7 @@ New Year's Day has no date in the Act text, so 1 January is assumed.
 | `zm-ph-2027-08-02-farmers-day` | 2027-08-02 | yes (first Monday in August) | 1 August 2027 is a Sunday, so the first Monday is 2 August. |
 | `zm-ph-2027-12-25-christmas-day` | 2027-12-25 | assumed 25 Dec | A Saturday in 2027. |
 
-The copy of the Act on parliament.gov.zm may be out of date. It does not list Women's Day (8 March) or any day declared under section 3,
+These rules stay unverified. The copy of the Act on parliament.gov.zm may be out of date. It does not list Women's Day (8 March) or any day declared under section 3,
 and I could not confirm the current list. A person must check the current list of public holidays for each year, including holidays
 declared by notice or statutory instrument, before verifying these rules.
 
@@ -63,8 +79,9 @@ declared by notice or statutory instrument, before verifying these rules.
 
 | Item | What was looked for | What was found | What a person needs to do |
 | --- | --- | --- | --- |
-| NAPSA contribution (employee and employer) | A rate and ceiling from NAPSA itself (napsa.co.zm) or from the law. | The NAPSA calculator page (<https://www.napsa.co.zm/self-service/calculators>) states only a 2025 ceiling: K3,416.40 in total, K1,708.20 each for employee and employer. It does not state a rate in the text I could read (the site loads its content with scripts), and it has no 2026 figure. The National Pension Scheme Act, 2026 (Act No. 72 of 2026, Part IV, section 24) says "prescribed percentage" and gives no number. The regulations that set the ceiling, SI No. 103 of 2025 (<https://zambialii.org/akn/zm/act/si/2025/103/eng@2025-12-31/source.pdf>), refused my download. | Read the NAPSA site in a browser and SI 103 of 2025. Give me the rate, the monthly ceiling on earnings (the engine caps the base earnings, not the kwacha contribution) and the start month, and I add the rule. Also confirm whether a household employing a domestic worker must contribute. The 5% each and K37,236 for 2026 reported by PwC, Sage and others are third-party summaries and were not used. |
-| Hourly minimum wage for short-term workers | SI 49 of 2023. | The order gives K5.29 per hour as well as K1,100 per month. A `minimumWage` rule holds monthly amounts only. | Decide whether to model the hourly rate. |
+| NAPSA monthly earnings ceiling | The ceiling from NAPSA itself or from the law. | **Not confirmed.** The NAPSA calculator page shows K3,416.40 in total (K1,708.20 each) for 2025. SI No. 103 of 2025 (<https://zambialii.org/akn/zm/act/si/2025/103/eng@2025-12-31/source.pdf>) refused my download. The National Pension Scheme Act, 2026 (Act No. 72 of 2026, section 24) says "prescribed percentage" and gives no number. Third-party summaries give K37,236 a month for 2026; they were not used. | Give me the confirmed ceiling and its start month. Until then the app does not use the NAPSA rule above K37,000.00 gross a month and says "rate not verified". |
+| The exact address of the NAPSA domestic workers FAQ | The page itself. | The rule's source is the NAPSA site address, because I was not given the page. | Give me the address and I put it in `zm.ts`. |
+| Hourly minimum wage for short-term workers | SI 49 of 2023. | The order gives K5.29 per hour as well as the monthly amounts. A `minimumWage` rule holds monthly amounts only. | Decide whether to model the hourly rate. |
 | Public holidays declared by statutory instrument (for example Women's Day) and the 2027 list | A current official list. | An SI declaring holidays for 2025 exists (SI No. 4 of 2025, <https://zambialii.org/akn/zm/act/si/2025/4/eng@2025-02-18/source>), which I could not read. No 2027 notice was found. | Find the official list for 2026 and 2027 and add the missing days. |
 | Whether the Public Holidays (Amendment) Bill, N.A.B. 76 of 2026, became law | Parliament pages, the Government Gazette. | The Bill (23 April 2026) would delete section 2(2), the Monday observance when a holiday falls on a Sunday. A committee report exists. No Act was found. | Check whether it was passed. It decides Monday 25 October 2027 (see below). |
 | Whether a later order replaced SI 49 of 2023 | Search of the Ministry of Labour and zambialii. | None found. The order itself is a scan. | A person who handles this should confirm. |
@@ -79,11 +96,30 @@ declared by notice or statutory instrument, before verifying these rules.
 
 None found. SI No. 49 of 2023 has no end date, and I found no order replacing it.
 
-## Decided by the owner (2026-12-16)
+## Recorded for later features (not rules yet)
 
+From the owner's verification on 2026-12-21. The NAPSA and NHIMA items were confirmed by a NAPSA/NHIMA practitioner. The Employment Code items are read from the Act (the copy named above). None of these is calculated in the app today.
+
+| Topic | What is recorded | Source |
+| --- | --- | --- |
+| NAPSA late payment | A penalty of **10% for each month** the contribution is late. Households are included. | NAPSA/NHIMA practitioner |
+| NHIMA late payment | **No penalty.** | NAPSA/NHIMA practitioner |
+| Seasonal workers | A seasonal worker engaged for **3 months or more** needs contributions. | NAPSA/NHIMA practitioner |
+| Annual leave | **2 days for each month** after 12 months of continuous employment, in addition to public holidays and weekly rest. Wages in lieu of leave only by agreement. | Employment Code section 36(1), (2), (5) |
+| Notice | Where the contract has no notice period: **30 days** for a contract of more than 3 months (in writing when more than 6 months); 14 days for more than 1 month up to 3 months; 24 hours for up to 1 month. Pay in place of notice if none is given. | Employment Code section 53(2), (4) |
+| Gratuity | At least **25% of the basic pay earned** during a long-term contract, prorated if it ends early. | Employment Code section 73(1), (2) and section 53(6) |
+| Deductions | An employer may deduct only: taxes and other deductions under a written law; contributions to a registered social security, medical or other fund the employee must or has agreed in writing to pay; a salary advance on agreed terms; amounts owed to a third party on written terms or by court judgment; an amount paid in error; a reasonable amount for damage or loss proved through the disciplinary process; a shortage proved through the disciplinary process. No deduction for providing or keeping the job (section 69). | Employment Code section 68(1) and section 69 |
+
+## Decided by the owner
+
+2026-12-16:
 - NHIMA starts on 2019-10-01. The scheme began on 20 September 2019 under SI No. 63 of 2019 (from NHIMA's brochure). September 2019 is not estimated.
 - Holiday pay starts on 2020-01-01. The Employment Code Act, 2019 was assented to on 11 April 2019 and "shall come into operation on the date appointed by the Minister by statutory instrument" (section 1). That instrument was not read (SI No. 29 of 2019, gazetted 10 May 2019, may be it). 2020-01-01 is a month start chosen so that no date is guessed.
 - Workers' Compensation starts on 2021-04-01. SI No. 13 of 2021 was gazetted on 11 March 2021 and its commencement paragraph was not read.
-- NAPSA stays under "Not found" until confirmed figures (the earnings ceiling and the start date) are given.
-- Official publications of an authority itself (NHIMA, NAPSA, WCFCB) count as sources for unverified rules. Third-party summaries do not.
-- The holiday list and SI 49 of 2023 are being checked by a person who handles this. Both stay unverified.
+- Official publications of an authority itself (NHIMA, NAPSA, WCFCB) count as sources. Third-party summaries do not.
+
+2026-12-21:
+- Esmada Zimba verified the minimum wage (K1,100 basic + K200 transport, SI 49 of 2023), NAPSA (5% + 5% on gross, due the 10th), NHIMA (1% + 1% on basic) , Workers' Compensation (K10 a month from 2021-04-01, SI 13 of 2021) and holiday pay (Employment Code section 75(3) and (4)).
+- The NAPSA earnings ceiling is not confirmed. Pay above K37,000 a month shows "rate not verified" for NAPSA.
+- For anything uncertain, follow the Employment Code.
+- The holiday list stays unverified.

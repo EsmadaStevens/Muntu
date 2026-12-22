@@ -12,6 +12,8 @@ Muntu must never give an employer the impression that they've fulfilled a legal 
 - **The AI only explains.** It may explain figures the engine produced and answer legal questions from the provided legal text. It must never produce, change or round a kwacha amount itself.
 - **The app never decides legal status.** For short-term work it can flag "this may need review"; it never says someone is or is not a casual employee, contractor or exempt.
 
+- **When anything about a rule is uncertain, follow the Employment Code** (Act No. 3 of 2019). If the Code does not settle it, the app says "rate not verified" and never guesses.
+
 ## Wording rules (UI, README, article, video)
 - Arrears are an **"estimated exposure"**, never "what you owe" or "your NAPSA assessment". Always add: "NAPSA makes the final assessment."
 - Penalties are shown only when the penalty rule is marked verified. Otherwise show "Penalties may apply."

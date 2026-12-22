@@ -53,12 +53,13 @@ How these run:
   - Requirements: design DD2, DD10, DD12, risk "Server-only access from hosted code".
   - Commit: "pay-runs: add the server clients and a temporary probe for preview".
 
-- [ ] 6. **STOP: early preview deploy, spikes S1 and S2 (needs your go-ahead)**
+- [x] 6. **STOP: early preview deploy, spikes S1 and S2 (needs your go-ahead)**
   - Before anything: I tell you exactly what will happen, and wait. The deploy applies **all** migrations in the repo to **preview**, which now includes the five new files from task 3. I show you those five files first.
   - With your go-ahead for the deploy: `aws amplifygen3 deploy` (preview only). Report the backend status, the migration list and the URL. If a migration fails, I stop and fix it with a **new** migration file after telling you.
   - With your go-ahead for the probe (it creates and deletes one test user on preview): run `node scripts/probe-preview.mjs --confirm preview`. Report **S1** (can the deployed server connect as the server-only role?) and **S2** (does `auth.token()` give a JWT that the server's `webTokenProvider` client accepts?).
   - **If S1 fails with a permission error,** I do not change anything. I show you the deployment's session policy and ask before running `aws amplifygen3 env edit --env preview --role-permissions-mode full`, say what it widens, and wait for your separate yes. If you say no, or it still fails, I stop and report with options.
   - **If S2 fails,** I stop and report. The fallback in DD2 (a cookie session) changes how every page signs in, so it needs your decision.
+  - **Result (2026-12-22):** preview deployment x7kaepwpzc, 5 migrations applied, backend READY, /health 200. The probe passed both questions: **S2 ok** (the server accepts the user's token from uth.token() and acts as that user) and **S1 ok** (deployed server code acts as the server-only role with the default session policy; no ole-permissions-mode full change was needed). The probe's test user ls-check-0324bf8f49393591@example.com was created and deleted. The probe route and script are removed in this task's commit.
   - After the answers: remove the probe route and script in a follow-up commit ("pay-runs: remove the temporary probe"), and record the findings in the spec's hand-off notes.
   - Requirements: R13.2, design DD12.
   - Commit: "pay-runs: remove the temporary probe" (and, if the findings change anything in the spec, the spec edits, after your approval).

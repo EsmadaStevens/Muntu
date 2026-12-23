@@ -48,6 +48,12 @@ export function parseKwacha(text: string): KwachaParse {
 }
 
 /** Writes whole ngwee as `K1,300.00`, by string work on the digits. */
+/** An amount as plain text for an input, such as `1300.00`. The parser reads it back to the same ngwee. */
+export function kwachaInput(ngwee: number): string {
+  const digits = String(ngwee).padStart(3, '0');
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 export function formatKwacha(ngwee: number): string {
   if (!Number.isSafeInteger(ngwee) || ngwee < 0) {
     throw new RangeError('formatKwacha needs a whole, non-negative number of ngwee that is a safe integer.');

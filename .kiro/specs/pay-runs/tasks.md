@@ -89,7 +89,7 @@ How these run:
   - Requirements: R5, R10.3.
   - Commit: "pay-runs: add advances with a WhatsApp confirmation message".
 
-- [ ] 10. The pay-run form and preview
+- [x] 10. The pay-run form and preview
   - Tests first: worker and month pickers (start month to current month only); pre-fill from the pay in force with the hint "Change this if they worked part of the month."; no pay in force says so and leaves the fields empty; holidays worked list only from `publicHoliday` rules in the month; other pay and other deductions lists; payment reference 1 to 40 characters, labelled as entered by the employer; **outstanding advances arrive automatically**, read-only, with each outstanding amount, and a deduction larger than the outstanding amount cannot be entered; the preview calls `buildPayRun` and shows gross, each contribution with employee and employer shares separately, fixed fees, holiday lines, other deductions and excess, advances deducted and carried forward, net pay, employer total cost and the rule dates; "Rate not verified" and "Not calculated" appear in place of a `null` figure, in the caution style, never a made-up figure; empty or invalid input says what is missing and does not call the engine; the preview never blocks Save draft or Finalise; Save draft (insert or update) and delete draft; the short-term note; an existing final run opens its payslip.
   - Add `PayRunForm.tsx`, `PayRunPreview.tsx`, `src/app/pay-runs/new/page.tsx`, with the copy functions and samples.
   - Requirements: R6.1 to R6.9, R6.13, R7.1.

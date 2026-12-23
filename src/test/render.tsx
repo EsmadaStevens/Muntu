@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import type { StatutoryRule } from '@muntu/engine';
+import type { RuleRequirement, StatutoryRule } from '@muntu/engine';
 import type { ReactElement } from 'react';
 import { Providers, type SeparateAllowance } from '@/components/Providers';
 import type { AppApi } from '@/lib/api';
@@ -13,6 +13,8 @@ export interface RenderOptions {
   api?: AppApi;
   rules?: readonly StatutoryRule[];
   clock?: Clock;
+  /** Default: none. */
+  requirements?: readonly RuleRequirement[];
   /** Default: none, so a test sees only what it asks for. */
   guards?: readonly RateGuard[];
   /** Default: none. */
@@ -25,7 +27,7 @@ export function renderWithProviders(ui: ReactElement, options: RenderOptions = {
   const clock = options.clock ?? fixedClock(TEST_TODAY);
   const rules = options.rules ?? [];
   const result = render(
-    <Providers api={api} rules={rules} clock={clock} guards={options.guards ?? []} separateAllowances={options.separateAllowances ?? []}>
+    <Providers api={api} rules={rules} clock={clock} requirements={options.requirements ?? []} guards={options.guards ?? []} separateAllowances={options.separateAllowances ?? []}>
       {ui}
     </Providers>,
   );

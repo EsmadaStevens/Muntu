@@ -173,6 +173,12 @@ export const copy = {
     },
   },
 
+  /** The public payslip page, opened from a link. */
+  publicPayslip: {
+    notAvailable: 'This link is not available. Ask the person who sent it for a new one.',
+    unreachable: 'We could not open this payslip. Please try again later.',
+  },
+
   share: {
     heading: 'Share this payslip',
     button: 'Share',

@@ -113,7 +113,7 @@ How these run:
   - Requirements: R9.1 to R9.3, D8, D15.
   - Commit: "pay-runs: add payslip share links and the share panel".
 
-- [ ] 14. The public payslip route
+- [x] 14. The public payslip route
   - Tests first (`makePayslipHandler` with a fake source and a fixed clock): a valid token gives 200 and the payslip text; an expired token, a revoked token, a wrong token, a malformed token and a draft pay run each give status 404 with **identical bodies**; a malformed token makes no source call; a token for payslip A never returns payslip B (two rows, two tokens); the source throwing gives 503 with the plain sentence; **every** outcome has `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`; a spy on `console.error` never receives the token or its hash; the HTML has no `<script src>`, `<link>`, `<img>` or external URL, and only the one inline print handler; the source reads only the listed columns and never a pay run by an id from the URL.
   - Add `src/server/payslipLookup.ts`, `src/app/payslip/[token]/route.ts` (rendering with `renderToStaticMarkup`), and confirm the adapter build accepts it.
   - Requirements: R9.4 to R9.11, R11.2, D9, D10.

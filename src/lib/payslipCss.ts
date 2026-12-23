@@ -8,3 +8,6 @@ export const PAYSLIP_CSS = "/* The payslip and the lines of a result (the pay-ru
 
 /** The few page rules the public page needs outside the app shell. */
 export const PUBLIC_PAGE_CSS = 'body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--color-text); background: var(--color-page); } * { box-sizing: border-box; } .page { max-width: 28rem; margin: 0 auto; padding: var(--space-3) var(--page-margin); } button { min-height: 44px; padding: var(--space-2) var(--space-3); font-size: 1rem; color: var(--color-on-primary); background: var(--color-primary); border: 1px solid var(--color-primary); border-radius: var(--radius-sm); } h1, h2, h3 { line-height: 1.25; }';
+
+/** The one inline script on the public page: the print button's handler. */
+export const PRINT_HANDLER = 'window.print()';

@@ -40,6 +40,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   'payRunPage.removeOtherPay': [[1], [3]],
   'payRunPage.removeDeduction': [[1], [3]],
   'payRunPage.advanceItem': [[50000, '2026-12-05', 30000], [5, '2026-12-05', 5]],
+  'payslip.month': [['2026-11-01']],
+  'payslip.worker': [['Mary Banda', 'Cook']],
   'whatsapp.advance': [['Mary', 50000, '2026-12-05'], ['Joe', 5, '2027-01-01']],
   'whatsapp.share': [['Mary', '2026-11-01', 'https://muntu.amplify.app/payslip/abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', '2027-01-20']],
   'minimumWageCheck.unverified': [['Domestic worker minimum wage']],

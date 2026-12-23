@@ -1,3 +1,4 @@
+import { PAYSLIP_CSS, TOKENS_CSS } from '../lib/payslipCss';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -275,5 +276,36 @@ describe('the style checks can fail', () => {
   it('rulesOf() finds a hex colour that a rule hides outside :root', () => {
     const bad = rulesOf('.x { color: #123456; } :root { --a: #fff; }');
     expect(bad.find((r) => r.selector === '.x')!.body).toMatch(/#[0-9a-f]{6}/);
+  });
+});
+
+describe('the payslip stylesheet', () => {
+  it('the text for the public page equals the marked block in globals.css', () => {
+    const m = /\/\* payslip:start \*\/\n([\s\S]*?)\/\* payslip:end \*\//.exec(raw.replace(/\r\n/g, '\n'));
+    expect(m).not.toBeNull();
+    expect(PAYSLIP_CSS).toBe(m![1]);
+  });
+  it('the tokens for the public page equal the :root block in globals.css', () => {
+    const m = /:root \{\n([\s\S]*?)\n\}/.exec(raw.replace(/\r\n/g, '\n'));
+    expect(TOKENS_CSS).toBe(`:root {\n${m![1]}\n}`);
+  });
+  it('has print rules that hide the navigation, the buttons and the share controls, print black on white, and keep rows whole', () => {
+    const print = /@media print \{([\s\S]*?)\n\}\n/.exec(css.replace(/\r\n/g, '\n'));
+    expect(print).not.toBeNull();
+    const body = print![1]!;
+    expect(body).toMatch(/nav/);
+    expect(body).toMatch(/button/);
+    expect(body).toMatch(/\.share-panel/);
+    expect(body).toMatch(/display:\s*none/);
+    expect(body).toMatch(/color:\s*black/);
+    expect(body).toMatch(/background:\s*white/);
+    expect(body).toMatch(/break-inside:\s*avoid/);
+  });
+  it('has no transition or animation in the print rules or the payslip block', () => {
+    expect(PAYSLIP_CSS).not.toMatch(/transition|animation|@keyframes/);
+  });
+  it('uses only tokens for colour in the payslip block (black and white only inside @media print)', () => {
+    const screenPart = PAYSLIP_CSS.split('@media print')[0]!;
+    expect(screenPart).not.toMatch(/#[0-9a-f]{3,8}\b|\bblack\b|\bwhite\b/i);
   });
 });

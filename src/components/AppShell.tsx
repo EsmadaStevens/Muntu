@@ -22,7 +22,7 @@ export function AppShell({ email, isDemo, onSignOut, children }: AppShellProps) 
           {copy.shell.signOut}
         </button>
       </header>
-      <p className="muted">{copy.shell.signedInAs(email)}</p>
+      <p className="muted no-print">{copy.shell.signedInAs(email)}</p>
       <nav aria-label="Main">
         <ul className="nav">
           <li>

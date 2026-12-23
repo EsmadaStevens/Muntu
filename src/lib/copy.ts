@@ -173,6 +173,21 @@ export const copy = {
     },
   },
 
+  payslip: {
+    title: 'Payslip',
+    month: (monthIso: string) => formatMonth(monthIso),
+    employerFallback: 'Employer',
+    worker: (name: string, role: string) => `${name}, ${role}`,
+    signedRecord: 'Employer-signed record',
+    referenceLabel: 'Payment reference (entered by the employer)',
+    closing:
+      'This is a record signed by the employer. It does not show that any payment was made or that the worker is registered with NAPSA or any other body. Contributions shown are amounts calculated, not amounts paid.',
+    print: 'Print or save as PDF',
+    notFound: 'We could not find that pay run.',
+    isDraft: 'This pay run is still a draft. Finish it in the pay-run form.',
+    backToForm: 'Open the pay-run form',
+  },
+
   finalise: {
     changed: 'The figures changed since you looked. Please check them and confirm again.',
     invalid: 'We could not use what was sent. Please check the pay run and try again.',

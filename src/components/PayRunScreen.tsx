@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import type { ApiResult, FinalRunSummary, PayRunRow, WorkerWithPay } from '@/lib/api';
 import type { StoredAdvance } from '@/lib/advances';
@@ -29,6 +30,7 @@ export interface PayRunScreenProps {
 /** Pick a worker and a month, then fill in the pay run. A month with a final pay run opens its payslip instead. */
 export function PayRunScreen({ workerId: initialWorker, month: initialMonth }: PayRunScreenProps) {
   const api = useApi();
+  const router = useRouter();
   const thisMonth = useClock().thisMonth();
   const workersLoad = useCallback(() => api.workers.list(), [api]);
   const workers = useLoad(workersLoad);
@@ -105,6 +107,7 @@ export function PayRunScreen({ workerId: initialWorker, month: initialMonth }: P
                       advances={data.result.data.advances}
                       finalRuns={data.result.data.finalRuns}
                       draft={data.result.data.run}
+                      onFinalised={(id) => router.push(`/pay-runs/${id}`)}
                     />
                   )
                 ) : null}

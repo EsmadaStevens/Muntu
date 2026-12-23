@@ -23,6 +23,12 @@ export function createClock(now: () => Date): Clock {
 /** The current instant. */
 export const systemNow = (): Date => new Date();
 
+/** Today's date in Lusaka (UTC+2, no daylight saving), for server code that has no device date. */
+export function lusakaToday(now: () => Date = systemNow): string {
+  const d = new Date(now().getTime() + 7_200_000);
+  return `${String(d.getUTCFullYear()).padStart(4, '0')}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+}
+
 export const systemClock: Clock = createClock(systemNow);
 
 /** A clock that always says the same day. For tests. */

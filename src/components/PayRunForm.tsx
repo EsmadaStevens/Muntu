@@ -9,6 +9,7 @@ import { payInForce } from '@/lib/pay';
 import { buildPayRun, rulesInForce } from '@/lib/payRun';
 import { validatePayRunValues, type PayRunValues } from '@/lib/payRunInput';
 import { ErrorSummary } from './ErrorSummary';
+import { FinaliseDialog } from './FinaliseDialog';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
 import { PayRunPreview, type PreviewState } from './PayRunPreview';
@@ -22,6 +23,8 @@ export interface PayRunFormProps {
   finalRuns: readonly FinalRunSummary[];
   /** The saved draft for this worker and month, or null. */
   draft: PayRunRow | null;
+  /** Called with the id of the pay run once it is final. The page goes to the payslip. */
+  onFinalised: (payRunId: string) => void;
 }
 
 const domId = (key: string) => key.replace(/\./g, '-');
@@ -68,7 +71,7 @@ export function initialValues(worker: WorkerWithPay, month: string, draft: PayRu
 }
 
 /** The pay-run form for one worker and month, with the engine preview and Save draft. */
-export function PayRunForm({ worker, month, advances, finalRuns, draft }: PayRunFormProps) {
+export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinalised }: PayRunFormProps) {
   const api = useApi();
   const rules = useRules();
   const requirements = useRequirements();
@@ -83,7 +86,11 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft }: PayRun
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewState>({ kind: 'working' });
+  const [confirming, setConfirming] = useState(false);
+  const [finalising, setFinalising] = useState(false);
+  const [finaliseMessage, setFinaliseMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const finaliseInFlight = useRef(false);
 
   const validation = useMemo(() => validatePayRunValues(values), [values]);
   const outstanding = useMemo(() => outstandingAdvances(advances, finalRuns, month), [advances, finalRuns, month]);
@@ -152,6 +159,42 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft }: PayRun
     } finally {
       inFlight.current = false;
       setBusy(null);
+    }
+  }
+
+  function askToFinalise() {
+    setSubmitted(true);
+    setError(null);
+    setNotice(null);
+    const checked = validatePayRunValues(values);
+    if (!checked.ok) {
+      document.getElementById(domId(checked.firstInvalid))?.focus();
+      return;
+    }
+    if (preview.kind !== 'ready') {
+      setError(preview.kind === 'working' ? copy.finalise.notReady : copy.payRun.errors.engineFailed);
+      return;
+    }
+    setFinaliseMessage(null);
+    setConfirming(true);
+  }
+
+  async function confirmFinalise() {
+    if (finaliseInFlight.current || !validation.ok || preview.kind !== 'ready') return;
+    finaliseInFlight.current = true;
+    setFinalising(true);
+    setFinaliseMessage(null);
+    try {
+      const done = await api.payRuns.finalise(worker.id, validation.inputs, preview.built.digest);
+      if (!done.ok) setFinaliseMessage(done.message);
+      else if (done.data.kind === 'changed') {
+        // Show the server's figures and ask again. Nothing was stored.
+        setPreview({ kind: 'ready', built: done.data.figures });
+        setFinaliseMessage(done.data.message);
+      } else onFinalised(done.data.payRunId);
+    } finally {
+      finaliseInFlight.current = false;
+      setFinalising(false);
     }
   }
 
@@ -302,6 +345,7 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft }: PayRun
 
       <PayRunPreview state={preview} />
 
+      {confirming ? <FinaliseDialog busy={finalising} message={finaliseMessage} onConfirm={() => void confirmFinalise()} onCancel={() => setConfirming(false)} /> : null}
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -311,6 +355,9 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft }: PayRun
       <div className="row">
         <button type="submit" disabled={busy !== null}>
           {busy === 'save' ? copy.payRunPage.savingDraft : copy.payRunPage.saveDraft}
+        </button>
+        <button type="button" disabled={busy !== null || finalising} onClick={askToFinalise}>
+          {copy.finalise.button}
         </button>
         {draftId !== null ? (
           <button type="button" className="secondary" disabled={busy !== null} onClick={() => void deleteDraft()}>

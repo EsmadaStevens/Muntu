@@ -1,14 +1,18 @@
 import { ngwee, type StatutoryRule } from '@muntu/engine';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AdvanceRow, PayRunRow, StoredPay, WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
+import { buildPayRun } from '@/lib/payRun';
 import { MONTH_NAMES } from '@/lib/dates';
 import { failure, fakeApi, ok } from '@/test/fakes';
 import { renderWithProviders } from '@/test/render';
 import { wordProblems } from '@/test/wording';
 import { PayRunScreen } from './PayRunScreen';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 // ---- Test rules for December 2026 (made up for these tests, not real figures) ----
 const ANY = { employerTypes: ['household'], workerTypes: ['regular', 'shortTerm'] } as StatutoryRule['appliesTo'];
@@ -346,5 +350,102 @@ describe('reading', () => {
     await ready();
     expect(screen.getByText(copy.payRunPage.referenceHint)).toBeTruthy();
     expect(fireEvent).toBeTruthy();
+  });
+});
+describe('finalising', () => {
+  const finaliseButton = () => screen.getByRole('button', { name: copy.finalise.button });
+  const confirmButton = () => screen.getByRole('button', { name: new RegExp(`^(${copy.finalise.confirm}|${copy.finalise.saving.replace('.', '\\.')})$`) });
+  const DIGEST = expect.stringMatching(/^[0-9a-f]{64}$/);
+
+  it('asks in plain words first, and Cancel closes it without calling the server', async () => {
+    const { api, user } = setup();
+    await ready();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(finaliseButton());
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('You cannot change this pay run afterwards.')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: copy.finalise.cancel }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.payRuns.finalise).not.toHaveBeenCalled();
+    noBadWords();
+  });
+
+  it('does not open for an invalid form, and shows the problems instead', async () => {
+    const { api, user } = setup();
+    await ready();
+    await user.clear(field(P.basic));
+    await user.click(finaliseButton());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(field(P.basic));
+    expect(api.payRuns.finalise).not.toHaveBeenCalled();
+  });
+
+  it('is not blocked by "Rate not verified"', async () => {
+    const { user } = setup({ rules: [pension('employee', false), pension('employer'), employerFee] });
+    await ready();
+    await user.click(finaliseButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('sends the worker, the inputs and the digest of what was shown, once, and goes to the payslip', async () => {
+    push.mockClear();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const api = fakeApi({
+      workers: { list: async () => ok([worker()]) },
+      payRuns: { finalise: async () => (await gate, ok({ kind: 'final' as const, payRunId: 'p-final', alreadyFinal: false })) },
+    });
+    const { user } = setup({ api });
+    await ready();
+    await user.click(finaliseButton());
+    await user.dblClick(confirmButton());
+    expect(api.payRuns.finalise).toHaveBeenCalledTimes(1);
+    expect(api.payRuns.finalise).toHaveBeenCalledWith('w1', expect.objectContaining({ month: '2026-12-01', basicNgwee: 130000 }), DIGEST);
+    expect(confirmButton().textContent).toBe('Saving...');
+    expect((confirmButton() as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/pay-runs/p-final'));
+    expect(api.payRuns.finalise).toHaveBeenCalledTimes(1);
+  });
+
+  it('a "changed" answer shows the server figures and the plain sentence, goes nowhere, and the next confirm sends the new digest', async () => {
+    push.mockClear();
+    const alt = await buildPayRun({
+      inputs: { month: '2026-12-01', basicNgwee: 140000, otherPay: [], holidaysWorked: [], otherDeductions: [], paymentReference: null },
+      worker: { workerType: 'regular', startDate: '2026-03-01', isGuard: false },
+      advances: [], rules: RULES, requirements, guards: [], today: '2026-12-16',
+    });
+    if (!alt.ok) throw new Error('alt failed');
+    const finalise = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ kind: 'changed' as const, figures: alt.value, message: copy.finalise.changed }))
+      .mockResolvedValueOnce(ok({ kind: 'final' as const, payRunId: 'p-final', alreadyFinal: false }));
+    const api = fakeApi({ workers: { list: async () => ok([worker()]) }, payRuns: { finalise } });
+    const { user } = setup({ api });
+    await ready();
+    await user.click(finaliseButton());
+    await user.click(confirmButton());
+    expect(await screen.findByText('The figures changed since you looked. Please check them and confirm again.')).toBeTruthy();
+    expect(lineValue(copy.payResult.basic)).toBe('K1,400.00');
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await user.click(confirmButton());
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/pay-runs/p-final'));
+    expect(finalise.mock.calls[1]![2]).toBe(alt.value.digest);
+    expect(finalise.mock.calls[0]![2]).not.toBe(alt.value.digest);
+  });
+
+  it('shows the plain sentence when it fails, keeps the dialog and the form, and goes nowhere', async () => {
+    push.mockClear();
+    const api = fakeApi({ workers: { list: async () => ok([worker()]) }, payRuns: { finalise: async () => failure(copy.errors.network, 'network') } });
+    const { user } = setup({ api });
+    await ready();
+    await user.click(finaliseButton());
+    await user.click(confirmButton());
+    expect(await screen.findByText(copy.errors.network)).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+    expect(field(P.basic).value).toBe('1300.00');
+    expect((confirmButton() as HTMLButtonElement).disabled).toBe(false);
   });
 });

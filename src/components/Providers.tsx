@@ -42,7 +42,7 @@ export interface ProvidersProps {
  * client only when a request is made, so rendering on the server never touches it.
  */
 export function Providers({ api, rules, clock, requirements, guards, separateAllowances, children }: ProvidersProps) {
-  const realApi = useMemo(() => createAppApi(() => backend() as unknown as BackendLike), []);
+  const realApi = useMemo(() => createAppApi(() => backend() as unknown as BackendLike, { finalise: (request) => import('@/app/pay-runs/actions').then((m) => m.finalisePayRun(request)) }), []);
   return (
     <ApiContext.Provider value={api ?? realApi}>
       <RulesContext.Provider value={rules ?? zmRules}>

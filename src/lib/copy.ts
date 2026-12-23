@@ -173,6 +173,19 @@ export const copy = {
     },
   },
 
+  finalise: {
+    changed: 'The figures changed since you looked. Please check them and confirm again.',
+    invalid: 'We could not use what was sent. Please check the pay run and try again.',
+    refused: 'We could not find that worker.',
+    button: 'Finalise',
+    heading: 'Finalise this pay run?',
+    body: 'You cannot change this pay run afterwards.',
+    confirm: 'Confirm and finalise',
+    cancel: 'Cancel',
+    saving: 'Saving...',
+    notReady: 'Wait for the figures to show, then try again.',
+  },
+
   advances: {
     heading: (name: string) => `Advances: ${name}`,
     newHeading: (name: string) => `Log an advance for ${name}`,

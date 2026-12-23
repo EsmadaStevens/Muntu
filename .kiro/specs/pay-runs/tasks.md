@@ -107,7 +107,7 @@ How these run:
   - Requirements: R8, R11.2, R11.3.
   - Commit: "pay-runs: add the payslip page and print styles".
 
-- [ ] 13. Share links: panel and creation
+- [x] 13. Share links: panel and creation
   - Tests first: Share makes a token in the browser, stores only the SHA-256 hash (the insert body has no token), shows the link **once** with Copy and WhatsApp buttons (the WhatsApp link is text only with the exact message and no pay figure), and refuses a sixth active link with a plain sentence; the list shows made date, expiry and status (active, expired, revoked) from `shareStatus`; "Turn off this link" revokes once and the status changes; the token is not shown again after leaving the panel; the link contains no personal data; a draft pay run offers no Share.
   - Add `SharePanel.tsx` and connect it to the payslip page.
   - Requirements: R9.1 to R9.3, D8, D15.

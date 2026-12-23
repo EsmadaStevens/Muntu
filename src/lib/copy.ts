@@ -173,6 +173,25 @@ export const copy = {
     },
   },
 
+  share: {
+    heading: 'Share this payslip',
+    button: 'Share',
+    making: 'Saving...',
+    linkHeading: 'Link to this payslip',
+    onceNote: 'This link is shown once. Copy it or send it now. It cannot be shown again.',
+    copy: 'Copy the link',
+    copied: 'The link is copied.',
+    copyFailed: 'We could not copy the link. Select it and copy it by hand.',
+    whatsapp: 'Send by WhatsApp',
+    hide: 'Hide the link',
+    listHeading: 'Links you made',
+    empty: 'You have not made a link yet.',
+    item: (madeIso: string, expiresIso: string, status: 'active' | 'expired' | 'revoked') =>
+      `Made ${formatDate(madeIso)}. Works until ${formatDate(expiresIso)}. ${status === 'active' ? 'Active' : status === 'expired' ? 'Expired' : 'Turned off'}.`,
+    turnOff: 'Turn off this link',
+    limit: 'This payslip already has 5 links that work. Turn one off first.',
+  },
+
   payslip: {
     title: 'Payslip',
     month: (monthIso: string) => formatMonth(monthIso),

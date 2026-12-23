@@ -7,6 +7,7 @@ import { copy } from '@/lib/copy';
 import { payslipFromRow } from '@/lib/payslipData';
 import { LoadState } from './LoadState';
 import { Payslip } from './Payslip';
+import { SharePanel } from './SharePanel';
 import { useApi } from './Providers';
 import { useLoad } from './useLoad';
 
@@ -50,6 +51,7 @@ function Body({ row }: { row: PayRunRow }) {
           {copy.payslip.print}
         </button>
       </p>
+      <SharePanel payRunId={row.id} workerName={data.workerName} month={row.month} />
     </div>
   );
 }

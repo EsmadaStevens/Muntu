@@ -28,3 +28,8 @@ export const STATUS_CODES = [/\b(error|status|code)\s*:?\s*[1-5]\d\d\b/i, /\b[1-
 
 /** Fields a form must never have. */
 export const FORBIDDEN_FIELDS = /phone|mobile|nrc|national.?registration|passport|identity|\bid[ -]?(card|document|number|photo)|photo|bank|account.?number|iban|address/i;
+
+/** Every word check that applies to what a screen shows. Returns the patterns that match, or an empty list. */
+export function wordProblems(text: string): string[] {
+  return [...BANNED, ...AGENCY_CLAIMS, ...ARREARS_WORDS, ...STATUS_CODES].filter((re) => re.test(text)).map((re) => String(re));
+}

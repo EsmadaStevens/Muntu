@@ -69,6 +69,14 @@ export function WorkerList() {
                   <p>{copy.workerList.startedOn(w.startDate)}</p>
                   <p>{payLine(w, month)}</p>
                   <p>{napsaWords(w.napsaRegistered)}</p>
+                  <p className="row">
+                    <Link className="button secondary" href={`/workers/${w.id}/advances`} aria-label={copy.workerList.advancesLinkFor(w.name)}>
+                      {copy.workerList.advancesLink}
+                    </Link>
+                    <Link className="button" href={`/pay-runs/new?worker=${w.id}`} aria-label={copy.workerList.runPayLinkFor(w.name)}>
+                      {copy.workerList.runPayLink}
+                    </Link>
+                  </p>
                 </article>
               ))}
               <p>

@@ -83,7 +83,7 @@ How these run:
   - Requirements: R10, design 4.9.
   - Commit: "pay-runs: extend the wording scan to official, proof and verified".
 
-- [ ] 9. Advances: list, form and WhatsApp
+- [x] 9. Advances: list, form and WhatsApp
   - Tests first (Testing Library, fake API, fixed clock): the advance list shows date, amount (`K500.00`), note, acknowledgement status and the outstanding amount from `outstandingAdvances`; the form (amount, date default today, note up to 200 characters) shows every message with the field named, all together, focus on the first; the future date is refused; saving shows "Saving..." and a double tap saves once; failure keeps the input; after saving, the WhatsApp button opens a link that starts `https://wa.me/?text=`, has no phone number, and carries the exact message; "Record that they confirmed" sets the date once and then reads "Employer says the worker confirmed receipt on <date>"; nothing says verified, approved or official; the page loads with the user's token and never filters by employer; worker list cards get "Advances" and "Run pay" links.
   - Add `AdvanceForm.tsx`, `AdvanceList.tsx`, `WhatsAppButton.tsx`, the two advance pages, and the links on `WorkerList.tsx`. Use the tokens from task 1.
   - Requirements: R5, R10.3.

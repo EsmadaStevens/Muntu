@@ -33,8 +33,7 @@ export function useHousehold(): HouseholdContextValue {
   return value;
 }
 
-/** The same, or 
-ull when there is no ready gate above (a screen shown on its own, as in a test). */
+/** The same, or null when there is no ready gate above (a screen shown on its own, as in a test). */
 export function useHouseholdMaybe(): HouseholdContextValue | null {
   return useContext(HouseholdContext);
 }

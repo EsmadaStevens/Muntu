@@ -100,6 +100,15 @@ describe('WorkerList', () => {
     expect(inside.getByText('Pay: K1,350.50 a month (applies from March 2026)')).toBeTruthy();
     expect(inside.getByText(copy.workerList.napsa.yes)).toBeTruthy();
   });
+  it('gives each worker an Advances link and a Run pay link, named for the worker', async () => {
+    renderWithProviders(<WorkerList />, { api: apiWith([worker({ id: 'w7' })]) });
+    const advances = await screen.findByRole('link', { name: copy.workerList.advancesLinkFor('Mary Banda') });
+    expect(advances.getAttribute('href')).toBe('/workers/w7/advances');
+    expect(advances.textContent).toBe(copy.workerList.advancesLink);
+    const run = screen.getByRole('link', { name: copy.workerList.runPayLinkFor('Mary Banda') });
+    expect(run.getAttribute('href')).toBe('/pay-runs/new?worker=w7');
+    expect(run.textContent).toBe(copy.workerList.runPayLink);
+  });
   it('shows the guard line only for a worker marked as a guard or watchperson', async () => {
     renderWithProviders(<WorkerList />, { api: apiWith([worker({ isGuard: true }), worker({ id: 'w2', name: 'Joe', isGuard: false })]) });
     const mary = (await screen.findByRole('heading', { name: 'Mary Banda' })).closest('article')!;

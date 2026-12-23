@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The helpers are plain JavaScript (.mjs); the scripts folder is not type-checked.
@@ -220,5 +220,164 @@ describe('the script itself', () => {
   });
   it('never prints a password, a token or the publishable key', () => {
     expect(code).not.toMatch(/console\.\w+\([^)]*(password|publishableKey|token)/i);
+  });
+});
+
+// ---- Pay runs, advances, shares and the deployed route (pay-runs R12.7). None of this runs here: only the helpers are tested. ----
+
+describe('the new tables', () => {
+  it('lists the exact columns, in table order, with nothing personal', () => {
+    expect(TABLE_COLUMNS.advances).toEqual(['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at']);
+    expect(TABLE_COLUMNS.payslip_shares).toEqual(['id', 'pay_run_id', 'token_hash', 'expires_at', 'revoked_at', 'created_at']);
+    expect(TABLE_COLUMNS.pay_runs).toHaveLength(18);
+    expect(TABLE_COLUMNS.pay_runs.slice(0, 5)).toEqual(['id', 'worker_id', 'month', 'status', 'basic_ngwee']);
+    expect(lib.TABLES).toEqual(['employers', 'workers', 'pay_changes', 'advances', 'pay_runs', 'payslip_shares']);
+  });
+  it('the three structure statements cover every table', () => {
+    for (const sql of [operatorSql.rlsFlags(), operatorSql.anonGrants(), operatorSql.columns()]) {
+      for (const t of ['advances', 'pay_runs', 'payslip_shares']) expect(sql).toContain(`'${t}'`);
+    }
+  });
+  it('matches the migrations column for column', () => {
+    const dir = join(__dirname, '..', 'migrations');
+    for (const [file, table] of [['create_advances', 'advances'], ['create_pay_runs', 'pay_runs'], ['create_payslip_shares', 'payslip_shares']] as const) {
+      const name = readdirSync(dir).find((n) => n.endsWith(`_${file}.sql`))!;
+      const body = /create table public\.\w+ \(([\s\S]*?)\n\);/.exec(readFileSync(join(dir, name), 'utf8'))![1]!;
+      const cols = body.split('\n').map((l) => l.trim()).filter((l) => /^[a-z_]+\s+(uuid|bigint|date|text|jsonb|timestamptz)/.test(l)).map((l) => l.split(/\s+/)[0]);
+      expect(TABLE_COLUMNS[table], table).toEqual(cols);
+    }
+  });
+});
+
+describe('the new checks', () => {
+  const ids = CHECKS.map((c: { id: string }) => c.id);
+  it('are listed in order, ahead of the cascades, with their own ids', () => {
+    const wanted = ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'share-limit-and-revoke', 'public-route'];
+    for (const id of wanted) expect(ids, id).toContain(id);
+    expect(wanted.map((id) => ids.indexOf(id))).toEqual([...wanted.map((id) => ids.indexOf(id))].sort((a, b) => a - b));
+    expect(ids.indexOf('public-route')).toBeLessThan(ids.indexOf('cascades'));
+    expect(ids.indexOf('add-worker-atomic')).toBeLessThan(ids.indexOf('advances-rls'));
+    expect(ids[ids.length - 1]).toBe('lint');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('pay-run operator SQL', () => {
+  const HASH = 'a'.repeat(64);
+  const build = {
+    counts: payRunSql_counts(),
+    ids: lib.payRunSql.ids(UUID),
+    remaining: lib.payRunSql.remaining([UUID], [UUID]),
+    snapshot: lib.payRunSql.runSnapshot(UUID),
+    finalise: lib.payRunSql.finalise(UUID, '2026-06-01'),
+    frozenUpdate: lib.payRunSql.frozenUpdate(UUID),
+    frozenDelete: lib.payRunSql.frozenDelete(UUID),
+    shareActive: lib.payRunSql.insertShare(UUID, HASH, 'active'),
+    shareExpired: lib.payRunSql.insertShare(UUID, HASH, 'expired'),
+    shareRevoked: lib.payRunSql.insertShare(UUID, HASH, 'revoked'),
+  };
+  function payRunSql_counts() {
+    return lib.payRunSql.counts(UUID);
+  }
+  const all = Object.values(build) as string[];
+
+  it('is fixed text with checked values only', () => {
+    for (const sql of all) expect(sql, sql).toMatch(/^(select|update|delete|insert into)\b/);
+    const evil = `${UUID}' or '1'='1`;
+    for (const fn of [
+      () => lib.payRunSql.counts(evil), () => lib.payRunSql.ids(evil), () => lib.payRunSql.remaining([evil], []), () => lib.payRunSql.remaining([], [evil]),
+      () => lib.payRunSql.runSnapshot(evil), () => lib.payRunSql.finalise(evil, '2026-06-01'), () => lib.payRunSql.frozenUpdate(evil),
+      () => lib.payRunSql.frozenDelete(evil), () => lib.payRunSql.insertShare(evil, HASH, 'active'),
+    ]) expect(fn).toThrow();
+  });
+  it('refuses a bad month, a bad hash and an unknown share mode', () => {
+    for (const month of ['2026-06-02', '2026-6-01', "2026-06-01'; --", '']) expect(() => lib.payRunSql.finalise(UUID, month), month).toThrow();
+    for (const hash of ['abc', 'A'.repeat(64), `${'a'.repeat(63)}'`, 'a'.repeat(65)]) expect(() => lib.payRunSql.insertShare(UUID, hash, 'active'), hash).toThrow();
+    expect(() => lib.payRunSql.insertShare(UUID, HASH, 'forever')).toThrow(/active|expired|revoked/);
+  });
+  it('has a where on every update and delete, limited to one row by its key', () => {
+    for (const sql of all.filter((s) => /^(update|delete)/.test(s))) expect(sql, sql).toMatch(/ where id = '[0-9a-f-]{36}'$/);
+  });
+  it('the two statements meant to fail are the only ones that change or delete a pay run', () => {
+    expect(build.frozenUpdate).toBe(`update public.pay_runs set basic_ngwee = 1 where id = '${UUID}'`);
+    expect(build.frozenDelete).toBe(`delete from public.pay_runs where id = '${UUID}'`);
+    for (const sql of all.filter((s) => !/^(update|delete)/.test(s))) expect(sql, sql).not.toMatch(/\b(update|delete|drop|truncate|alter|grant|revoke)\b/i);
+  });
+  it('mentions only the new tables and the workers table', () => {
+    for (const sql of all) {
+      const mentioned = [...sql.matchAll(/\b(?:from|update|join|into)\s+([a-z_."]+)/gi)].map((m) => m[1]!.toLowerCase());
+      for (const t of mentioned) expect(['public.workers', 'public.pay_runs', 'public.advances', 'public.payslip_shares', 'public.finalise_pay_run'], `${t} in ${sql}`).toContain(t);
+    }
+  });
+  it('the finalise call takes fixed JSON and only the worker id and month vary', () => {
+    expect(build.finalise).toBe(
+      `select public.finalise_pay_run('${UUID}', '2026-06-01', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, '{"gross":130000,"rateNotVerified":[],"advances":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
+    );
+  });
+  it('a share row is inserted for one pay run with a known hash, and an expired or revoked one is never active', () => {
+    expect(build.shareActive).toContain("now() + interval '30 days', null)");
+    expect(build.shareExpired).toContain("now() - interval '1 hour', null)");
+    expect(build.shareRevoked).toContain("now() + interval '30 days', now())");
+    expect(build.shareActive).toBe(`insert into public.payslip_shares (pay_run_id, token_hash, expires_at, revoked_at) values ('${UUID}', '${HASH}', now() + interval '30 days', null)`);
+  });
+  it('remaining uses a placeholder id when a list is empty, so the SQL stays valid', () => {
+    expect(lib.payRunSql.remaining([], [])).toContain("'00000000-0000-0000-0000-000000000000'");
+  });
+});
+
+describe('tokens and the route address', () => {
+  const bytes = new Uint8Array(32).fill(7);
+  it('makes a 43-character base64url token from 32 bytes, and hashes it to 64 hex digits', () => {
+    const token = lib.tokenFromBytes(bytes);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(lib.isToken(token)).toBe(true);
+    expect(lib.hashToken(token)).toMatch(/^[0-9a-f]{64}$/);
+    expect(lib.hashToken(token)).toBe(lib.hashToken(lib.tokenFromBytes(bytes)));
+  });
+  it('refuses the wrong number of bytes and a token that is not well formed', () => {
+    expect(() => lib.tokenFromBytes(new Uint8Array(31))).toThrow();
+    for (const bad of ['', 'abc', 'a'.repeat(44), `${'a'.repeat(42)}/`, null]) {
+      expect(lib.isToken(bad), String(bad)).toBe(false);
+      expect(() => lib.hashToken(bad), String(bad)).toThrow();
+    }
+  });
+  it('builds the route address only from the preview site and a made token', () => {
+    const token = lib.tokenFromBytes(bytes);
+    expect(lib.routeUrl(lib.DEFAULT_PREVIEW_SITE, token)).toBe(`https://preview-cmti--muntu.amplify.app/payslip/${token}`);
+    expect(() => lib.routeUrl(lib.DEFAULT_PREVIEW_SITE, '../etc/passwd')).toThrow();
+  });
+  it('accepts only an https amplify.app address with "preview" in its name', () => {
+    expect(lib.previewSiteUrl('https://preview-cmti--muntu.amplify.app/')).toBe('https://preview-cmti--muntu.amplify.app');
+    for (const bad of [
+      'http://preview-cmti--muntu.amplify.app', 'https://muntu.amplify.app', 'https://main.d1abc.amplify.app', 'https://preview.example.com',
+      'https://preview-cmti--muntu.amplify.app.evil.com', 'https://user:pw@preview-cmti--muntu.amplify.app', 'https://preview-cmti--muntu.amplify.app/x',
+      'https://preview-cmti--muntu.amplify.app/?a=1', 'nonsense', '', null, undefined,
+    ]) expect(() => lib.previewSiteUrl(bad), String(bad)).toThrow();
+  });
+  it('names the headers every route answer must carry', () => {
+    expect(lib.ROUTE_HEADERS).toEqual({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' });
+  });
+});
+
+describe('the script, extended', () => {
+  const code = readFileSync(join(__dirname, 'rls-check.mjs'), 'utf8').replace(/\/\/.*$/gm, '');
+  it('has a check block for every new check id', () => {
+    for (const id of ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'share-limit-and-revoke', 'public-route']) {
+      expect(code, id).toContain(`check('${id}'`);
+    }
+  });
+  it('uses the route address helper, never a hand-made address', () => {
+    expect(code).toMatch(/routeUrl\(site, token\)/);
+    expect(code).not.toMatch(/fetch\(\s*[`'"]https?:/);
+  });
+  it('reads the preview site from one environment variable, and only the helper decides whether it is allowed', () => {
+    expect(code.match(/process\.env\.RLS_PREVIEW_SITE/g)).toHaveLength(1);
+  });
+  it('tries both ways to break a final pay run as the operator and expects them to fail', () => {
+    expect(code).toMatch(/mustFail\(\(\) => operator\(payRunSql\.frozenUpdate/);
+    expect(code).toMatch(/mustFail\(\(\) => operator\(payRunSql\.frozenDelete/);
+  });
+  it('does not run on import and is still wired as test:rls only', () => {
+    expect(code).toMatch(/main\(\)\.catch/);
   });
 });

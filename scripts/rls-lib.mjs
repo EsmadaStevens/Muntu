@@ -1,5 +1,6 @@
 // Pure helpers for scripts/rls-check.mjs. Nothing here touches the network, the CLI or the clock,
 // so every rule that keeps the script safe is tested offline (scripts/rls-lib.test.ts).
+import { createHash } from 'node:crypto';
 
 /** The exact columns each table must have. A column added by mistake fails the check. */
 export const TABLE_COLUMNS = {
@@ -16,14 +17,36 @@ export const TABLE_COLUMNS = {
     'other_allowance_ngwee',
     'created_at',
   ],
+  advances: ['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at'],
+  pay_runs: [
+    'id',
+    'worker_id',
+    'month',
+    'status',
+    'basic_ngwee',
+    'other_pay',
+    'holidays_worked',
+    'other_deductions',
+    'advances_taken_in',
+    'payment_reference',
+    'result',
+    'rules_used',
+    'rule_ids_used',
+    'employer_name',
+    'worker_name',
+    'worker_role',
+    'finalised_at',
+    'created_at',
+  ],
+  payslip_shares: ['id', 'pay_run_id', 'token_hash', 'expires_at', 'revoked_at', 'created_at'],
 };
 
 export const TABLES = Object.keys(TABLE_COLUMNS);
 
 /** Every check, in the order it runs. `--list` prints this and does nothing else. */
 export const CHECKS = [
-  { id: 'rls-enabled', title: 'Row level security is on for employers, workers and pay_changes' },
-  { id: 'no-anon-grants', title: 'No table or column grant to anon (or PUBLIC) on the three tables' },
+  { id: 'rls-enabled', title: 'Row level security is on for every table (employers, workers, pay_changes, advances, pay_runs, payslip_shares)' },
+  { id: 'no-anon-grants', title: 'No table or column grant to anon (or PUBLIC) on any of the tables' },
   { id: 'columns-exact', title: 'Each table has exactly the allowed columns (no phone, NRC, ID, bank or address)' },
   { id: 'a-sees-own-rows', title: 'User A can create a household, a worker, a pay change, and a worker through add_worker, and read them' },
   { id: 'b-reads-nothing', title: "User B reads none of A's rows in all three tables" },
@@ -33,10 +56,127 @@ export const CHECKS = [
   { id: 'a-cannot-set-protected', title: 'A cannot set is_demo or expires_at, and cannot create a second employer' },
   { id: 'expired-household-hidden', title: "An employer whose expires_at has passed hides itself and its children from its own owner" },
   { id: 'add-worker-atomic', title: 'add_worker creates the worker and first pay change together, and creates nothing when the pay is invalid or before the start month' },
-  { id: 'cascades', title: 'Deleting a worker removes its pay changes, and deleting an employer removes its workers and pay changes' },
+  { id: 'advances-rls', title: "Advances: A logs and confirms one once, cannot change an amount, delete, or use a future date; B reads and changes nothing" },
+  { id: 'pay-run-drafts', title: 'Pay runs: A saves, edits and deletes a draft, and cannot write status, result or any frozen column; B reads and changes nothing' },
+  { id: 'finalise-server-only', title: 'finalise_pay_run is refused to a signed-in user and to a signed-out request' },
+  { id: 'frozen-as-user', title: 'A final pay run cannot be changed or deleted by its owner, and B cannot see it' },
+  { id: 'frozen-as-operator', title: 'A final pay run cannot be changed or deleted directly even by the operator, and nothing in it moved' },
+  { id: 'share-limit-and-revoke', title: 'Share links: five active at most, final pay runs only, revoked once and never undone, B sees none' },
+  { id: 'public-route', title: 'The deployed payslip route: a good link opens, and a wrong, expired, revoked or malformed link give the same 404, all with no-store, noindex and no-referrer' },
+  { id: 'cascades', title: 'Deleting a worker removes its pay changes, and deleting an employer removes its workers, pay changes, advances, final pay runs and share links' },
   { id: 'user-delete-cascade', title: "Deleting a sign-in user removes that user's employer, workers and pay changes" },
   { id: 'lint', title: 'db lint reports no error-level finding' },
 ];
+
+// ---- Pay runs, shares and the deployed route ----
+
+const MONTH = /^\d{4}-\d{2}-01$/;
+const HASH = /^[0-9a-f]{64}$/;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+/** The preview site, used when RLS_PREVIEW_SITE is not set. */
+export const DEFAULT_PREVIEW_SITE = 'https://preview-cmti--muntu.amplify.app';
+
+export function assertMonth(v) {
+  if (typeof v !== 'string' || !MONTH.test(v)) throw new RlsCheckError('Refusing to build SQL: the month is not the first day of a month.');
+  return v;
+}
+export function assertHash(v) {
+  if (typeof v !== 'string' || !HASH.test(v)) throw new RlsCheckError('Refusing to build SQL: the hash is not 64 lowercase hex digits.');
+  return v;
+}
+export const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
+
+/** A share token from 32 random bytes the caller supplies: base64url, 43 characters. Same shape as the app's. */
+export function tokenFromBytes(bytes) {
+  if (!bytes || bytes.length !== 32) throw new RlsCheckError('A token needs exactly 32 random bytes.');
+  return Buffer.from(bytes).toString('base64url');
+}
+export function hashToken(token) {
+  if (!isToken(token)) throw new RlsCheckError('Refusing to hash: the token is not 43 base64url characters.');
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** The preview site address, or a throw. It must be an https amplify.app address with "preview" in its name, so production cannot be named. */
+export function previewSiteUrl(value) {
+  let u;
+  try {
+    u = new URL(String(value));
+  } catch {
+    throw new RlsCheckError('Refusing to run the route check: the preview site address is not a URL.');
+  }
+  const ok = u.protocol === 'https:' && /^[a-z0-9-]*preview[a-z0-9-]*\.amplify\.app$/.test(u.host) && u.pathname === '/' && u.search === '' && u.hash === '' && u.username === '' && u.password === '';
+  if (!ok) throw new RlsCheckError('Refusing to run the route check: the preview site must be an https amplify.app address with "preview" in its name.');
+  return u.origin;
+}
+
+/** The payslip address for a token, built only from the checked site address and a checked token. */
+export function routeUrl(site, token) {
+  if (!isToken(token)) throw new RlsCheckError('Refusing to build the route address: the token is not 43 base64url characters.');
+  return `${previewSiteUrl(site)}/payslip/${token}`;
+}
+
+/** The answers the route must give on every response. */
+export const ROUTE_HEADERS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
+
+/**
+ * Operator SQL for pay runs, advances and shares. Fixed text; the only values are checked UUIDs, a checked month and a
+ * checked hash. The two statements that try to break the frozen rule (frozenUpdate, frozenDelete) are expected to FAIL.
+ */
+export const payRunSql = {
+  counts: (employerId) => {
+    const id = assertUuid(employerId, 'employer id');
+    const workers = `select id from public.workers where employer_id = '${id}'`;
+    const runs = `select id from public.pay_runs where worker_id in (${workers})`;
+    return (
+      `select (select count(*) from public.advances where worker_id in (${workers})) as advances, ` +
+      `(select count(*) from public.pay_runs where worker_id in (${workers})) as pay_runs, ` +
+      `(select count(*) from public.payslip_shares where pay_run_id in (${runs})) as shares`
+    );
+  },
+
+  /** The ids of every pay run and advance under an employer, as comma-separated text, so a later check can prove they are gone. */
+  ids: (employerId) => {
+    const workers = `select id from public.workers where employer_id = '${assertUuid(employerId, 'employer id')}'`;
+    return (
+      `select (select coalesce(string_agg(id::text, ','), '') from public.pay_runs where worker_id in (${workers})) as runs, ` +
+      `(select coalesce(string_agg(id::text, ','), '') from public.advances where worker_id in (${workers})) as advances`
+    );
+  },
+
+  /** How many of these pay runs, advances and the share links of these pay runs still exist. */
+  remaining: (runIds, advanceIds) => {
+    const list = (values, what) => (values.length === 0 ? "'00000000-0000-0000-0000-000000000000'" : values.map((v) => `'${assertUuid(v, what)}'`).join(', '));
+    const runs = list(runIds, 'pay run id');
+    return (
+      `select (select count(*) from public.pay_runs where id in (${runs})) as pay_runs, ` +
+      `(select count(*) from public.advances where id in (${list(advanceIds, 'advance id')})) as advances, ` +
+      `(select count(*) from public.payslip_shares where pay_run_id in (${runs})) as shares`
+    );
+  },
+
+  /** What a pay run holds, to prove nothing moved. */
+  runSnapshot: (payRunId) =>
+    `select id, status, basic_ngwee, worker_name, worker_role, employer_name, result, rules_used, rule_ids_used, finalised_at from public.pay_runs where id = '${assertUuid(payRunId, 'pay run id')}'`,
+
+  /** Makes a final pay run, as the server does. The figures are fixed text. */
+  finalise: (workerId, month) =>
+    `select public.finalise_pay_run('${assertUuid(workerId, 'worker id')}', '${assertMonth(month)}', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, ` +
+    `'{"gross":130000,"rateNotVerified":[],"advances":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
+
+  /** Expected to fail: the frozen trigger refuses it, even for the operator. */
+  frozenUpdate: (payRunId) => `update public.pay_runs set basic_ngwee = 1 where id = '${assertUuid(payRunId, 'pay run id')}'`,
+  /** Expected to fail: a direct delete of a final row is refused. */
+  frozenDelete: (payRunId) => `delete from public.pay_runs where id = '${assertUuid(payRunId, 'pay run id')}'`,
+
+  /** A share row with a known hash. mode: 'active' | 'expired' | 'revoked'. */
+  insertShare: (payRunId, hash, mode) => {
+    const id = assertUuid(payRunId, 'pay run id');
+    const h = assertHash(hash);
+    const when = { active: "now() + interval '30 days', null", expired: "now() - interval '1 hour', null", revoked: "now() + interval '30 days', now()" }[mode];
+    if (!when) throw new RlsCheckError('Refusing to build SQL: the share mode must be "active", "expired" or "revoked".');
+    return `insert into public.payslip_shares (pay_run_id, token_hash, expires_at, revoked_at) values ('${id}', '${h}', ${when})`;
+  },
+};
 
 export class RlsCheckError extends Error {
   constructor(message) {

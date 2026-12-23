@@ -15,12 +15,18 @@ import {
   TABLES,
   TABLE_COLUMNS,
   assertCanRun,
+  ROUTE_HEADERS,
+  DEFAULT_PREVIEW_SITE,
   assertConfirmed,
+  hashToken,
   listChecks,
   operatorSql,
   parseArgs,
+  payRunSql,
+  routeUrl,
   summarize,
   testEmail,
+  tokenFromBytes,
 } from './rls-lib.mjs';
 
 const ENV = 'preview';
@@ -70,12 +76,49 @@ function got(response, what) {
   must(!response.error, `${what} was refused (${response.status ?? '?'})`);
   return response.data;
 }
+/** A Data API call that changed nothing: an error, or no row came back (row level security filtered it out). */
+function unchanged(response, what) {
+  must(response.error || (Array.isArray(response.data) && response.data.length === 0), `${what} changed a row`);
+}
+/** An operator statement that must fail. */
+async function mustFail(run, what) {
+  let failed = false;
+  try {
+    await run();
+  } catch {
+    failed = true;
+  }
+  must(failed, `${what} was allowed`);
+}
+
 /** A Data API call that must have been refused. */
 function refused(response, what) {
   must(response.error, `${what} was allowed`);
 }
 
 const START = '2026-06-15';
+
+/** add_worker_v2 takes the guard flag as well. */
+const workerArgsV2 = (overrides = {}) => ({ ...workerArgs(), p_is_guard: false, ...overrides });
+
+const finaliseArgs = (workerId) => ({
+  p_worker_id: workerId,
+  p_month: '2026-06-01',
+  p_basic_ngwee: 130000,
+  p_other_pay: [],
+  p_holidays_worked: [],
+  p_other_deductions: [],
+  p_payment_reference: null,
+  p_advances_taken_in: [],
+  p_result: { gross: 130000 },
+  p_rules_used: [],
+  p_rule_ids_used: [],
+  p_employer_name: 'RLS check household',
+  p_worker_name: 'RLS check worker',
+  p_worker_role: 'Cook',
+});
+
+const DRAFT = { month: '2026-06-01', basic_ngwee: 130000, other_pay: [], holidays_worked: [], other_deductions: [], payment_reference: 'RLS check' };
 
 const workerArgs = (overrides = {}) => ({
   p_name: 'RLS check worker',
@@ -156,7 +199,7 @@ async function main() {
     // 1 to 3: structure, read by the operator.
     await check('rls-enabled', async () => {
       const rows = await operator(operatorSql.rlsFlags());
-      must(rows.length === TABLES.length, 'Not all three tables were found');
+      must(rows.length === TABLES.length, 'Not all of the tables were found');
       for (const r of rows) must(isTrue(r.relrowsecurity), `${r.relname} has row level security off`);
     });
     await check('no-anon-grants', async () => {
@@ -222,6 +265,7 @@ async function main() {
       refused(await B.client.from('pay_changes').insert({ worker_id: ctx.wA, effective_month: '2026-07-01', basic_ngwee: 1 }), "B inserting a pay change under A's worker");
       refused(await B.client.from('employers').insert({ employer_type: 'household', owner_id: ctx.userAId }), "B inserting an employer with A's owner_id");
       refused(await B.client.rpc('add_worker', workerArgs()), 'B calling add_worker without a household');
+      refused(await B.client.rpc('add_worker_v2', workerArgsV2({ p_is_guard: true })), 'B calling add_worker_v2 without a household');
     });
 
     // 8: signed out.
@@ -264,6 +308,139 @@ async function main() {
       got(await A.client.rpc('add_worker', workerArgs({ p_name: 'RLS check worker 3' })), 'add_worker');
       const end = await counts();
       must(Number(end.workers) === Number(start.workers) + 1 && Number(end.pay_changes) === Number(start.pay_changes) + 1, 'add_worker did not create one worker and one pay change together');
+      // add_worker_v2 also takes the guard flag, and writes it.
+      const guard = got(await A.client.rpc('add_worker_v2', workerArgsV2({ p_name: 'RLS check guard', p_is_guard: true })), 'add_worker_v2');
+      must(got(await rls('workers').select('is_guard').eq('id', guard).single(), 'Reading the guard flag').is_guard === true, 'add_worker_v2 did not write the guard flag');
+      refused(await A.client.rpc('add_worker_v2', workerArgsV2({ p_basic_ngwee: -1 })), 'add_worker_v2 with a negative pay');
+    });
+
+
+    // 11b: advances.
+    await check('advances-rls', async () => {
+      const adv = got(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 50000, date_given: '2026-06-20', note: 'RLS check' }).select('id').single(), 'A logging an advance').id;
+      must(got(await rls('advances').select('id'), 'A reading advances').length === 1, 'A should see exactly one advance');
+      must(got(await B.client.from('advances').select('id'), 'B reading advances').length === 0, 'B can read an advance of A');
+      refused(await B.client.from('advances').insert({ worker_id: ctx.wA, amount_ngwee: 1, date_given: '2026-06-20' }), "B logging an advance for A's worker");
+      unchanged(await B.client.from('advances').update({ acknowledged_on: '2026-06-21' }).eq('id', adv).select('id'), "B confirming A's advance");
+      unchanged(await B.client.from('advances').delete().eq('id', adv).select('id'), "B deleting A's advance");
+      refused(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 1, date_given: '2999-01-01' }), 'A logging an advance dated in the future');
+      refused(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 0, date_given: '2026-06-20' }), 'A logging an advance of zero');
+      refused(await rls('advances').update({ amount_ngwee: 1 }).eq('id', adv), 'A changing the amount of an advance');
+      got(await rls('advances').update({ acknowledged_on: '2026-06-21' }).eq('id', adv).select('id'), 'A confirming the advance');
+      refused(await rls('advances').update({ acknowledged_on: '2026-06-22' }).eq('id', adv), 'A confirming the advance a second time');
+      unchanged(await rls('advances').delete().eq('id', adv).select('id'), 'A deleting an advance');
+      const counts = (await operator(payRunSql.counts(ids.empA)))[0];
+      must(Number(counts.advances) === 1, 'The advance is not there exactly once');
+    });
+
+    // 11c: drafts.
+    await check('pay-run-drafts', async () => {
+      const run = got(await rls('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT }).select('id').single(), 'A saving a draft').id;
+      got(await rls('pay_runs').update({ basic_ngwee: 140000, payment_reference: 'RLS check 2' }).eq('id', run).select('id'), 'A editing the draft');
+      refused(await rls('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT, month: '2026-07-01', status: 'final' }), 'A inserting a final pay run');
+      refused(await rls('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT, month: '2026-07-01', result: { gross: 1 } }), 'A inserting a result');
+      refused(await rls('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT, month: '2026-07-02' }), 'A inserting a month that is not the first of a month');
+      for (const patch of [{ status: 'final' }, { result: { gross: 1 } }, { rules_used: [] }, { rule_ids_used: [] }, { advances_taken_in: [] }, { worker_name: 'x' }, { employer_name: 'x' }, { finalised_at: '2026-06-30T00:00:00Z' }, { month: '2026-08-01' }]) {
+        refused(await rls('pay_runs').update(patch).eq('id', run), `A writing ${Object.keys(patch)[0]}`);
+      }
+      refused(await B.client.from('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT, month: '2026-09-01' }), "B saving a draft for A's worker");
+      must(got(await B.client.from('pay_runs').select('id'), 'B reading pay runs').length === 0, 'B can read a pay run of A');
+      unchanged(await B.client.from('pay_runs').update({ basic_ngwee: 1 }).eq('id', run).select('id'), "B editing A's draft");
+      unchanged(await B.client.from('pay_runs').delete().eq('id', run).select('id'), "B deleting A's draft");
+      must(got(await rls('pay_runs').delete().eq('id', run).select('id'), 'A deleting the draft').length === 1, 'The draft was not deleted');
+    });
+
+    // 11d: only the server can finalise.
+    await check('finalise-server-only', async () => {
+      refused(await A.client.rpc('finalise_pay_run', finaliseArgs(ctx.wA)), 'A calling finalise_pay_run');
+      refused(await ctx.anon.rpc('finalise_pay_run', finaliseArgs(ctx.wA)), 'A signed-out call of finalise_pay_run');
+      const counts = (await operator(payRunSql.counts(ids.empA)))[0];
+      must(Number(counts.pay_runs) === 0, 'A pay run was made by a user');
+    });
+
+    // 11e: the frozen rule, as the user.
+    await check('frozen-as-user', async () => {
+      const rows = await operator(payRunSql.finalise(ctx.wA2, '2026-06-01'));
+      ctx.finalRun = rows[0]?.id;
+      must(ctx.finalRun, 'The operator could not make a final pay run');
+      const before = await operator(payRunSql.runSnapshot(ctx.finalRun));
+      const seen = got(await rls('pay_runs').select('id,status').eq('id', ctx.finalRun), 'A reading the final pay run');
+      must(seen.length === 1 && seen[0].status === 'final', 'A should see the final pay run');
+      must(got(await B.client.from('pay_runs').select('id').eq('id', ctx.finalRun), 'B reading the final pay run').length === 0, 'B can read a final pay run of A');
+      for (const who of [A.client, B.client]) {
+        unchanged(await who.from('pay_runs').update({ basic_ngwee: 1 }).eq('id', ctx.finalRun).select('id'), 'A user changing a final pay run');
+        unchanged(await who.from('pay_runs').delete().eq('id', ctx.finalRun).select('id'), 'A user deleting a final pay run');
+      }
+      unchanged(await rls('pay_runs').update({ status: 'draft' }).eq('id', ctx.finalRun).select('id'), 'A turning a final pay run back into a draft');
+      must(same(await operator(payRunSql.runSnapshot(ctx.finalRun)), before), 'The final pay run changed');
+    });
+
+    // 11f: the frozen rule, as the operator.
+    await check('frozen-as-operator', async () => {
+      const before = await operator(payRunSql.runSnapshot(ctx.finalRun));
+      await mustFail(() => operator(payRunSql.frozenUpdate(ctx.finalRun)), 'The operator changing a final pay run');
+      await mustFail(() => operator(payRunSql.frozenDelete(ctx.finalRun)), 'The operator deleting a final pay run');
+      must(same(await operator(payRunSql.runSnapshot(ctx.finalRun)), before), 'The final pay run changed or was deleted');
+    });
+
+    // 11g: share links.
+    await check('share-limit-and-revoke', async () => {
+      const make = () => {
+        const token = tokenFromBytes(randomBytes(32));
+        return { token, hash: hashToken(token) };
+      };
+      const made = [];
+      for (let i = 0; i < 5; i += 1) {
+        const m = make();
+        made.push(got(await rls('payslip_shares').insert({ pay_run_id: ctx.finalRun, token_hash: m.hash }).select('id').single(), `A making link ${i + 1}`).id);
+      }
+      refused(await rls('payslip_shares').insert({ pay_run_id: ctx.finalRun, token_hash: make().hash }), 'A making a sixth active link');
+      const draft = got(await rls('pay_runs').insert({ worker_id: ctx.wA, ...DRAFT }).select('id').single(), 'A saving a draft').id;
+      refused(await rls('payslip_shares').insert({ pay_run_id: draft, token_hash: make().hash }), 'A making a link for a draft');
+      got(await rls('pay_runs').delete().eq('id', draft).select('id'), 'A deleting the draft');
+      refused(await rls('payslip_shares').insert({ pay_run_id: ctx.finalRun, token_hash: 'not a hash' }), 'A storing something that is not a hash');
+      must(got(await B.client.from('payslip_shares').select('id'), 'B reading links').length === 0, 'B can read a link of A');
+      refused(await B.client.from('payslip_shares').insert({ pay_run_id: ctx.finalRun, token_hash: make().hash }), "B making a link for A's pay run");
+      unchanged(await B.client.from('payslip_shares').update({ revoked_at: new Date().toISOString() }).eq('id', made[0]).select('id'), "B turning off A's link");
+      refused(await rls('payslip_shares').update({ expires_at: '2999-01-01T00:00:00Z' }).eq('id', made[0]), 'A changing the expiry of a link');
+      unchanged(await rls('payslip_shares').delete().eq('id', made[0]).select('id'), 'A deleting a link');
+      got(await rls('payslip_shares').update({ revoked_at: new Date().toISOString() }).eq('id', made[0]).select('id'), 'A turning off a link');
+      refused(await rls('payslip_shares').update({ revoked_at: null }).eq('id', made[0]), 'A turning a link back on');
+      refused(await rls('payslip_shares').update({ revoked_at: new Date().toISOString() }).eq('id', made[0]), 'A turning a link off twice');
+      got(await rls('payslip_shares').insert({ pay_run_id: ctx.finalRun, token_hash: make().hash }).select('id').single(), 'A making a link after one was turned off');
+    });
+
+    // 11h: the deployed route, on the preview site.
+    await check('public-route', async () => {
+      const site = process.env.RLS_PREVIEW_SITE || DEFAULT_PREVIEW_SITE;
+      const rows = await operator(payRunSql.finalise(ctx.wA, '2026-06-01'));
+      const runId = rows[0]?.id;
+      must(runId, 'The operator could not make a final pay run for the route check');
+      const fresh = () => {
+        const token = tokenFromBytes(randomBytes(32));
+        return { token, hash: hashToken(token) };
+      };
+      const good = fresh();
+      const expired = fresh();
+      const revoked = fresh();
+      await operator(payRunSql.insertShare(runId, good.hash, 'active'));
+      await operator(payRunSql.insertShare(runId, expired.hash, 'expired'));
+      await operator(payRunSql.insertShare(runId, revoked.hash, 'revoked'));
+      const get = async (token) => {
+        const r = await fetch(routeUrl(site, token), { redirect: 'manual' });
+        return { status: r.status, headers: r.headers, body: await r.text() };
+      };
+      const ok = await get(good.token);
+      must(ok.status === 200, `A good link answered ${ok.status}`);
+      must(ok.body.includes('Employer-signed record') && ok.body.includes('RLS check worker'), 'A good link did not show the payslip');
+      const answers = [ok, await get(expired.token), await get(revoked.token), await get(fresh().token)];
+      for (const a of answers) for (const [name, value] of Object.entries(ROUTE_HEADERS)) must(a.headers.get(name) === value, `The ${name} header was ${a.headers.get(name)}`);
+      const bad = answers.slice(1);
+      for (const a of bad) must(a.status === 404, `A link that is not available answered ${a.status}`);
+      must(new Set(bad.map((a) => a.body)).size === 1, 'The pages for a wrong, expired and revoked link are not identical');
+      must(!bad[0].body.includes('RLS check worker'), 'A link that is not available showed the payslip');
+      const malformed = await fetch(`${site}/payslip/short`, { redirect: 'manual' });
+      must(malformed.status === 404 && (await malformed.text()) === bad[0].body, 'A malformed link did not give the same 404');
     });
 
     // 12: cascades, as the user.
@@ -274,12 +451,18 @@ async function main() {
       ).id;
       got(await rls('pay_changes').insert({ worker_id: tmp, effective_month: '2026-06-01', basic_ngwee: 1 }), 'Creating its pay change');
       const before = (await operator(operatorSql.counts(ids.empA)))[0];
+      const owned = (await operator(payRunSql.ids(ids.empA)))[0];
+      const runIds = String(owned.runs).split(',').filter(Boolean);
+      const advanceIds = String(owned.advances).split(',').filter(Boolean);
+      must(runIds.length >= 1 && advanceIds.length >= 1, 'There were no pay runs or advances to prove the cascade with');
       got(await rls('workers').delete().eq('id', tmp).select('id'), 'Deleting the worker');
       const afterWorker = (await operator(operatorSql.counts(ids.empA)))[0];
       must(Number(afterWorker.workers) === Number(before.workers) - 1 && Number(afterWorker.pay_changes) === Number(before.pay_changes) - 1, 'Deleting a worker did not delete its pay change');
       got(await rls('employers').delete().eq('id', ids.empA).select('id'), 'Deleting the household');
       const gone = (await operator(operatorSql.counts(ids.empA)))[0];
       must(Number(gone.employers) === 0 && Number(gone.workers) === 0 && Number(gone.pay_changes) === 0, 'Deleting the household left workers or pay changes');
+      const goneRuns = (await operator(payRunSql.remaining(runIds, advanceIds)))[0];
+      must(Number(goneRuns.advances) === 0 && Number(goneRuns.pay_runs) === 0 && Number(goneRuns.shares) === 0, 'Deleting the household left advances, final pay runs or share links');
     });
 
     // 13: deleting a sign-in user removes that user's rows (done by the operator CLI).

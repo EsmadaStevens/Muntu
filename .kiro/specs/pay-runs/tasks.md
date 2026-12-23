@@ -119,7 +119,7 @@ How these run:
   - Requirements: R9.4 to R9.11, R11.2, D9, D10.
   - Commit: "pay-runs: add the public payslip route".
 
-- [ ] 15. RLS script extension (offline helpers)
+- [x] 15. RLS script extension (offline helpers)
   - Tests first (`scripts/rls-lib.test.ts`): the new checks are listed in order with ids; the new column allowlists (three tables plus `employers` with `display_name`) are exact; every new operator SQL builder uses fixed text and validated UUIDs only, has a `where` on every update and delete, and mentions only the allowed tables; the helper that builds the `finalise_pay_run` call takes fixed JSON; the route check helper builds the preview route URL only from the validated preview site address and a token made in the script; `summarize` still gives exit code 1 on any failure or cleanup failure.
   - Extend `rls-lib.mjs` and `rls-check.mjs` with the checks of design 5.1 (isolation, frozen trigger as the user and as the operator, draft edit and delete, share limit and revoke once, cascades through final rows, the deployed route cases). **Not run in this task.**
   - Requirements: R12.7.

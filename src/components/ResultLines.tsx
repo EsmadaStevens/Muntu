@@ -9,6 +9,15 @@ import { ruleLines } from '@/lib/ruleLabels';
 
 type Amount = number | null;
 
+/**
+ * Everything taken from the worker's pay: the employee shares of contributions and fees, the other deductions that were taken, and the advances
+ * taken. `null` when an employee share could not be worked out. Net pay is gross pay minus this.
+ */
+export function takenFromPay(result: PayResult): number | null {
+  if (result.employeeStatutoryTotal === null) return null;
+  return result.employeeStatutoryTotal + result.otherDeductions.reduce((s, d) => s + d.deducted, 0) + result.advances.reduce((s, a) => s + a.deducted, 0);
+}
+
 /** A figure, or the words that stand in for it. `missing` is "Rate not verified" for a share, "Not calculated" for a total. */
 function Value({ amount, missing }: { amount: Amount; missing: 'rate' | 'total' }) {
   if (amount === null) return <span className="caution">{missing === 'rate' ? copy.payResult.rateNotVerified : copy.payResult.notCalculated}</span>;
@@ -40,6 +49,8 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
   const holidayNotVerified = result.rateNotVerified.some((r) => r.kind === 'holidayPay');
   const holidayGuardNote = result.rateNotVerified.some((r) => r.kind === 'holidayPay' && r.reason === 'missing');
   const flags = result.flags;
+  const totalTaken = takenFromPay(result);
+  const advancesTaken = result.advances.reduce((sum, a) => sum + a.deducted, 0);
   const lines = rulesUsed ? ruleLines(rulesUsed, result) : [];
   const flagNotes = ([
     flags.netPayFloorReached ? copy.payResult.flags.netPayFloorReached : null,
@@ -122,7 +133,8 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
 
       <h3>{copy.payResult.totalsHeading}</h3>
       <dl className="lines">
-        <Line label={copy.payResult.employeeTotal} amount={result.employeeStatutoryTotal} />
+        {result.advances.length > 0 ? <Line label={copy.payResult.advancesTaken} amount={advancesTaken} /> : null}
+        <Line label={copy.payResult.employeeTotal} amount={totalTaken} />
         <Line label={copy.payResult.net} amount={result.netPay} total />
         <Line label={copy.payResult.employerSharesTotal} amount={result.employerShareTotal} />
         <Line label={copy.payResult.employerTotalCost} amount={result.employerTotalCost} total />

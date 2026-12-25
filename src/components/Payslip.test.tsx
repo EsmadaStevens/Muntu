@@ -13,6 +13,7 @@ import { failure, fakeApi, ok } from '@/test/fakes';
 import { renderWithProviders } from '@/test/render';
 import { wordProblems } from '@/test/wording';
 import { Payslip } from './Payslip';
+import { takenFromPay } from './ResultLines';
 import { PayslipScreen } from './PayslipScreen';
 
 const ANY = { employerTypes: ['household'], workerTypes: ['regular', 'shortTerm'] } as StatutoryRule['appliesTo'];
@@ -157,6 +158,68 @@ describe('Payslip', () => {
       const text = readFileSync(join(__dirname, file), 'utf8').replace(/\/\/.*$/gm, '');
       expect(text, file).not.toMatch(/'use client'|\buse[A-Z]\w*\(|next\/|useContext/);
     }
+  });
+});
+
+describe('the totals', () => {
+  const owner = { ...INPUTS, holidaysWorked: [], otherPay: [], otherDeductions: [] };
+
+  it('shows the advances taken, and "Taken from pay in total" with contributions, other deductions and advances in it', async () => {
+    // K1,800 basic: employee share K90. Advance K500 outstanding is taken in full. Loan K30 taken. Total taken K620, net K1,180.
+    const text = textOf(html(await dataOf(GOOD, { ...owner, basicNgwee: 180000, otherDeductions: [{ label: 'Loan', amountNgwee: 3000 }] })));
+    expect(text).toContain("Advances taken from this month's pay K500.00");
+    expect(text).toContain('Taken from pay in total K620.00');
+    expect(text).toContain('Net pay K1,180.00');
+    expect(text).not.toContain('(employee shares)');
+  });
+
+  it('with only contributions and an advance of K450, the total is K540', async () => {
+    const row = await stored(GOOD, { ...owner, basicNgwee: 180000 }, {}, []);
+    const r = row.result!;
+    // The helper's advance is K500; build the exact case of K450 with the engine.
+    const built = await buildPayRun({
+      inputs: { ...owner, basicNgwee: 180000 }, worker: { workerType: 'regular', startDate: '2026-03-01' },
+      advances: [{ id: 'a1', outstandingNgwee: 45000 }], rules: GOOD, requirements, today: '2026-12-16',
+    });
+    if (!built.ok) throw new Error('build failed');
+    const text = textOf(html({ ...payslipFromRow(row)!, result: built.value.result }));
+    expect(text).toContain("Advances taken from this month's pay K450.00");
+    expect(text).toContain('Taken from pay in total K540.00');
+    expect(takenFromPay(built.value.result)).toBe(54000);
+    expect(r.gross).toBe(180000);
+  });
+
+  it('net pay is gross pay minus the total taken, for every case where both can be worked out', async () => {
+    const cases: [PayRunInputs, number][] = [
+      [owner, 0],
+      [{ ...owner, otherDeductions: [{ label: 'Loan', amountNgwee: 3000 }] }, 0],
+      [{ ...owner, basicNgwee: 180000 }, 45000],
+      [{ ...owner, basicNgwee: 180000, otherPay: [{ name: 'Bonus', amountNgwee: 5000 }], otherDeductions: [{ label: 'Loan', amountNgwee: 7000 }] }, 45000],
+      [{ ...owner, basicNgwee: 30000, otherDeductions: [{ label: 'Loan', amountNgwee: 900000 }] }, 900000],
+      [{ ...owner, basicNgwee: 130000 }, 5],
+    ];
+    for (const [inputs, advance] of cases) {
+      const built = await buildPayRun({
+        inputs, worker: { workerType: 'regular', startDate: '2026-03-01' },
+        advances: advance > 0 ? [{ id: 'a1', outstandingNgwee: advance }] : [], rules: GOOD, requirements, today: '2026-12-16',
+      });
+      if (!built.ok) throw new Error(JSON.stringify(built.errors));
+      const r = built.value.result;
+      expect(r.netPay, JSON.stringify(inputs)).toBe(r.gross - takenFromPay(r)!);
+    }
+  });
+
+  it('is "Not calculated" when a share could not be worked out, as is net pay', async () => {
+    const text = textOf(html(await dataOf([pension('employee', false), pension('employer'), fee, holidayPay, holiday])));
+    expect(text).toContain('Taken from pay in total Not calculated');
+    expect(text).toContain('Net pay Not calculated');
+  });
+
+  it('shows no advances line when there were no advances', async () => {
+    const built = await buildPayRun({ inputs: owner, worker: { workerType: 'regular', startDate: '2026-03-01' }, advances: [], rules: GOOD, requirements, today: '2026-12-16' });
+    if (!built.ok) throw new Error('build failed');
+    const d = { ...(await dataOf()), result: built.value.result };
+    expect(textOf(html(d))).not.toContain('Advances taken from this month');
   });
 });
 

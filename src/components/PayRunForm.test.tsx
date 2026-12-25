@@ -73,7 +73,7 @@ function setup(options: { workers?: WorkerWithPay[]; run?: PayRunRow | null; adv
 }
 const P = copy.payRun.fields;
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
-const lineValue = (label: string) => (screen.getByText(label).closest('.line') as HTMLElement).querySelector('dd')!.textContent;
+const lineValue = (label: string) => (screen.getAllByText(label).map((e) => e.closest('.line')).find((l) => l !== null) as HTMLElement).querySelector('dd')!.textContent;
 const ready = () => screen.findByText(copy.payResult.gross);
 const noBadWords = () => expect(wordProblems(document.body.textContent ?? '')).toEqual([]);
 
@@ -203,6 +203,8 @@ describe('the preview', () => {
     expect(lineValue(copy.payResult.advanceOutstanding(1))).toBe('K100.00');
     expect(lineValue(copy.payResult.advanceDeducted(1))).toBe('K100.00');
     expect(lineValue(copy.payResult.advanceCarried(1))).toBe('K0.00');
+    expect(lineValue(copy.payResult.advancesTaken)).toBe('K100.00');
+    expect(lineValue(copy.payResult.employeeTotal)).toBe('K165.00');
     expect(lineValue(copy.payResult.net)).toBe('K1,335.00');
   });
 

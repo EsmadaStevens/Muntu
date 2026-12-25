@@ -149,13 +149,13 @@ describe('the advances page', () => {
     expect(await screen.findByText(copy.advances.empty)).toBeTruthy();
   });
 
-  it('"Record that they confirmed" sets the date once, then reads the plain sentence', async () => {
+  it('"Record that they confirmed and agreed" sets the date once, then reads the plain sentence', async () => {
     const user = userEvent.setup();
     const api = loaded([advance()]);
     renderWithProviders(<AdvancesScreen workerId="w1" />, { api });
     const button = await screen.findByRole('button', { name: new RegExp(copy.advances.confirmButton) });
     await user.dblClick(button);
-    expect(await screen.findByText('Employer says the worker confirmed receipt on 16 December 2026')).toBeTruthy();
+    expect(await screen.findByText('Employer says the worker confirmed receipt and agreed to the terms on 16 December 2026.')).toBeTruthy();
     expect(api.advances.acknowledge).toHaveBeenCalledTimes(1);
     expect(api.advances.acknowledge).toHaveBeenCalledWith('a1', '2026-12-16');
     expect(screen.queryByRole('button', { name: new RegExp(copy.advances.confirmButton) })).toBeNull();
@@ -197,7 +197,7 @@ describe('after saving: the WhatsApp message', () => {
     const text = decodeURIComponent(href.slice('https://wa.me/?text='.length));
     expect(text).toBe(advanceMessage({ workerName: 'Mary Banda', amountNgwee: 50000, dateGiven: '2026-12-16' }));
     expect(text).toBe(
-      'Hello Mary. I gave you an advance of K500.00 on 16 December 2026. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.',
+      'Hello Mary. I gave you an advance of K500.00 on 16 December 2026, to be repaid from your next pay. Please reply YES if you received it and agree to this.',
     );
     expect(link.getAttribute('rel')).toContain('noopener');
     noBadWords();

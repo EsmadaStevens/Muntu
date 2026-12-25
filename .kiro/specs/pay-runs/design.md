@@ -403,7 +403,7 @@ GET /payslip/<token>
 
 New text is in `copy.ts`, each function with a sample in the copy test. The advance WhatsApp message (R5.5):
 
-> Hello `<first name>`. I gave you an advance of `K500.00` on `5 December 2026`. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.
+> Hello `<first name>`. I gave you an advance of `K500.00` on `5 December 2026`. to be repaid from your next pay. Please reply YES if you received it and agree to this. (With an agreed monthly repayment: "to be repaid K__ a month from your pay".)
 
 The share message (R9.2):
 

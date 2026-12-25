@@ -403,7 +403,7 @@ async function main() {
       refused(await rls('advances').update({ repay_per_month_ngwee: 60000 }).eq('id', a), 'A agreeing a repayment above the advance');
       refused(await rls('advances').update({ amount_ngwee: 1 }).eq('id', a), 'A changing the amount');
       // After a deduction: terms and cancelling are refused.
-      const deducted = await operator(payRunSql.finaliseWithAdvance(ctx.wA2, '2026-07-01', a, 10000));
+      const deducted = await operator(payRunSql.finaliseWithAdvance(ctx.wA, '2026-07-01', a, 10000));
       must(deducted[0]?.id, 'The operator could not make a pay run with a deduction');
       ctx.deductedRun = deducted[0].id;
       refused(await rls('advances').update({ repay_per_month_ngwee: 5000 }).eq('id', a), 'A changing the terms after a deduction');

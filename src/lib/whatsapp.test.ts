@@ -35,16 +35,19 @@ describe('the advance message', () => {
   const text = advanceMessage({ workerName: 'Mary Banda', amountNgwee: 50000, dateGiven: '2026-12-05' });
   it('has the exact wording', () => {
     expect(text).toBe(
-      'Hello Mary. I gave you an advance of K500.00 on 5 December 2026. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.',
+      'Hello Mary. I gave you an advance of K500.00 on 5 December 2026, to be repaid from your next pay. Please reply YES if you received it and agree to this.',
     );
   });
   it('has no link, no phone number and no other personal data', () => {
     expect(text).not.toMatch(/https?:|www\.|\+?\d{7,}/);
     expect(text).not.toContain('Banda');
   });
-  it('says it confirms receipt only', () => {
-    expect(text).toContain('This only confirms that you received it.');
-    expect(text).toContain('It does not agree to any deduction.');
+  it('always states the terms, asks for a YES to both receipt and the terms, and never says it agrees to no deduction', () => {
+    expect(text).toContain('to be repaid from your next pay');
+    expect(text).toContain('Please reply YES if you received it and agree to this.');
+    const withTerms = advanceMessage({ workerName: 'Mary Banda', amountNgwee: 50000, dateGiven: '2026-12-05', repayPerMonthNgwee: 10000 });
+    expect(withTerms).toBe('Hello Mary. I gave you an advance of K500.00 on 5 December 2026, to be repaid K100.00 a month from your pay. Please reply YES if you received it and agree to this.');
+    for (const t of [text, withTerms]) expect(t).not.toMatch(/does not agree|only confirms/);
   });
 });
 

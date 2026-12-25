@@ -159,7 +159,7 @@ export const copy = {
     advance: (firstName: string, amountNgwee: number, dateGivenIso: string, repayPerMonthNgwee?: number | null) =>
       repayPerMonthNgwee
         ? `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}, to be repaid ${money(repayPerMonthNgwee)} a month from your pay. Please reply YES if you received it and agree to this.`
-        : `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.`,
+        : `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}, to be repaid from your next pay. Please reply YES if you received it and agree to this.`,
     share: (firstName: string, monthIso: string, link: string, expiresIso: string) =>
       `Hello ${firstName}. Here is your payslip for ${formatMonth(monthIso)}: ${link} The link works until ${formatDate(expiresIso)}. I can turn it off at any time.`,
   },
@@ -246,10 +246,10 @@ export const copy = {
     noteLine: (note: string) => `Note: ${note}`,
     outstanding: (ngwee: number) => `Still to be taken from pay: ${money(ngwee)}`,
     settled: 'Nothing is left to take from pay.',
-    notConfirmed: 'The worker has not confirmed receipt yet.',
-    confirmed: (dateIso: string) => `Employer says the worker confirmed receipt on ${formatDate(dateIso)}`,
-    confirmButton: 'Record that they confirmed',
-    confirmButtonFor: (name: string, dateIso: string) => `Record that they confirmed (${name}, advance given ${formatDate(dateIso)})`,
+    notConfirmed: 'The worker has not confirmed yet.',
+    confirmed: (dateIso: string) => `Employer says the worker confirmed receipt and agreed to the terms on ${formatDate(dateIso)}.`,
+    confirmButton: 'Record that they confirmed and agreed',
+    confirmButtonFor: (name: string, dateIso: string) => `Record that they confirmed and agreed (${name}, advance given ${formatDate(dateIso)})`,
     confirming: 'Saving...',
     save: 'Save the advance',
     saving: 'Saving...',
@@ -267,7 +267,7 @@ export const copy = {
     cancelYes: 'Yes, cancel it',
     cancelNo: 'No, keep it',
     cancelled: (dateIso: string) => `Cancelled on ${formatDate(dateIso)}. It will not be taken from pay.`,
-    confirmNote: 'The worker replying YES only confirms that they received the money. It does not agree to any deduction.',
+    confirmNote: 'When the worker replies YES, record it here. The message states the terms, so a YES means they received the money and agree to them.',
   },
 
   /** The lines of a result, on the preview and on the payslip. "Rate not verified" and "Not calculated" stand in for a figure that could not be worked out. */

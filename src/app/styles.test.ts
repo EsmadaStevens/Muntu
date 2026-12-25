@@ -301,6 +301,13 @@ describe('the payslip stylesheet', () => {
     expect(body).toMatch(/background:\s*white/);
     expect(body).toMatch(/break-inside:\s*avoid/);
   });
+  it('sets the page margin to zero, so the browser has no room for its own header and footer, and pads the body instead', () => {
+    expect(PAYSLIP_CSS).toMatch(/@page \{\s*size: A4;\s*margin: 0;\s*\}/);
+    const print = PAYSLIP_CSS.split('@media print')[1]!;
+    expect(print).toMatch(/body \{\s*padding: \d+mm \d+mm;/);
+    // @page sits outside @media print, so it applies to the public page too.
+    expect(PAYSLIP_CSS.indexOf('@page')).toBeLessThan(PAYSLIP_CSS.indexOf('@media print'));
+  });
   it('hides the signature lines on screen and shows them only in the print rules', () => {
     const [screenPart, printPart] = PAYSLIP_CSS.split('@media print');
     expect(screenPart).toMatch(/\.print-only \{\s*display: none;/);

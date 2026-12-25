@@ -375,6 +375,13 @@ button.secondary:hover:not(:disabled) {
   font-weight: 600;
 }
 
+/* Paper: no margin on the page itself, so the browser has no room for its own header and footer (the address, the date and the page title).
+   The space around the text comes from the padding on body in the print rules below. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
 @media print {
   .shell-header,
   nav,
@@ -386,6 +393,9 @@ button.secondary:hover:not(:disabled) {
   }
 
   body {
+    padding: 10mm 14mm;
+    font-size: 9pt;
+    line-height: 1.2;
     color: black;
     background: white;
   }
@@ -393,6 +403,38 @@ button.secondary:hover:not(:disabled) {
   .page {
     max-width: none;
     padding: 0;
+  }
+
+  .payslip h1 {
+    margin: 0;
+    font-size: 16pt;
+  }
+
+  .payslip h3 {
+    margin: 5pt 0 1pt;
+    font-size: 10pt;
+  }
+
+  .payslip h4 {
+    margin: 2pt 0 0;
+    font-size: 9pt;
+  }
+
+  .payslip .lines {
+    margin: 0 0 2pt;
+  }
+
+  .payslip .line {
+    padding: 0;
+  }
+
+  .payslip ul {
+    margin: 0;
+    padding-left: 14pt;
+  }
+
+  .payslip p {
+    margin: 2pt 0;
   }
 
   .payslip,
@@ -406,11 +448,11 @@ button.secondary:hover:not(:disabled) {
   }
 
   .payslip-signatures {
-    margin-top: var(--space-5);
+    margin-top: var(--space-3);
   }
 
   .payslip-signatures p {
-    margin: var(--space-4) 0 0;
+    margin: var(--space-3) 0 0;
   }
 
   .sign-line {

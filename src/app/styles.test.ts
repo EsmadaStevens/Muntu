@@ -308,6 +308,14 @@ describe('the payslip stylesheet', () => {
     // @page sits outside @media print, so it applies to the public page too.
     expect(PAYSLIP_CSS.indexOf('@page')).toBeLessThan(PAYSLIP_CSS.indexOf('@media print'));
   });
+  it('prints every piece of text at 10pt or larger', () => {
+    const print = PAYSLIP_CSS.split('@media print')[1]!;
+    const sizes = [...print.matchAll(/font-size:\s*([\d.]+)pt/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThanOrEqual(3);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(10);
+    expect(print).not.toMatch(/font-size:\s*[\d.]+(px|em|rem|%)/);
+    expect(print).toMatch(/body \{[^}]*font-size: 1\dpt/);
+  });
   it('hides the signature lines on screen and shows them only in the print rules', () => {
     const [screenPart, printPart] = PAYSLIP_CSS.split('@media print');
     expect(screenPart).toMatch(/\.print-only \{\s*display: none;/);

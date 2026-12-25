@@ -308,6 +308,8 @@ export const copy = {
     openPayslip: 'Open the payslip',
     noPayInForce: 'No pay is recorded for this month, so the pay fields start empty.',
     partMonthHint: 'Change this if they worked part of the month.',
+    minimumWageHeading: 'Minimum wage check',
+    minimumWagePartMonth: 'This compares the pay above with the monthly minimum. If the worker worked part of the month, a shortfall here may not apply.',
     holidaysHeading: 'Public holidays worked this month',
     holidaysNone: 'There are no public holidays in this month.',
     holidayChoice: (name: string, dateIso: string) => `${name}, ${formatDate(dateIso)}`,

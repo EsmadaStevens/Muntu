@@ -8,12 +8,15 @@ import { kwachaInput } from '@/lib/kwacha';
 import { payInForce } from '@/lib/pay';
 import { buildPayRun, rulesInForce } from '@/lib/payRun';
 import { validatePayRunValues, type PayRunValues } from '@/lib/payRunInput';
+import { describeMinimumWageCheck } from '@/lib/minimumWageCheck';
+import { payRunComponents } from '@/lib/payRunCheck';
 import { ErrorSummary } from './ErrorSummary';
 import { FinaliseDialog } from './FinaliseDialog';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
+import { MinimumWageCheck } from './MinimumWageCheck';
 import { PayRunPreview, type PreviewState } from './PayRunPreview';
-import { useApi, useClock, useGuards, useRequirements, useRules } from './Providers';
+import { useApi, useClock, useGuards, useRequirements, useRules, useSeparateAllowances } from './Providers';
 
 export interface PayRunFormProps {
   worker: WorkerWithPay;
@@ -76,6 +79,7 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
   const rules = useRules();
   const requirements = useRequirements();
   const guards = useGuards();
+  const separateAllowances = useSeparateAllowances();
   const today = useClock().today();
 
   const start = useMemo(() => initialValues(worker, month, draft), [worker, month, draft]);
@@ -126,6 +130,11 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
       cancelled = true;
     };
   }, [validation, worker, outstanding, rules, requirements, guards, today]);
+
+  const wageView = useMemo(
+    () => describeMinimumWageCheck({ rules, month, workerType: worker.workerType, components: payRunComponents(values), separateAllowances }),
+    [rules, month, worker.workerType, values, separateAllowances],
+  );
 
   const set = (patch: Partial<PayRunValues>) => {
     setNotice(null);
@@ -257,6 +266,10 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
           {copy.payRunPage.addOtherPay}
         </button>
       </p>
+
+      <h2>{copy.payRunPage.minimumWageHeading}</h2>
+      <MinimumWageCheck view={wageView} />
+      <p className="field-hint">{copy.payRunPage.minimumWagePartMonth}</p>
 
       <h2>{copy.payRunPage.holidaysHeading}</h2>
       {holidays.length === 0 ? <p>{copy.payRunPage.holidaysNone}</p> : null}

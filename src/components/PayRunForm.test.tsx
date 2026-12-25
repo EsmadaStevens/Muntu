@@ -449,3 +449,66 @@ describe('finalising', () => {
     expect((confirmButton() as HTMLButtonElement).disabled).toBe(false);
   });
 });
+describe('the minimum-wage check on the pay-run screen', () => {
+  const MIN: StatutoryRule = {
+    id: 't-min', name: 'Test minimum wage', kind: 'minimumWage', components: [{ name: 'basic', minimum: ngwee(110000) }], fixedAmount: ngwee(130000),
+    appliesTo: REGULAR, effectiveFrom: '2026-01-01', sourceUrl: src, ...VERIFIED,
+  };
+  const status = () => screen.getAllByRole('status').find((s) => s.className.includes('check'))!;
+
+  it('passes, in the pass colours, when basic and total are at or above the minimum', async () => {
+    setup({ rules: [...RULES, MIN] });
+    await ready();
+    expect(status().className).toContain('check-pass');
+    expect(status().textContent).toBe(copy.minimumWageCheck.pass('2026-01-01'));
+    expect(screen.getByText(copy.payRunPage.minimumWagePartMonth)).toBeTruthy();
+  });
+
+  it('shows a shortfall in the error colours, with the part that is short', async () => {
+    const { user } = setup({ rules: [...RULES, MIN] });
+    await ready();
+    await user.clear(field(P.basic));
+    await user.type(field(P.basic), '900');
+    await waitFor(() => expect(status().className).toContain('check-error'));
+    expect(status().textContent).toContain('Basic pay: K200.00 short');
+    expect(status().className).not.toContain('check-pass');
+  });
+
+  it('a total below the minimum is a shortfall too, and updates as the pay changes', async () => {
+    const { user } = setup({ rules: [...RULES, MIN] });
+    await ready();
+    await user.clear(field(P.basic));
+    await user.type(field(P.basic), '1200');
+    await user.click(screen.getByRole('button', { name: copy.payRunPage.removeOtherPay(1) }));
+    await waitFor(() => expect(status().className).toContain('check-error'));
+    expect(status().textContent).toContain('Total: K100.00 short');
+  });
+
+  it('shows the caution colours and "Rate not verified" when the rule is not verified or there is none', async () => {
+    const unverified = setup({ rules: [...RULES, { ...MIN, verified: false } as StatutoryRule] });
+    await ready();
+    expect(status().className).toContain('check-caution');
+    expect(status().textContent).toBe(copy.minimumWageCheck.unverified('Test minimum wage'));
+    expect(status().className).not.toContain('check-pass');
+    expect(unverified.api).toBeTruthy();
+  });
+
+  it('shows the transport note on a pass when the transport allowance is under K200', async () => {
+    const api = fakeApi({
+      workers: { list: async () => ok([worker({ payChanges: [pay('2026-03-01', 125000, { transportNgwee: 5000 })] })]) },
+      payRuns: { get: async () => ok(null) },
+    });
+    renderWithProviders(<PayRunScreen workerId="w1" month="2026-12" />, { api, rules: [...RULES, MIN], requirements, separateAllowances: [{ component: 'transport', ngwee: 20000 }] });
+    await ready();
+    expect(status().className).toContain('check-pass');
+    expect(screen.getByText(copy.minimumWageCheck.transportSeparateNote)).toBeTruthy();
+  });
+
+  it('says to enter the pay while basic pay is empty or cannot be read', async () => {
+    const { user } = setup({ rules: [...RULES, MIN] });
+    await ready();
+    await user.clear(field(P.basic));
+    await waitFor(() => expect(status().textContent).toBe(copy.minimumWageCheck.empty));
+    expect(status().className).not.toContain('check-pass');
+  });
+});

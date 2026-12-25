@@ -60,7 +60,15 @@ export function makePayslipHandler(deps: LookupDeps & { log?: (kind: string) => 
     const result = await lookupPayslip(token, deps);
     if (result.kind === 'found') {
       const printButton = `<p class="no-print"><button type="button" onclick="${PRINT_HANDLER}">${escape(copy.payslip.print)}</button></p>`;
-      return await respond(200, page(renderStatic(<Payslip data={result.data} />) + printButton));
+      let html: string;
+      try {
+        html = page(renderStatic(<Payslip data={result.data} />) + printButton);
+      } catch {
+        // A stored row that cannot be shown is a plain failure, never a 500 or a half page.
+        log('error');
+        return await respond(503, message(copy.publicPayslip.unreachable));
+      }
+      return await respond(200, html);
     }
     if (result.kind === 'unreachable') {
       log('error');

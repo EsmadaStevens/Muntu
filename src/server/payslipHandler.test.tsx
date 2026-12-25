@@ -160,6 +160,20 @@ describe('when the source fails', () => {
   });
 });
 
+describe('a stored row that cannot be shown', () => {
+  it('gives the 503 page with every header, not a 500', async () => {
+    const token = newToken();
+    const bad = await share('Mary Banda');
+    (bad.payRun as { result: unknown }).result = { gross: 1 };
+    const s = setup(await rowsFor([[token, bad]]));
+    const r = await s.get(token);
+    expect(r.status).toBe(503);
+    expectHeaders(r);
+    expect(await r.text()).toContain('We could not open this payslip. Please try again later.');
+    expect(s.logs).toEqual(['error']);
+  });
+});
+
 describe('the log', () => {
   it('holds only the kind of failure, never the token, its hash or a name', async () => {
     const [good, expired] = [newToken(), newToken()];

@@ -179,7 +179,7 @@ export const payRunSql = {
   /** Makes a final pay run, as the server does. The figures are fixed text. */
   finalise: (workerId, month) =>
     `select public.finalise_pay_run('${assertUuid(workerId, 'worker id')}', '${assertMonth(month)}', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, ` +
-    `'{"gross":130000,"rateNotVerified":[],"advances":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
+    `'{"month":{"year":2026,"month":6},"employerType":"household","workerType":"regular","basic":130000,"otherPay":[],"holidayPay":[],"gross":130000,"contributions":[],"fixedFees":[],"otherDeductions":[],"advances":[],"deductionCap":null,"flags":{"deductionCapExceeded":false,"netPayFloorReached":false,"deductionLimitNotVerified":false,"employeeFeeSkippedZeroPay":false},"employeeStatutoryTotal":0,"netPay":130000,"employerShareTotal":0,"employerTotalCost":130000,"rateNotVerified":[],"ruleIdsUsed":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
 
   /** Expected to fail: the frozen trigger refuses it, even for the operator. */
   frozenUpdate: (payRunId) => `update public.pay_runs set basic_ngwee = 1 where id = '${assertUuid(payRunId, 'pay run id')}'`,

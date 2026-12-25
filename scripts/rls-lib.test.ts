@@ -311,7 +311,7 @@ describe('pay-run operator SQL', () => {
   });
   it('the finalise call takes fixed JSON and only the worker id and month vary', () => {
     expect(build.finalise).toBe(
-      `select public.finalise_pay_run('${UUID}', '2026-06-01', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, '{"gross":130000,"rateNotVerified":[],"advances":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
+      `select public.finalise_pay_run('${UUID}', '2026-06-01', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, '{"month":{"year":2026,"month":6},"employerType":"household","workerType":"regular","basic":130000,"otherPay":[],"holidayPay":[],"gross":130000,"contributions":[],"fixedFees":[],"otherDeductions":[],"advances":[],"deductionCap":null,"flags":{"deductionCapExceeded":false,"netPayFloorReached":false,"deductionLimitNotVerified":false,"employeeFeeSkippedZeroPay":false},"employeeStatutoryTotal":0,"netPay":130000,"employerShareTotal":0,"employerTotalCost":130000,"rateNotVerified":[],"ruleIdsUsed":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
     );
   });
   it('a share row is inserted for one pay run with a known hash, and an expired or revoked one is never active', () => {

@@ -105,9 +105,10 @@ export const zmSourceLabels: Record<string, string> = {
   'NAPSA contribution': 'NAPSA contribution (employee and employer shares)',
   'NHIMA contribution': 'NHIMA contribution (employee and employer shares)',
   'Holiday pay': 'Holiday pay, Employment Code s.75',
-  "Workers' Compensation assessment": "Workers' Compensation assessment (employer pays)",
+  "Workers' Compensation assessment": "Workers' Compensation assessment, SI 13 of 2021 (employer pays)",
 };
-export const zmHolidayLabel = (holidayName: string): string => `${holidayName}, Public Holidays Act`;
+/** "Independence Day, Public Holidays Act". The holiday's own name always comes first; with no name it is just the Act. */
+export const zmHolidayLabel = (holidayName: string): string => (holidayName.trim() === '' ? 'Public Holidays Act' : `${holidayName.trim()}, Public Holidays Act`);
 
 export const zmSeparateAllowances = [{ component: 'transport' as const, ngwee: 20000 }];
 const LAST_DAY: Record<string, string> = {

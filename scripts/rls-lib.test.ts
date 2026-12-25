@@ -381,3 +381,28 @@ describe('the script, extended', () => {
     expect(code).toMatch(/main\(\)\.catch/);
   });
 });
+describe('the Content-Security-Policy check', () => {
+  const H = 'a'.repeat(43);
+  const GOOD = `default-src 'none'; style-src 'sha256-${H}='; script-src 'unsafe-hashes' 'sha256-${H}='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  it('accepts a strict policy', () => {
+    expect(lib.cspProblems(GOOD)).toEqual([]);
+  });
+  it('flags a missing policy and each way of loosening it', () => {
+    expect(lib.cspProblems(null).length).toBe(1);
+    expect(lib.cspProblems('')).toHaveLength(1);
+    for (const bad of [
+      GOOD.replace("default-src 'none'", "default-src 'self'"),
+      GOOD.replace("script-src 'unsafe-hashes'", "script-src 'unsafe-inline' 'unsafe-hashes'"),
+      GOOD.replace('style-src', "style-src 'unsafe-inline'"),
+      GOOD.replace("script-src", "script-src https://cdn.example.com"),
+      GOOD.replace("style-src 'sha256-" + H + "='", "style-src *"),
+      GOOD.replace("frame-ancestors 'none'", "frame-ancestors *"),
+      GOOD.replace("base-uri 'none'; ", ''),
+      `default-src 'none'; style-src 'sha256-${H}='; base-uri 'none'; frame-ancestors 'none'`,
+    ]) expect(lib.cspProblems(bad).length, bad).toBeGreaterThan(0);
+  });
+  it('the route check requires it on every answer', () => {
+    const code = readFileSync(join(__dirname, 'rls-check.mjs'), 'utf8');
+    expect(code).toMatch(/cspProblems\(a\.headers\.get\('content-security-policy'\)\)/);
+  });
+});

@@ -18,5 +18,13 @@ export async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** The SHA-256 of some text, as base64 (the form a Content-Security-Policy hash uses). */
+export async function sha256Base64(text: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  let binary = '';
+  for (const b of new Uint8Array(digest)) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
 /** The digest of the figures a person was shown. Equal figures give an equal digest. */
 export const digestOf = (value: unknown): Promise<string> => sha256Hex(canonicalJson(value));

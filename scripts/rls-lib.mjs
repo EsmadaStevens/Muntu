@@ -118,6 +118,24 @@ export function routeUrl(site, token) {
 /** The answers the route must give on every response. */
 export const ROUTE_HEADERS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
 
+/** Problems with a Content-Security-Policy value for the payslip page. Empty means it is strict enough. */
+export function cspProblems(value) {
+  if (typeof value !== 'string' || value === '') return ['there is no Content-Security-Policy header'];
+  const problems = [];
+  const directive = (name) => value.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `));
+  if (directive('default-src') !== "default-src 'none'") problems.push("default-src is not 'none'");
+  const script = directive('script-src') ?? '';
+  const style = directive('style-src') ?? '';
+  for (const [name, d] of [['script-src', script], ['style-src', style]]) {
+    if (d === '') problems.push(`there is no ${name}`);
+    if (/'unsafe-inline'|'unsafe-eval'|\*|https?:|data:|blob:/.test(d)) problems.push(`${name} allows more than hashed content`);
+    if (d !== '' && !/'sha256-[A-Za-z0-9+/]{43}='/.test(d)) problems.push(`${name} has no hash`);
+  }
+  if (!/frame-ancestors 'none'/.test(value)) problems.push("frame-ancestors is not 'none'");
+  if (!/base-uri 'none'/.test(value)) problems.push("base-uri is not 'none'");
+  return problems;
+}
+
 /**
  * Operator SQL for pay runs, advances and shares. Fixed text; the only values are checked UUIDs, a checked month and a
  * checked hash. The two statements that try to break the frozen rule (frozenUpdate, frozenDelete) are expected to FAIL.

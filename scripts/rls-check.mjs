@@ -16,6 +16,7 @@ import {
   TABLE_COLUMNS,
   assertCanRun,
   ROUTE_HEADERS,
+  cspProblems,
   DEFAULT_PREVIEW_SITE,
   assertConfirmed,
   hashToken,
@@ -435,6 +436,10 @@ async function main() {
       must(ok.body.includes('Employer-signed record') && ok.body.includes('RLS check worker'), 'A good link did not show the payslip');
       const answers = [ok, await get(expired.token), await get(revoked.token), await get(fresh().token)];
       for (const a of answers) for (const [name, value] of Object.entries(ROUTE_HEADERS)) must(a.headers.get(name) === value, `The ${name} header was ${a.headers.get(name)}`);
+      for (const a of answers) {
+        const problems = cspProblems(a.headers.get('content-security-policy'));
+        must(problems.length === 0, `The Content-Security-Policy is not strict: ${problems.join('; ')}`);
+      }
       const bad = answers.slice(1);
       for (const a of bad) must(a.status === 404, `A link that is not available answered ${a.status}`);
       must(new Set(bad.map((a) => a.body)).size === 1, 'The pages for a wrong, expired and revoked link are not identical');

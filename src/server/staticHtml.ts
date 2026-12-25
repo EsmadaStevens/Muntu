@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 
 // The same five characters React escapes, in text and in attribute values.
-const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+export const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const escapeAttr = escapeText;
 const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link']);
 const FRAGMENT = Symbol.for('react.fragment');

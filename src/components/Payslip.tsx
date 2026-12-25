@@ -10,7 +10,7 @@ export function Payslip({ data }: { data: PayslipData }) {
     <article className="payslip">
       <h1>{copy.payslip.title}</h1>
       <p className="payslip-meta">{copy.payslip.month(data.month)}</p>
-      <p className="payslip-meta">{data.employerName ?? copy.payslip.employerFallback}</p>
+      {data.employerName !== null ? <p className="payslip-meta">{data.employerName}</p> : null}
       <p className="payslip-meta">{copy.payslip.worker(data.workerName, data.workerRole)}</p>
       <p className="payslip-record">{copy.payslip.signedRecord}</p>
       <ResultLines result={data.result} rulesUsed={data.rulesUsed} />

@@ -201,7 +201,6 @@ export const copy = {
   payslip: {
     title: 'Payslip',
     month: (monthIso: string) => formatMonth(monthIso),
-    employerFallback: 'Employer',
     worker: (name: string, role: string) => `${name}, ${role}`,
     signedRecord: 'Employer-signed record',
     referenceLabel: 'Payment reference (entered by the employer)',

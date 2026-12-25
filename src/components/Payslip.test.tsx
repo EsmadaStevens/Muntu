@@ -98,10 +98,11 @@ describe('Payslip', () => {
     expect(copy.payslip.closing.startsWith('This is a record signed by the employer.')).toBe(true);
   });
 
-  it('says "Employer" when there was no household name, and shows no reference line when there is none', async () => {
+  it('shows no employer line when there was no household name, and no reference line when there is none', async () => {
     const d = await dataOf(GOOD, { ...INPUTS, paymentReference: null }, { employerName: null });
     const text = textOf(html(d));
-    expect(text).toContain('Employer Mary Banda, Cook');
+    expect(text).toContain('December 2026 Mary Banda, Cook');
+    expect(html(d).match(/class="payslip-meta"/g)).toHaveLength(2);
     expect(text).not.toContain('Payment reference');
   });
 

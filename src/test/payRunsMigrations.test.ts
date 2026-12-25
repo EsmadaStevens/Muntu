@@ -385,3 +385,59 @@ describe('workers.is_guard and add_worker_v2 (the guard or watchperson flag)', (
     expect(all.find((m) => m.name.endsWith('_add_worker_function.sql'))!.sql).not.toContain('is_guard');
   });
 });
+
+describe('advance terms and cancelling (Employment Code s.68(1)(c))', () => {
+  const termsFile = file('_advance_terms_and_cancel.sql')!;
+  const sql = termsFile?.sql ?? '';
+  const text = normalize(sql);
+  const stmts = statements(sql).map(normalize);
+
+  it('exists and sorts after every earlier migration', () => {
+    expect(termsFile).toBeDefined();
+    for (const m of all.filter((x) => x !== termsFile)) expect(termsFile.name > m.name, m.name).toBe(true);
+  });
+  it('adds two columns and one check, and drops, retypes or deletes nothing', () => {
+    expect(stmts).toContain('alter table public.advances add column repay_per_month_ngwee bigint');
+    expect(stmts).toContain('alter table public.advances add column cancelled_at timestamptz');
+    expect(stmts.some((s) => s.startsWith('alter table public.advances add constraint advances_repay_check check (repay_per_month_ngwee is null or (repay_per_month_ngwee >= 1 and repay_per_month_ngwee <= amount_ngwee))'))).toBe(true);
+    expect(text).not.toMatch(/\b(drop|truncate)\b|alter column|delete from|\bupdate public\./);
+    expect(text).not.toContain('security definer');
+  });
+  it('grants the user insert of the repayment and update of the repayment and the cancellation, and nothing else', () => {
+    expect(grantColumns(sql, 'advances', 'insert')).toEqual(['repay_per_month_ngwee']);
+    expect(grantColumns(sql, 'advances', 'update')).toEqual(['repay_per_month_ngwee', 'cancelled_at']);
+    expect(tableLevel(sql, 'advances')).toEqual([]);
+    expect(parsePolicies(sql)).toEqual([]);
+    for (const g of parseGrants(sql)) expect(g.roles).toEqual(['authenticated']);
+  });
+  it('replaces only the advances guard, as security invoker with an empty search_path', () => {
+    expect(stmts.filter((s) => s.startsWith('create or replace function'))).toHaveLength(1);
+    expect(text).toContain('create or replace function public.advances_guard() returns trigger');
+    expect(text).toContain("set search_path = ''");
+    expect(checkFunctions(sql)).toEqual([]);
+  });
+  it('keeps the earlier rules: a day of room for dates, and one confirmation', () => {
+    expect(text).toContain('new.date_given > current_date + 1');
+    expect(text).toContain("raise exception 'advance_date_in_future'");
+    expect(text).toContain("raise exception 'advance_ack_in_future'");
+    expect(text).toContain("raise exception 'advance_ack_set'");
+  });
+  it('refuses a change of terms or a cancel when something was deducted, and a cancel when confirmed', () => {
+    expect(text).toContain("raise exception 'advance_has_deductions'");
+    expect(text).toContain("raise exception 'advance_confirmed'");
+    expect(text).toContain("raise exception 'advance_cancelled'");
+    // "Deducted" is read from final pay runs only, for this advance only.
+    expect(text).toContain("p.status = 'final'");
+    expect(text).toContain("a ->> 'id' = old.id::text");
+    expect(text).toContain("coalesce((a ->> 'deducted')::bigint, 0) > 0");
+    expect(text).toContain('p.worker_id = old.worker_id');
+  });
+  it('sets the cancel time itself, so the browser cannot pick it', () => {
+    expect(text).toContain('new.cancelled_at := now()');
+  });
+  it('does not touch the trigger or the other guards', () => {
+    expect(text).not.toContain('create trigger');
+    expect(text).not.toContain('pay_runs_guard');
+    expect(text).not.toContain('payslip_shares_guard');
+  });
+});

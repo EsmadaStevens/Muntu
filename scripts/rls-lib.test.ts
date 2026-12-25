@@ -227,7 +227,7 @@ describe('the script itself', () => {
 
 describe('the new tables', () => {
   it('lists the exact columns, in table order, with nothing personal', () => {
-    expect(TABLE_COLUMNS.advances).toEqual(['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at']);
+    expect(TABLE_COLUMNS.advances).toEqual(['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at', 'repay_per_month_ngwee', 'cancelled_at']);
     expect(TABLE_COLUMNS.payslip_shares).toEqual(['id', 'pay_run_id', 'token_hash', 'expires_at', 'revoked_at', 'created_at']);
     expect(TABLE_COLUMNS.pay_runs).toHaveLength(18);
     expect(TABLE_COLUMNS.pay_runs.slice(0, 5)).toEqual(['id', 'worker_id', 'month', 'status', 'basic_ngwee']);
@@ -244,6 +244,10 @@ describe('the new tables', () => {
       const name = readdirSync(dir).find((n) => n.endsWith(`_${file}.sql`))!;
       const body = /create table public\.\w+ \(([\s\S]*?)\n\);/.exec(readFileSync(join(dir, name), 'utf8'))![1]!;
       const cols = body.split('\n').map((l) => l.trim()).filter((l) => /^[a-z_]+\s+(uuid|bigint|date|text|jsonb|timestamptz)/.test(l)).map((l) => l.split(/\s+/)[0]);
+      // Columns added later by `alter table ... add column` come after the table's own.
+      for (const m of readdirSync(dir).filter((n) => n > name).map((n) => readFileSync(join(dir, n), 'utf8'))) {
+        for (const added of m.matchAll(new RegExp(`alter table public\\.${table} add column (\\w+)`, 'g'))) cols.push(added[1]!);
+      }
       expect(TABLE_COLUMNS[table], table).toEqual(cols);
     }
   });
@@ -252,7 +256,7 @@ describe('the new tables', () => {
 describe('the new checks', () => {
   const ids = CHECKS.map((c: { id: string }) => c.id);
   it('are listed in order, ahead of the cascades, with their own ids', () => {
-    const wanted = ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'share-limit-and-revoke', 'public-route'];
+    const wanted = ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'advance-terms-and-cancel', 'share-limit-and-revoke', 'public-route'];
     for (const id of wanted) expect(ids, id).toContain(id);
     expect(wanted.map((id) => ids.indexOf(id))).toEqual([...wanted.map((id) => ids.indexOf(id))].sort((a, b) => a - b));
     expect(ids.indexOf('public-route')).toBeLessThan(ids.indexOf('cascades'));
@@ -362,7 +366,7 @@ describe('tokens and the route address', () => {
 describe('the script, extended', () => {
   const code = readFileSync(join(__dirname, 'rls-check.mjs'), 'utf8').replace(/\/\/.*$/gm, '');
   it('has a check block for every new check id', () => {
-    for (const id of ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'share-limit-and-revoke', 'public-route']) {
+    for (const id of ['advances-rls', 'pay-run-drafts', 'finalise-server-only', 'frozen-as-user', 'frozen-as-operator', 'advance-terms-and-cancel', 'share-limit-and-revoke', 'public-route']) {
       expect(code, id).toContain(`check('${id}'`);
     }
   });
@@ -404,5 +408,19 @@ describe('the Content-Security-Policy check', () => {
   it('the route check requires it on every answer', () => {
     const code = readFileSync(join(__dirname, 'rls-check.mjs'), 'utf8');
     expect(code).toMatch(/cspProblems\(a\.headers\.get\('content-security-policy'\)\)/);
+  });
+});
+describe('the advance-terms operator SQL', () => {
+  it('makes a final pay run that took a stated amount of one advance, from fixed text and checked values', () => {
+    const sql = lib.payRunSql.finaliseWithAdvance(UUID, '2026-07-01', UUID, 10000);
+    expect(sql).toMatch(/^select public\.finalise_pay_run\('/);
+    expect(sql).toContain(`"advances":[{"id":"${UUID}","outstanding":10000,"deducted":10000,"carriedForward":0}]`);
+    expect(() => lib.payRunSql.finaliseWithAdvance(UUID, '2026-07-01', `${UUID}'`, 1)).toThrow();
+    for (const bad of [0, -1, 1.5, Number.NaN, '5' as never]) expect(() => lib.payRunSql.finaliseWithAdvance(UUID, '2026-07-01', UUID, bad)).toThrow();
+    expect(() => lib.payRunSql.finaliseWithAdvance(UUID, '2026-07-02', UUID, 1)).toThrow();
+  });
+  it('the new check is wired in the script', () => {
+    const code = readFileSync(join(__dirname, 'rls-check.mjs'), 'utf8');
+    expect(code).toContain("check('advance-terms-and-cancel'");
   });
 });

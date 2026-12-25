@@ -384,6 +384,47 @@ async function main() {
       must(same(await operator(payRunSql.runSnapshot(ctx.finalRun)), before), 'The final pay run changed or was deleted');
     });
 
+    // 11b2: advance terms and cancelling.
+    await check('advance-terms-and-cancel', async () => {
+      const make = async (extra = {}) =>
+        got(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 50000, date_given: '2026-06-20', note: 'RLS terms', ...extra }).select('id').single(), 'A logging an advance').id;
+      refused(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 50000, date_given: '2026-06-20', repay_per_month_ngwee: 50001 }), 'A agreeing a repayment above the advance');
+      refused(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 50000, date_given: '2026-06-20', repay_per_month_ngwee: 0 }), 'A agreeing a repayment of zero');
+      refused(await rls('advances').insert({ worker_id: ctx.wA, amount_ngwee: 50000, date_given: '2026-06-20', cancelled_at: '2026-06-21T00:00:00Z' }), 'A logging an advance already cancelled');
+      const a = await make({ repay_per_month_ngwee: 10000 });
+      const read = async (id) => got(await rls('advances').select('repay_per_month_ngwee,cancelled_at,acknowledged_on').eq('id', id).single(), 'A reading the advance');
+      must((await read(a)).repay_per_month_ngwee === 10000, 'The agreed repayment was not stored');
+      // B can change nothing.
+      unchanged(await B.client.from('advances').update({ repay_per_month_ngwee: 1 }).eq('id', a).select('id'), "B changing A's terms");
+      unchanged(await B.client.from('advances').update({ cancelled_at: new Date().toISOString() }).eq('id', a).select('id'), "B cancelling A's advance");
+      // A can change the terms while nothing is deducted, and clear them.
+      got(await rls('advances').update({ repay_per_month_ngwee: 20000 }).eq('id', a).select('id'), 'A changing the terms');
+      got(await rls('advances').update({ repay_per_month_ngwee: null }).eq('id', a).select('id'), 'A clearing the terms');
+      refused(await rls('advances').update({ repay_per_month_ngwee: 60000 }).eq('id', a), 'A agreeing a repayment above the advance');
+      refused(await rls('advances').update({ amount_ngwee: 1 }).eq('id', a), 'A changing the amount');
+      // After a deduction: terms and cancelling are refused.
+      const deducted = await operator(payRunSql.finaliseWithAdvance(ctx.wA2, '2026-07-01', a, 10000));
+      must(deducted[0]?.id, 'The operator could not make a pay run with a deduction');
+      ctx.deductedRun = deducted[0].id;
+      refused(await rls('advances').update({ repay_per_month_ngwee: 5000 }).eq('id', a), 'A changing the terms after a deduction');
+      refused(await rls('advances').update({ cancelled_at: new Date().toISOString() }).eq('id', a), 'A cancelling after a deduction');
+      must((await read(a)).cancelled_at === null, 'The advance was cancelled after a deduction');
+      // A confirmed advance cannot be cancelled.
+      const b = await make();
+      got(await rls('advances').update({ acknowledged_on: '2026-06-21' }).eq('id', b).select('id'), 'A confirming the advance');
+      refused(await rls('advances').update({ cancelled_at: new Date().toISOString() }).eq('id', b), 'A cancelling a confirmed advance');
+      // An unconfirmed advance with nothing deducted can be cancelled, once, and then never changes.
+      const c = await make({ repay_per_month_ngwee: 10000 });
+      got(await rls('advances').update({ cancelled_at: '1999-01-01T00:00:00Z' }).eq('id', c).select('id'), 'A cancelling an advance');
+      const cancelled = (await read(c)).cancelled_at;
+      must(cancelled && !String(cancelled).startsWith('1999'), 'The database did not set the cancel time itself');
+      refused(await rls('advances').update({ cancelled_at: null }).eq('id', c), 'A undoing a cancel');
+      refused(await rls('advances').update({ cancelled_at: new Date().toISOString() }).eq('id', c), 'A cancelling a second time');
+      refused(await rls('advances').update({ repay_per_month_ngwee: 5000 }).eq('id', c), 'A changing the terms of a cancelled advance');
+      refused(await rls('advances').update({ acknowledged_on: '2026-06-22' }).eq('id', c), 'A confirming a cancelled advance');
+      must(String((await read(c)).cancelled_at) === String(cancelled), 'The cancel time moved');
+    });
+
     // 11g: share links.
     await check('share-limit-and-revoke', async () => {
       const make = () => {

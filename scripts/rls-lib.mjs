@@ -17,7 +17,7 @@ export const TABLE_COLUMNS = {
     'other_allowance_ngwee',
     'created_at',
   ],
-  advances: ['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at'],
+  advances: ['id', 'worker_id', 'amount_ngwee', 'date_given', 'note', 'acknowledged_on', 'created_at', 'repay_per_month_ngwee', 'cancelled_at'],
   pay_runs: [
     'id',
     'worker_id',
@@ -61,6 +61,7 @@ export const CHECKS = [
   { id: 'finalise-server-only', title: 'finalise_pay_run is refused to a signed-in user and to a signed-out request' },
   { id: 'frozen-as-user', title: 'A final pay run cannot be changed or deleted by its owner, and B cannot see it' },
   { id: 'frozen-as-operator', title: 'A final pay run cannot be changed or deleted directly even by the operator, and nothing in it moved' },
+  { id: 'advance-terms-and-cancel', title: 'Advance terms: A sets, changes and cancels while nothing is deducted; after a deduction, a change or a cancel is refused; a confirmed or cancelled advance cannot be cancelled or changed; B can do none of it' },
   { id: 'share-limit-and-revoke', title: 'Share links: five active at most, final pay runs only, revoked once and never undone, B sees none' },
   { id: 'public-route', title: 'The deployed payslip route: a good link opens, and a wrong, expired, revoked or malformed link give the same 404, all with no-store, noindex and no-referrer' },
   { id: 'cascades', title: 'Deleting a worker removes its pay changes, and deleting an employer removes its workers, pay changes, advances, final pay runs and share links' },
@@ -180,6 +181,17 @@ export const payRunSql = {
   finalise: (workerId, month) =>
     `select public.finalise_pay_run('${assertUuid(workerId, 'worker id')}', '${assertMonth(month)}', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, ` +
     `'{"month":{"year":2026,"month":6},"employerType":"household","workerType":"regular","basic":130000,"otherPay":[],"holidayPay":[],"gross":130000,"contributions":[],"fixedFees":[],"otherDeductions":[],"advances":[],"deductionCap":null,"flags":{"deductionCapExceeded":false,"netPayFloorReached":false,"deductionLimitNotVerified":false,"employeeFeeSkippedZeroPay":false},"employeeStatutoryTotal":0,"netPay":130000,"employerShareTotal":0,"employerTotalCost":130000,"rateNotVerified":[],"ruleIdsUsed":[]}'::jsonb, '[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`,
+
+  /** Makes a final pay run that took `deducted` ngwee of one advance, as the server would. */
+  finaliseWithAdvance: (workerId, month, advanceId, deducted) => {
+    const adv = assertUuid(advanceId, 'advance id');
+    if (!Number.isSafeInteger(deducted) || deducted < 1) throw new RlsCheckError('Refusing to build SQL: the deducted amount must be a whole number of ngwee above zero.');
+    return (
+      `select public.finalise_pay_run('${assertUuid(workerId, 'worker id')}', '${assertMonth(month)}', 130000, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, null, '[]'::jsonb, ` +
+      `'{"month":{"year":2026,"month":6},"employerType":"household","workerType":"regular","basic":130000,"otherPay":[],"holidayPay":[],"gross":130000,"contributions":[],"fixedFees":[],"otherDeductions":[],"advances":[{"id":"${adv}","outstanding":${deducted},"deducted":${deducted},"carriedForward":0}],"deductionCap":null,"flags":{"deductionCapExceeded":false,"netPayFloorReached":false,"deductionLimitNotVerified":false,"employeeFeeSkippedZeroPay":false},"employeeStatutoryTotal":0,"netPay":130000,"employerShareTotal":0,"employerTotalCost":130000,"rateNotVerified":[],"ruleIdsUsed":[]}'::jsonb, ` +
+      `'[]'::jsonb, array[]::text[], 'RLS check household', 'RLS check worker', 'Cook') as id`
+    );
+  },
 
   /** Expected to fail: the frozen trigger refuses it, even for the operator. */
   frozenUpdate: (payRunId) => `update public.pay_runs set basic_ngwee = 1 where id = '${assertUuid(payRunId, 'pay run id')}'`,

@@ -330,6 +330,11 @@ button.secondary:hover:not(:disabled) {
   border-radius: var(--radius-md);
 }
 
+/* Only on paper: the signature lines. */
+.print-only {
+  display: none;
+}
+
 .lines {
   margin: 0 0 var(--space-3);
 }
@@ -394,6 +399,28 @@ button.secondary:hover:not(:disabled) {
   .payslip section,
   .line {
     break-inside: avoid;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .payslip-signatures {
+    margin-top: var(--space-5);
+  }
+
+  .payslip-signatures p {
+    margin: var(--space-4) 0 0;
+  }
+
+  .sign-line {
+    display: inline-block;
+    width: 14rem;
+    border-bottom: 1px solid black;
+  }
+
+  .sign-date {
+    width: 7rem;
   }
 
   .payslip-closing {

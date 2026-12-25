@@ -101,6 +101,15 @@ describe('Payslip', () => {
     expect(textOf(markup)).not.toMatch(/Test fee \(employer\)[^]{0,10}Paid by/);
   });
 
+  it('ends with two signature lines that show only on paper, after the closing statement', async () => {
+    const markup = html(await dataOf());
+    const text = textOf(markup);
+    expect(text).toContain('Employer signature Date Received by worker Date');
+    expect(markup).toMatch(/<div class="print-only payslip-signatures"><p>Employer signature <span class="sign-line"><\/span> Date <span class="sign-line sign-date"><\/span><\/p><p>Received by worker <span class="sign-line"><\/span> Date <span class="sign-line sign-date"><\/span><\/p><\/div><\/article>$/);
+    expect(markup.indexOf('payslip-closing')).toBeLessThan(markup.indexOf('payslip-signatures'));
+    expect(markup.match(/Employer signature/g)).toHaveLength(1);
+  });
+
   it('ends with the exact closing statement', async () => {
     const markup = html(await dataOf());
     expect(textOf(markup)).toContain(

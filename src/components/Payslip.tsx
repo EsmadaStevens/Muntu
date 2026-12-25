@@ -20,6 +20,14 @@ export function Payslip({ data }: { data: PayslipData }) {
         </p>
       ) : null}
       <p className="payslip-closing">{copy.payslip.closing}</p>
+      <div className="print-only payslip-signatures">
+        <p>
+          {copy.payslip.employerSignature} <span className="sign-line" /> {copy.payslip.signatureDate} <span className="sign-line sign-date" />
+        </p>
+        <p>
+          {copy.payslip.workerReceipt} <span className="sign-line" /> {copy.payslip.signatureDate} <span className="sign-line sign-date" />
+        </p>
+      </div>
     </article>
   );
 }

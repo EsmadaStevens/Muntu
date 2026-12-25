@@ -39,7 +39,7 @@ describe('making a link', () => {
     expect(stored).toBe(await hashToken(token));
     expect(stored).not.toContain(token);
     // The link holds no name, id, email or pay.
-    expect(link).not.toMatch(/Mary|Banda|p1|@|K\d/);
+    // The link is the site address, /payslip/ and 43 random characters, and nothing else (checked by the pattern above).
     expect(screen.getByText(copy.share.onceNote)).toBeTruthy();
   });
 

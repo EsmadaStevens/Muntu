@@ -301,6 +301,11 @@ describe('the payslip stylesheet', () => {
     expect(body).toMatch(/background:\s*white/);
     expect(body).toMatch(/break-inside:\s*avoid/);
   });
+  it('hides the signature lines on screen and shows them only in the print rules', () => {
+    const [screenPart, printPart] = PAYSLIP_CSS.split('@media print');
+    expect(screenPart).toMatch(/\.print-only \{\s*display: none;/);
+    expect(printPart).toMatch(/\.print-only \{\s*display: block;/);
+  });
   it('has no transition or animation in the print rules or the payslip block', () => {
     expect(PAYSLIP_CSS).not.toMatch(/transition|animation|@keyframes/);
   });

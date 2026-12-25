@@ -41,7 +41,7 @@ export function AdvanceNewScreen({ workerId }: { workerId: string }) {
               <p>
                 <WhatsAppButton
                   label={copy.advances.whatsappButton}
-                  message={advanceMessage({ workerName: result.data.name, amountNgwee: saved.amountNgwee, dateGiven: saved.dateGiven })}
+                  message={advanceMessage({ workerName: result.data.name, amountNgwee: saved.amountNgwee, dateGiven: saved.dateGiven, repayPerMonthNgwee: saved.repayPerMonthNgwee })}
                 />
               </p>
               <p className="field-hint">{copy.advances.whatsappHint}</p>

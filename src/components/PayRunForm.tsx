@@ -345,7 +345,12 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
           <ul>
             {outstanding.map((o) => {
               const a = advances.find((x) => x.id === o.id)!;
-              return <li key={o.id}>{copy.payRunPage.advanceItem(a.amountNgwee, a.dateGiven, o.outstandingNgwee)}</li>;
+              return (
+                <li key={o.id}>
+                  {copy.payRunPage.advanceItem(a.amountNgwee, a.dateGiven, o.outstandingNgwee)}
+                  {a.repayPerMonthNgwee ? ` ${copy.payRunPage.advanceRepay(a.repayPerMonthNgwee)}` : ''}
+                </li>
+              );
             })}
           </ul>
           <p className="field-hint">{copy.payRunPage.advancesHint}</p>

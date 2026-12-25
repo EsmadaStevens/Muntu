@@ -51,8 +51,14 @@ function userSource(accessToken: string): UserSource {
         return typeof v === 'string' ? v : null;
       }),
     advances: (workerId) =>
-      read(c.from('advances').select('id,amount_ngwee,date_given').eq('worker_id', workerId), (d) =>
-        rows(d).map((r) => ({ id: String(r.id), amountNgwee: Number(r.amount_ngwee), dateGiven: String(r.date_given) })),
+      read(c.from('advances').select('id,amount_ngwee,date_given,repay_per_month_ngwee,cancelled_at').eq('worker_id', workerId), (d) =>
+        rows(d).map((r) => ({
+          id: String(r.id),
+          amountNgwee: Number(r.amount_ngwee),
+          dateGiven: String(r.date_given),
+          repayPerMonthNgwee: r.repay_per_month_ngwee === null || r.repay_per_month_ngwee === undefined ? null : Number(r.repay_per_month_ngwee),
+          cancelledAt: typeof r.cancelled_at === 'string' ? r.cancelled_at : null,
+        })),
       ),
     finalRuns: (workerId) =>
       read(c.from('pay_runs').select('id,month,result').eq('worker_id', workerId).eq('status', 'final'), (d) =>

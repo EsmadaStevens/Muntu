@@ -52,7 +52,7 @@ const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
   payChanges: [pay('2026-03-01', 130000, { transportNgwee: 20000 })],
   ...patch,
 });
-const advance = (patch: Partial<AdvanceRow> = {}): AdvanceRow => ({ id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null, ...patch });
+const advance = (patch: Partial<AdvanceRow> = {}): AdvanceRow => ({ id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null, repayPerMonthNgwee: null, cancelledAt: null, ...patch });
 const draftRow = (patch: Partial<PayRunRow> = {}): PayRunRow => ({
   id: 'p1', workerId: 'w1', month: '2026-12-01', status: 'draft', basicNgwee: 120000, otherPay: [{ name: 'Bonus', amountNgwee: 5000 }],
   holidaysWorked: [{ ruleId: 'h-dec', hoursWorked: '6' }], otherDeductions: [{ label: 'Loan', amountNgwee: 2000 }], paymentReference: 'REF-1',
@@ -206,6 +206,23 @@ describe('the preview', () => {
     expect(lineValue(copy.payResult.advancesTaken)).toBe('K100.00');
     expect(lineValue(copy.payResult.employeeTotal)).toBe('K165.00');
     expect(lineValue(copy.payResult.net)).toBe('K1,335.00');
+  });
+
+  it('holds an advance to its agreed monthly repayment and carries the rest forward, and shows the terms', async () => {
+    setup({ advances: [advance({ amountNgwee: 50000, repayPerMonthNgwee: 10000 })] });
+    await ready();
+    expect(screen.getByText(/Agreed repayment: K100\.00 a month\./)).toBeTruthy();
+    expect(lineValue(copy.payResult.advanceOutstanding(1))).toBe('K500.00');
+    expect(lineValue(copy.payResult.advanceDeducted(1))).toBe('K100.00');
+    expect(lineValue(copy.payResult.advanceCarried(1))).toBe('K400.00');
+    expect(lineValue(copy.payResult.advancesTaken)).toBe('K100.00');
+  });
+
+  it('never lists or takes a cancelled advance', async () => {
+    setup({ advances: [advance({ cancelledAt: '2026-12-06T10:00:00Z' })] });
+    expect(await screen.findByText(copy.payRunPage.advancesNone)).toBeTruthy();
+    await ready();
+    expect(screen.queryByText(copy.payResult.advancesHeading)).toBeNull();
   });
 
   it('says there is no outstanding advance when there is none', async () => {

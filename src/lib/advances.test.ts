@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outstandingAdvances, outstandingNow, validateAdvance, type FinalRunRecord, type StoredAdvance } from './advances';
+import { ADVANCE_FIELD_ORDER, outstandingAdvances, outstandingNow, validateAdvance, type FinalRunRecord, type StoredAdvance } from './advances';
 import { copy } from './copy';
 
 const adv = (id: string, amountNgwee: number, dateGiven: string): StoredAdvance => ({ id, amountNgwee, dateGiven });
@@ -52,14 +52,14 @@ describe('outstandingAdvances', () => {
 
 describe('validateAdvance', () => {
   const TODAY = '2026-12-21';
-  const ok = { amount: '500', dateGiven: '2026-12-20', note: '' };
+  const ok = { amount: '500', repay: '', dateGiven: '2026-12-20', note: '' };
   const errorsOf = (patch: Partial<typeof ok>) => {
     const r = validateAdvance({ ...ok, ...patch }, TODAY);
     return r.ok ? {} : r.errors;
   };
 
   it('accepts a valid advance and gives whole ngwee', () => {
-    expect(validateAdvance(ok, TODAY)).toEqual({ ok: true, value: { amountNgwee: 50000, dateGiven: '2026-12-20', note: '' } });
+    expect(validateAdvance(ok, TODAY)).toEqual({ ok: true, value: { amountNgwee: 50000, repayPerMonthNgwee: null, dateGiven: '2026-12-20', note: '' } });
     expect(validateAdvance({ ...ok, amount: '1,250.50', note: '  for rent  ' }, TODAY)).toMatchObject({
       ok: true,
       value: { amountNgwee: 125050, note: 'for rent' },
@@ -93,7 +93,7 @@ describe('validateAdvance', () => {
     expect(errorsOf({ note: 'n'.repeat(201) }).note).toBe(copy.advance.errors.noteTooLong);
   });
   it('shows every problem together and names the first invalid field in form order', () => {
-    const r = validateAdvance({ amount: '', dateGiven: 'x', note: 'n'.repeat(300) }, TODAY);
+    const r = validateAdvance({ amount: '', repay: '', dateGiven: 'x', note: 'n'.repeat(300) }, TODAY);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(Object.keys(r.errors).sort()).toEqual(['amount', 'dateGiven', 'note']);
@@ -101,5 +101,37 @@ describe('validateAdvance', () => {
     }
     const r2 = validateAdvance({ ...ok, dateGiven: 'x', note: 'n'.repeat(300) }, TODAY);
     if (!r2.ok) expect(r2.firstInvalid).toBe('dateGiven');
+  });
+});
+
+describe('agreed monthly repayment', () => {
+  const TODAY = '2026-12-21';
+  it('validateRepay: empty is the whole advance; otherwise more than zero and at most the advance', async () => {
+    const { validateRepay } = await import('./advances');
+    expect(validateRepay('', 50000)).toEqual({ ok: true, value: null });
+    expect(validateRepay('  ', 50000)).toEqual({ ok: true, value: null });
+    expect(validateRepay('100', 50000)).toEqual({ ok: true, value: 10000 });
+    expect(validateRepay('500', 50000)).toEqual({ ok: true, value: 50000 });
+    expect(validateRepay('0', 50000)).toEqual({ ok: false, message: copy.advance.errors.repayZero });
+    expect(validateRepay('500.01', 50000)).toEqual({ ok: false, message: copy.advance.errors.repayTooMuch });
+    expect(validateRepay('abc', 50000)).toMatchObject({ ok: false });
+    expect(validateRepay('-5', 50000)).toMatchObject({ ok: false });
+  });
+  it('validateAdvance carries the repayment, names the field in its error, and puts it second in the order', () => {
+    const base = { amount: '500', repay: '100', dateGiven: '2026-12-20', note: '' };
+    expect(validateAdvance(base, TODAY)).toMatchObject({ ok: true, value: { amountNgwee: 50000, repayPerMonthNgwee: 10000 } });
+    const bad = validateAdvance({ ...base, repay: '600' }, TODAY);
+    expect(bad).toMatchObject({ ok: false, firstInvalid: 'repay' });
+    if (!bad.ok) expect(bad.errors.repay).toBe(copy.advance.errors.repayTooMuch);
+    expect(ADVANCE_FIELD_ORDER).toEqual(['amount', 'repay', 'dateGiven', 'note']);
+  });
+  it('a cancelled advance is never outstanding, and the agreed repayment travels with the outstanding amount', () => {
+    const advances = [
+      { id: 'a', amountNgwee: 50000, dateGiven: '2026-12-01', repayPerMonthNgwee: 10000 },
+      { id: 'b', amountNgwee: 30000, dateGiven: '2026-12-02', cancelledAt: '2026-12-03T00:00:00Z' },
+      { id: 'c', amountNgwee: 20000, dateGiven: '2026-12-02', repayPerMonthNgwee: null },
+    ];
+    expect(outstandingNow(advances, [])).toEqual([{ id: 'a', outstandingNgwee: 50000, repayPerMonthNgwee: 10000 }, { id: 'c', outstandingNgwee: 20000 }]);
+    expect(outstandingAdvances(advances, [], '2026-12-01').map((o) => o.id)).toEqual(['a', 'c']);
   });
 });

@@ -10,8 +10,8 @@ export function firstNameOf(name: string): string {
   return first ? first : copy.whatsapp.fallbackName;
 }
 
-export function advanceMessage(args: { workerName: string; amountNgwee: number; dateGiven: string }): string {
-  return copy.whatsapp.advance(firstNameOf(args.workerName), args.amountNgwee, args.dateGiven);
+export function advanceMessage(args: { workerName: string; amountNgwee: number; dateGiven: string; repayPerMonthNgwee?: number | null }): string {
+  return copy.whatsapp.advance(firstNameOf(args.workerName), args.amountNgwee, args.dateGiven, args.repayPerMonthNgwee);
 }
 
 export function shareMessage(args: { workerName: string; month: string; link: string; expiresOn: string }): string {

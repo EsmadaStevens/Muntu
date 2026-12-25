@@ -52,7 +52,7 @@ function setup(parts: { source?: Partial<UserSource>; write?: FinaliseDeps['writ
 }
 
 /** What the browser does for the preview: the same shared function, then the digest. */
-async function previewDigest(inputs: PayRunInputs, advances: { id: string; outstandingNgwee: number }[] = []) {
+async function previewDigest(inputs: PayRunInputs, advances: { id: string; outstandingNgwee: number; repayPerMonthNgwee?: number | null }[] = []) {
   const r = await buildPayRun({ inputs, worker: { workerType: 'regular', startDate: WORKER.startDate, isGuard: false }, advances, rules: RULES, requirements: REQUIREMENTS, guards: [], today: TODAY });
   if (!r.ok) throw new Error('preview failed');
   return r.value;
@@ -174,6 +174,32 @@ describe('the figures', () => {
     const s = setup({ source: { advances: async () => okR([{ id: 'a1', amountNgwee: 50000, dateGiven: '2026-12-05' }]) } });
     expect(await finalisePayRunCore(request({}, INPUTS, preview.digest), s.deps)).toMatchObject({ ok: false, kind: 'changed' });
     expect(s.writes).toEqual([]);
+  });
+});
+
+describe('advances with agreed terms, and cancelled advances', () => {
+  it('holds an advance to its agreed monthly repayment, the same way the preview does, and stores what the engine was given', async () => {
+    const stored = [{ id: 'a1', amountNgwee: 50000, dateGiven: '2026-12-05', repayPerMonthNgwee: 10000 }];
+    const preview = await previewDigest(INPUTS, [{ id: 'a1', outstandingNgwee: 50000, repayPerMonthNgwee: 10000 }]);
+    const s = setup({ source: { advances: async () => okR(stored) } });
+    expect(await finalisePayRunCore(request({}, INPUTS, preview.digest), s.deps)).toEqual({ ok: true, payRunId: 'new-run', alreadyFinal: false });
+    const w = s.writes[0]!;
+    expect(w.p_advances_taken_in).toEqual([{ id: 'a1', outstanding: 10000, fullOutstanding: 50000 }]);
+    expect(w.p_result).toEqual(preview.result);
+    expect((w.p_result as { advances: { deducted: number; carriedForward: number }[] }).advances[0]).toMatchObject({ deducted: 10000, carriedForward: 40000 });
+  });
+  it('a browser that did not know the agreed amount gets "changed", and nothing is written', async () => {
+    const withoutTerms = await previewDigest(INPUTS, [{ id: 'a1', outstandingNgwee: 50000 }]);
+    const s = setup({ source: { advances: async () => okR([{ id: 'a1', amountNgwee: 50000, dateGiven: '2026-12-05', repayPerMonthNgwee: 10000 }]) } });
+    expect(await finalisePayRunCore(request({}, INPUTS, withoutTerms.digest), s.deps)).toMatchObject({ ok: false, kind: 'changed' });
+    expect(s.writes).toEqual([]);
+  });
+  it('never takes a cancelled advance from pay', async () => {
+    const none = await previewDigest(INPUTS);
+    const s = setup({ source: { advances: async () => okR([{ id: 'a1', amountNgwee: 50000, dateGiven: '2026-12-05', cancelledAt: '2026-12-06T00:00:00Z' }]) } });
+    expect(await finalisePayRunCore(request({}, INPUTS, none.digest), s.deps)).toMatchObject({ ok: true });
+    expect(s.writes[0]!.p_advances_taken_in).toEqual([]);
+    expect((s.writes[0]!.p_result as { advances: unknown[] }).advances).toEqual([]);
   });
 });
 

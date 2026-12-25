@@ -156,16 +156,21 @@ export const copy = {
   /** The two messages a person sends from WhatsApp. They hold text only: no phone number, no link to the app (except the payslip link). */
   whatsapp: {
     fallbackName: 'there',
-    advance: (firstName: string, amountNgwee: number, dateGivenIso: string) =>
-      `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.`,
+    advance: (firstName: string, amountNgwee: number, dateGivenIso: string, repayPerMonthNgwee?: number | null) =>
+      repayPerMonthNgwee
+        ? `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}, to be repaid ${money(repayPerMonthNgwee)} a month from your pay. Please reply YES if you received it and agree to this.`
+        : `Hello ${firstName}. I gave you an advance of ${money(amountNgwee)} on ${formatDate(dateGivenIso)}. Please reply YES if you received it. This only confirms that you received it. It does not agree to any deduction.`,
     share: (firstName: string, monthIso: string, link: string, expiresIso: string) =>
       `Hello ${firstName}. Here is your payslip for ${formatMonth(monthIso)}: ${link} The link works until ${formatDate(expiresIso)}. I can turn it off at any time.`,
   },
 
   advance: {
-    fields: { amount: 'Amount', dateGiven: 'Date given', note: 'Note' },
+    fields: { amount: 'Amount', repay: 'Repay per month', dateGiven: 'Date given', note: 'Note' },
+    repayHint: 'Optional. Leave it empty to take the whole advance from pay, as far as pay allows. Whatever is left carries forward to the next month.',
     errors: {
       amountZero: 'The amount must be more than zero.',
+      repayZero: 'The monthly repayment must be more than zero.',
+      repayTooMuch: 'The monthly repayment cannot be more than the advance.',
       dateInvalid: 'Enter the date given as a real date.',
       dateTooEarly: 'The date given cannot be before 1 January 1990.',
       dateInFuture: 'The date given cannot be in the future.',
@@ -252,6 +257,16 @@ export const copy = {
     saved: 'The advance is saved.',
     whatsappButton: 'Open WhatsApp with a message',
     whatsappHint: 'WhatsApp opens with the message ready. You choose who to send it to. Muntu does not keep any phone number.',
+    terms: (repayPerMonthNgwee: number | null) =>
+      repayPerMonthNgwee === null ? 'Repayment: the whole advance, as far as pay allows.' : `Repayment: ${money(repayPerMonthNgwee)} a month from pay.`,
+    changeRepay: 'Change the monthly repayment',
+    saveRepay: 'Save the repayment',
+    repayLocked: 'Part of this advance has been taken from pay, so its repayment and cancelling are locked.',
+    cancelButton: 'Cancel this advance',
+    cancelAsk: 'Cancel this advance? It will not be taken from pay. This cannot be undone.',
+    cancelYes: 'Yes, cancel it',
+    cancelNo: 'No, keep it',
+    cancelled: (dateIso: string) => `Cancelled on ${formatDate(dateIso)}. It will not be taken from pay.`,
     confirmNote: 'The worker replying YES only confirms that they received the money. It does not agree to any deduction.',
   },
 
@@ -329,6 +344,7 @@ export const copy = {
     advancesNone: 'No advance is outstanding.',
     advanceItem: (amountNgwee: number, dateIso: string, outstandingNgwee: number) =>
       `Advance of ${money(amountNgwee)} given ${formatDate(dateIso)}: ${money(outstandingNgwee)} outstanding`,
+    advanceRepay: (repayNgwee: number) => `Agreed repayment: ${money(repayNgwee)} a month.`,
     advancesHint: 'These come in automatically. The most that can be taken is what is outstanding.',
     previewHeading: 'Figures for this month',
     previewMissing: 'The figures show when the form is complete. Please fix:',
@@ -422,5 +438,8 @@ export const copy = {
     shareRevoked: 'That link is already turned off.',
     advanceDateInFuture: 'The date cannot be in the future.',
     advanceAckSet: 'The worker is already recorded as having confirmed this advance.',
+    advanceHasDeductions: 'Part of this advance has already been taken from pay, so this cannot be changed.',
+    advanceConfirmed: 'The worker has confirmed this advance, so it cannot be cancelled.',
+    advanceCancelled: 'This advance is cancelled and cannot be changed.',
   },
 } as const;

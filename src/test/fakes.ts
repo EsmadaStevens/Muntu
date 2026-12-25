@@ -22,7 +22,7 @@ export interface FakeApiOverrides {
 }
 
 const SHARE: ShareRow = { id: 's1', payRunId: 'p1', expiresAt: '2027-01-20T00:00:00.000Z', revokedAt: null, createdAt: '2026-12-21T00:00:00.000Z' };
-const ADVANCE: AdvanceRow = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null };
+const ADVANCE: AdvanceRow = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null, repayPerMonthNgwee: null, cancelledAt: null };
 
 export function fakeApi(overrides: FakeApiOverrides = {}) {
   const a = overrides.auth ?? {};
@@ -50,8 +50,10 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
     },
     advances: {
       list: vi.fn(adv.list ?? (async () => ok<AdvanceRow[]>([]))),
-      create: vi.fn(adv.create ?? (async (input: Parameters<AppApi['advances']['create']>[0]) => ok<AdvanceRow>({ ...ADVANCE, ...input, acknowledgedOn: null }))),
+      create: vi.fn(adv.create ?? (async (input: Parameters<AppApi['advances']['create']>[0]) => ok<AdvanceRow>({ ...ADVANCE, ...input, repayPerMonthNgwee: input.repayPerMonthNgwee ?? null, acknowledgedOn: null }))),
       acknowledge: vi.fn(adv.acknowledge ?? (async (id: string, date: string) => ok<AdvanceRow>({ ...ADVANCE, id, acknowledgedOn: date }))),
+      setRepayment: vi.fn(adv.setRepayment ?? (async (id: string, repay: number | null) => ok<AdvanceRow>({ ...ADVANCE, id, repayPerMonthNgwee: repay }))),
+      cancel: vi.fn(adv.cancel ?? (async (id: string) => ok<AdvanceRow>({ ...ADVANCE, id, cancelledAt: '2026-12-16T10:00:00.000Z' }))),
     },
     payRuns: {
       get: vi.fn(pr.get ?? (async () => ok<PayRunRow | null>(null))),

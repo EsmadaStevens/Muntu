@@ -424,8 +424,8 @@ describe('the source', () => {
 
 // ---- Advances, pay runs and shares ----
 
-const ADV_ROW = { id: 'a1', worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: 'Bus fare', acknowledged_on: null };
-const ADV = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: 'Bus fare', acknowledgedOn: null };
+const ADV_ROW = { id: 'a1', worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: 'Bus fare', acknowledged_on: null, repay_per_month_ngwee: null, cancelled_at: null };
+const ADV = { id: 'a1', workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: 'Bus fare', acknowledgedOn: null, repayPerMonthNgwee: null, cancelledAt: null };
 
 describe('advances', () => {
   it('list sends the exact select, the worker filter and the order', async () => {
@@ -441,6 +441,34 @@ describe('advances', () => {
     const r = await createAppApi(backend).advances.create({ workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: 'Bus fare' });
     expect(r).toEqual({ ok: true, data: ADV });
     expect(calls.find((c) => c.op === 'advances.insert')!.args[0]).toEqual({ worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: 'Bus fare' });
+  });
+  it('create sends the agreed repayment only when there is one, and refuses one that is not whole ngwee above zero', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.insert': [ok({ ...ADV_ROW, repay_per_month_ngwee: 10000 })] });
+    const r = await createAppApi(backend).advances.create({ workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', repayPerMonthNgwee: 10000 });
+    expect(r).toMatchObject({ ok: true, data: { repayPerMonthNgwee: 10000 } });
+    expect(calls.find((c) => c.op === 'advances.insert')!.args[0]).toEqual({ worker_id: 'w1', amount_ngwee: 50000, date_given: '2026-12-05', note: '', repay_per_month_ngwee: 10000 });
+    for (const bad of [0, -1, 1.5, Number.NaN]) {
+      const f = fakeBackend({ 'advances.insert': [ok(ADV_ROW)] });
+      expect(await createAppApi(f.backend).advances.create({ workerId: 'w1', amountNgwee: 50000, dateGiven: '2026-12-05', note: '', repayPerMonthNgwee: bad })).toMatchObject({ ok: false, kind: 'refused' });
+      expect(f.calls).toEqual([]);
+    }
+  });
+  it('setRepayment updates only repay_per_month_ngwee for one id, and null clears it', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.update': [ok({ ...ADV_ROW, repay_per_month_ngwee: 20000 }), ok(ADV_ROW)] });
+    const api = createAppApi(backend);
+    expect(await api.advances.setRepayment('a1', 20000)).toMatchObject({ ok: true, data: { repayPerMonthNgwee: 20000 } });
+    expect(await api.advances.setRepayment('a1', null)).toMatchObject({ ok: true, data: { repayPerMonthNgwee: null } });
+    const bodies = calls.filter((c) => c.op === 'advances.update').map((c) => c.args[0]);
+    expect(bodies).toEqual([{ repay_per_month_ngwee: 20000 }, { repay_per_month_ngwee: null }]);
+    expect(calls.filter((c) => c.op === 'advances.update.eq').map((c) => c.args)).toEqual([['id', 'a1'], ['id', 'a1']]);
+    for (const bad of [0, 1.5, -2]) expect(await api.advances.setRepayment('a1', bad)).toMatchObject({ ok: false, kind: 'refused' });
+  });
+  it('cancel updates only cancelled_at, for one id', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.update': [ok({ ...ADV_ROW, cancelled_at: '2026-12-16T10:00:00.000Z' })] });
+    const api = createAppApi(backend, { now: () => new Date('2026-12-16T10:00:00.000Z') });
+    expect(await api.advances.cancel('a1')).toMatchObject({ ok: true, data: { cancelledAt: '2026-12-16T10:00:00.000Z' } });
+    expect(calls.find((c) => c.op === 'advances.update')!.args[0]).toEqual({ cancelled_at: '2026-12-16T10:00:00.000Z' });
+    expect(calls.find((c) => c.op === 'advances.update.eq')!.args).toEqual(['id', 'a1']);
   });
   it('create refuses an amount that is not whole ngwee, or is zero, without calling the backend', async () => {
     for (const bad of [0, 1.5, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
@@ -635,6 +663,9 @@ describe('error mapping for the guards', () => {
     ['advance_date_in_future', copy.errors.advanceDateInFuture],
     ['advance_ack_in_future', copy.errors.advanceDateInFuture],
     ['advance_ack_set', copy.errors.advanceAckSet],
+    ['advance_has_deductions', copy.errors.advanceHasDeductions],
+    ['advance_confirmed', copy.errors.advanceConfirmed],
+    ['advance_cancelled', copy.errors.advanceCancelled],
   ])('%s has its own sentence and shows no code', (word, sentence) => {
     expect(mapError({ status: 400, code: 'P0001', message: word })).toEqual({ kind: 'refused', message: sentence });
     expect(sentence).not.toMatch(/_|P0001|\d{3}/);

@@ -70,6 +70,10 @@ export interface AdvanceRow {
   note: string;
   /** The date the employer says the worker confirmed receipt, or null. */
   acknowledgedOn: string | null;
+  /** The agreed monthly repayment, or null for the whole advance. */
+  repayPerMonthNgwee: number | null;
+  /** When the employer cancelled it, or null. */
+  cancelledAt: string | null;
 }
 
 export interface NewAdvance {
@@ -77,6 +81,8 @@ export interface NewAdvance {
   amountNgwee: number;
   dateGiven: string;
   note: string;
+  /** The agreed monthly repayment. Left out: the whole advance. */
+  repayPerMonthNgwee?: number | null;
 }
 
 /** One pay run, as stored. A draft has only its inputs; a final run also holds the frozen result and names. */
@@ -149,6 +155,10 @@ export interface AppApi {
     create(input: NewAdvance): Promise<ApiResult<AdvanceRow>>;
     /** Records the date the worker confirmed receipt. It can be set once. */
     acknowledge(id: string, date: string): Promise<ApiResult<AdvanceRow>>;
+    /** Sets or clears (null) the agreed monthly repayment. The database refuses it once anything has been deducted. */
+    setRepayment(id: string, repayPerMonthNgwee: number | null): Promise<ApiResult<AdvanceRow>>;
+    /** Cancels an advance. The database refuses it once the worker confirmed it or anything has been deducted. */
+    cancel(id: string): Promise<ApiResult<AdvanceRow>>;
   };
   payRuns: {
     /** The pay run for this worker and month, or null. */
@@ -229,6 +239,9 @@ const TRIGGER_SENTENCES: readonly (readonly [string, string])[] = [
   ['advance_date_in_future', copy.errors.advanceDateInFuture],
   ['advance_ack_in_future', copy.errors.advanceDateInFuture],
   ['advance_ack_set', copy.errors.advanceAckSet],
+  ['advance_has_deductions', copy.errors.advanceHasDeductions],
+  ['advance_confirmed', copy.errors.advanceConfirmed],
+  ['advance_cancelled', copy.errors.advanceCancelled],
 ];
 
 /** Turns a status and database code into one plain sentence. No code or database text is returned. */
@@ -331,6 +344,8 @@ function readAdvance(value: unknown): AdvanceRow {
     dateGiven: str(r.date_given),
     note: str(r.note),
     acknowledgedOn: optStr(r.acknowledged_on),
+    repayPerMonthNgwee: r.repay_per_month_ngwee === null || r.repay_per_month_ngwee === undefined ? null : ngwee(r.repay_per_month_ngwee),
+    cancelledAt: optStr(r.cancelled_at),
   };
 }
 
@@ -400,7 +415,7 @@ const HOUSEHOLD_COLUMNS = 'id,employer_type,is_demo,expires_at,display_name';
 export const WORKERS_SELECT =
   'id,name,role,worker_type,start_date,napsa_registered,is_guard,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)';
 
-export const ADVANCE_COLUMNS = 'id,worker_id,amount_ngwee,date_given,note,acknowledged_on';
+export const ADVANCE_COLUMNS = 'id,worker_id,amount_ngwee,date_given,note,acknowledged_on,repay_per_month_ngwee,cancelled_at';
 export const PAY_RUN_COLUMNS =
   'id,worker_id,month,status,basic_ngwee,other_pay,holidays_worked,other_deductions,payment_reference,result,rules_used,rule_ids_used,employer_name,worker_name,worker_role,finalised_at';
 export const FINAL_RUN_COLUMNS = 'month,result';
@@ -564,11 +579,24 @@ export function createAppApi(source: BackendLike | (() => BackendLike), options:
         ),
       async create(input) {
         if (!wholeNgwee(input.amountNgwee) || input.amountNgwee < 1) return fail({ kind: 'refused', message: copy.errors.refused });
-        const row = { worker_id: input.workerId, amount_ngwee: input.amountNgwee, date_given: input.dateGiven, note: input.note };
+        if (input.repayPerMonthNgwee !== undefined && input.repayPerMonthNgwee !== null && (!wholeNgwee(input.repayPerMonthNgwee) || input.repayPerMonthNgwee < 1)) {
+          return fail({ kind: 'refused', message: copy.errors.refused });
+        }
+        const row: Record<string, unknown> = { worker_id: input.workerId, amount_ngwee: input.amountNgwee, date_given: input.dateGiven, note: input.note };
+        if (input.repayPerMonthNgwee) row.repay_per_month_ngwee = input.repayPerMonthNgwee;
         return run(() => be().from('advances').insert(row).select(ADVANCE_COLUMNS).single(), readAdvance);
       },
       acknowledge: (id, date) =>
         run(() => be().from('advances').update({ acknowledged_on: date }).eq('id', id).select(ADVANCE_COLUMNS).single(), readAdvance),
+      async setRepayment(id, repayPerMonthNgwee) {
+        if (repayPerMonthNgwee !== null && (!wholeNgwee(repayPerMonthNgwee) || repayPerMonthNgwee < 1)) return fail({ kind: 'refused', message: copy.errors.refused });
+        return run(() => be().from('advances').update({ repay_per_month_ngwee: repayPerMonthNgwee }).eq('id', id).select(ADVANCE_COLUMNS).single(), readAdvance);
+      },
+      cancel: (id) => {
+        // The database sets the time itself; the value sent only has to be a time.
+        const now = options.now ?? systemNow;
+        return run(() => be().from('advances').update({ cancelled_at: now().toISOString() }).eq('id', id).select(ADVANCE_COLUMNS).single(), readAdvance);
+      },
     },
 
     payRuns: {

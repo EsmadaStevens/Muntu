@@ -18,7 +18,7 @@ export interface AdvanceFormProps {
 export function AdvanceForm({ workerId, onSaved }: AdvanceFormProps) {
   const api = useApi();
   const today = useClock().today();
-  const [values, setValues] = useState<AdvanceValues>({ amount: '', dateGiven: today, note: '' });
+  const [values, setValues] = useState<AdvanceValues>({ amount: '', repay: '', dateGiven: today, note: '' });
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -59,6 +59,7 @@ export function AdvanceForm({ workerId, onSaved }: AdvanceFormProps) {
     <form onSubmit={onSubmit} noValidate>
       <ErrorSummary errors={summary} />
       <KwachaField id="amount" label={F.amount} value={values.amount} onChange={(v) => set('amount', v)} error={errors.amount} />
+      <KwachaField id="repay" label={F.repay} hint={copy.advance.repayHint} value={values.repay} onChange={(v) => set('repay', v)} error={errors.repay} />
       <Field id="dateGiven" label={F.dateGiven} error={errors.dateGiven}>
         {(aria) => <input {...aria} name="dateGiven" type="date" value={values.dateGiven} onChange={(e) => set('dateGiven', e.target.value)} />}
       </Field>

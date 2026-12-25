@@ -3,7 +3,7 @@ import type { PayResult, RuleRequirement, StatutoryRule } from '@muntu/engine';
 import { zmRateGuards, zmRequirements, zmRules } from '@rules/zm';
 import { describe, expect, it } from 'vitest';
 import { canonicalJson, digestOf, sha256Hex } from './canonical';
-import { buildPayRun, rulesInForce, toPayInput, type BuildArgs, type PayRunInputs } from './payRun';
+import { buildPayRun, rulesInForce, toPayInput, withAgreedTerms, type BuildArgs, type PayRunInputs } from './payRun';
 
 // ---- Test rules for June 2027 (made up for these tests, not real figures) ----
 const HH_ANY = { employerTypes: ['household'], workerTypes: ['regular', 'shortTerm'] } as StatutoryRule['appliesTo'];
@@ -141,7 +141,7 @@ describe('buildPayRun: the figures', () => {
     expect(line.deducted + line.carriedForward).toBe(5_000_000);
     expect(line.carriedForward).toBeGreaterThan(0);
     expect(b.result.netPay).toBeGreaterThanOrEqual(0);
-    expect(b.advancesTakenIn).toEqual([{ id: 'adv-1', outstanding: 5_000_000 }]);
+    expect(b.advancesTakenIn).toEqual([{ id: 'adv-1', outstanding: 5_000_000, fullOutstanding: 5_000_000 }]);
   });
 
   it('a small advance is deducted in full', async () => {
@@ -200,9 +200,11 @@ describe('S3: the frozen recalculation reproduces the stored result', () => {
     const a = args(patch);
     const payInput = toPayInput(a.inputs, a.worker.workerType, b.advancesTakenIn);
     const month = { year: 2027, month: 6 };
-    const again = calculatePay(payInput, b.rulesUsed, month, { requirements, recordedRuleIds: b.ruleIdsUsed });
-    expect(again.ok, JSON.stringify(again)).toBe(true);
-    if (!again.ok) return b;
+    const engineAgain = calculatePay(payInput, b.rulesUsed, month, { requirements, recordedRuleIds: b.ruleIdsUsed });
+    expect(engineAgain.ok, JSON.stringify(engineAgain)).toBe(true);
+    if (!engineAgain.ok) return b;
+    // The same step the build takes: put the real owed figures back on an advance that was held to its agreed repayment.
+    const again = { ...engineAgain, value: withAgreedTerms(engineAgain.value, b.advancesTakenIn) };
 
     // Frozen mode uses exactly the recorded rule ids, and an unverified rule is never one of them. So it
     // reports an unverified rule as "missing" (ruleId null). The engine documents results that carry
@@ -240,6 +242,10 @@ describe('S3: the frozen recalculation reproduces the stored result', () => {
   });
   it('a pay run with an advance carried forward', async () => {
     await frozenEquals({ advances: [{ id: 'adv-1', outstandingNgwee: 5_000_000 }] });
+  });
+  it('a pay run with an advance held to its agreed monthly repayment', async () => {
+    const b = await frozenEquals({ advances: [{ id: 'adv-1', outstandingNgwee: 5_000_000, repayPerMonthNgwee: 100_000 }] });
+    expect(b.result.advances[0]).toMatchObject({ deducted: 100_000, carriedForward: 4_900_000 });
   });
   it('a pay run with a worked holiday', async () => {
     await frozenEquals({ inputs: inputs({ holidaysWorked: [{ ruleId: 't-holiday-june', hoursWorked: '8' }] }) });
@@ -487,5 +493,49 @@ describe('rate guards: a guard or watchperson (s.75(4)(b), 240 hours, not suppor
   it('a guard rule that sets no gross pay limit does not withhold on gross pay alone', async () => {
     const b = await built({ inputs: inputs({ basicNgwee: 9_000_000 }), worker: guard, guards });
     expect(b.result.rateNotVerified).toEqual([]);
+  });
+});
+
+describe('advances with an agreed monthly repayment (Employment Code s.68(1)(c))', () => {
+  const adv = (outstandingNgwee: number, repayPerMonthNgwee?: number | null) => ({ id: 'a1', outstandingNgwee, ...(repayPerMonthNgwee !== undefined ? { repayPerMonthNgwee } : {}) });
+
+  it('takes the agreed amount, and the rest carries forward', async () => {
+    const b = await built({ advances: [adv(50_000, 10_000)] });
+    expect(b.result.advances).toEqual([expect.objectContaining({ id: 'a1', outstanding: 50_000, deducted: 10_000, carriedForward: 40_000 })]);
+    expect(b.advancesTakenIn).toEqual([{ id: 'a1', outstanding: 10_000, fullOutstanding: 50_000 }]);
+  });
+  it('takes the whole advance when no repayment was agreed, as before', async () => {
+    for (const none of [undefined, null]) {
+      const b = await built({ advances: [adv(50_000, none)] });
+      expect(b.result.advances[0]).toMatchObject({ outstanding: 50_000, deducted: 50_000, carriedForward: 0 });
+      expect(b.advancesTakenIn).toEqual([{ id: 'a1', outstanding: 50_000, fullOutstanding: 50_000 }]);
+    }
+  });
+  it('takes the smaller of the agreed amount and what is outstanding', async () => {
+    const b = await built({ advances: [adv(4_000, 10_000)] });
+    expect(b.result.advances[0]).toMatchObject({ outstanding: 4_000, deducted: 4_000, carriedForward: 0 });
+  });
+  it('is still held by the zero-pay floor: carried forward is what is really still owed', async () => {
+    const b = await built({ inputs: inputs({ basicNgwee: 3_000, otherPay: [] }), advances: [adv(900_000, 500_000)] });
+    const line = b.result.advances[0]!;
+    expect(line.outstanding).toBe(900_000);
+    expect(line.deducted).toBeLessThan(500_000);
+    expect(line.carriedForward).toBe(900_000 - line.deducted);
+    expect(b.result.netPay === null || b.result.netPay >= 0).toBe(true);
+  });
+  it('works each advance by its own terms', async () => {
+    const b = await built({ advances: [{ id: 'a1', outstandingNgwee: 50_000, repayPerMonthNgwee: 10_000 }, { id: 'a2', outstandingNgwee: 30_000 }] });
+    expect(b.result.advances.map((a) => [a.id, a.deducted, a.carriedForward])).toEqual([['a1', 10_000, 40_000], ['a2', 30_000, 0]]);
+  });
+  it('changes the digest when the agreed amount changes, and is the same every time otherwise', async () => {
+    const a = await built({ advances: [adv(50_000, 10_000)] });
+    const again = await built({ advances: [adv(50_000, 10_000)] });
+    const other = await built({ advances: [adv(50_000, 20_000)] });
+    expect(again.digest).toBe(a.digest);
+    expect(other.digest).not.toBe(a.digest);
+  });
+  it('withAgreedTerms leaves a result alone when nothing was held back', async () => {
+    const b = await built({ advances: [adv(50_000)] });
+    expect(withAgreedTerms(b.result, b.advancesTakenIn)).toBe(b.result);
   });
 });

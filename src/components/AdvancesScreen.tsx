@@ -14,6 +14,7 @@ interface Loaded {
   worker: WorkerWithPay;
   advances: AdvanceRow[];
   outstanding: Record<string, number>;
+  deducted: Record<string, number>;
 }
 
 /** Reads one worker and the records that belong to them, with the signed-in user's own token. Row level security decides who can see them. */
@@ -26,7 +27,9 @@ export async function loadWorkerAdvances(api: ReturnType<typeof useApi>, workerI
   if (!worker) return { ok: false, kind: 'refused', message: copy.advances.workerNotFound };
   const outstanding: Record<string, number> = {};
   for (const o of outstandingNow(advances.data, runs.data)) outstanding[o.id] = o.outstandingNgwee;
-  return { ok: true, data: { worker, advances: advances.data, outstanding } };
+  const deducted: Record<string, number> = {};
+  for (const run of runs.data) for (const line of run.result.advances) deducted[line.id] = (deducted[line.id] ?? 0) + line.deducted;
+  return { ok: true, data: { worker, advances: advances.data, outstanding, deducted } };
 }
 
 /** The worker's advances: the list, what is outstanding, and a way to log another. */
@@ -50,6 +53,7 @@ export function AdvancesScreen({ workerId }: { workerId: string }) {
             workerName={result.data.worker.name}
             advances={result.data.advances.map((a) => changed[a.id] ?? a)}
             outstanding={result.data.outstanding}
+            deducted={result.data.deducted}
             onChanged={(a) => setChanged((c) => ({ ...c, [a.id]: a }))}
           />
           <p>

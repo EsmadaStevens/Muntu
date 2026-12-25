@@ -27,7 +27,36 @@ export interface WorkerFacts {
 
 export interface OutstandingAdvance {
   id: string;
+  /** What is still owed, in whole ngwee. */
   outstandingNgwee: number;
+  /** The agreed monthly repayment. This month takes at most that much (and at most what is outstanding). Empty: the whole advance. */
+  repayPerMonthNgwee?: number | null;
+}
+
+/** One advance as the engine was given it. `outstanding` is the most this month can take; `fullOutstanding` is what is really owed. */
+export interface AdvanceTakenIn {
+  id: string;
+  outstanding: number;
+  fullOutstanding: number;
+}
+
+/**
+ * The engine takes an advance as far as pay allows, up to the "outstanding" it is given. To hold an advance to its agreed monthly repayment,
+ * the app gives the engine the smaller of the repayment and what is owed, then puts the real figures back on the advance's line:
+ * outstanding is what was owed, and carried forward is what is still owed after this month. The same function does this for the preview,
+ * the server and the frozen check, so they always agree.
+ */
+export function withAgreedTerms(result: PayResult, takenIn: readonly AdvanceTakenIn[]): PayResult {
+  if (takenIn.every((a) => a.outstanding === a.fullOutstanding)) return result;
+  const full = new Map(takenIn.map((a) => [a.id, a.fullOutstanding]));
+  return {
+    ...result,
+    advances: result.advances.map((line) => {
+      const owed = full.get(line.id);
+      if (owed === undefined) return line;
+      return { ...line, outstanding: owed as typeof line.outstanding, carriedForward: (owed - line.deducted) as typeof line.carriedForward };
+    }),
+  };
 }
 
 export interface BuiltPayRun {
@@ -38,7 +67,7 @@ export interface BuiltPayRun {
   /** The engine's `ruleIdsUsed`. */
   ruleIdsUsed: string[];
   /** Exactly the advances the engine was given, with their outstanding amounts. */
-  advancesTakenIn: { id: string; outstanding: number }[];
+  advancesTakenIn: AdvanceTakenIn[];
   /** The SHA-256 of the figures: `{ result, ruleIdsUsed }`. */
   digest: string;
 }
@@ -147,7 +176,11 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
     return { ok: false, errors: [{ code: 'month', message: copy.payRun.errors.monthInFuture }] };
   }
 
-  const advancesTakenIn = advances.map((a) => ({ id: a.id, outstanding: a.outstandingNgwee }));
+  const advancesTakenIn: AdvanceTakenIn[] = advances.map((a) => ({
+    id: a.id,
+    outstanding: a.repayPerMonthNgwee ? Math.min(a.repayPerMonthNgwee, a.outstandingNgwee) : a.outstandingNgwee,
+    fullOutstanding: a.outstandingNgwee,
+  }));
   let payInput: PayInput;
   try {
     payInput = toPayInput(inputs, worker.workerType, advancesTakenIn);
@@ -170,7 +203,7 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
     return { ok: false, errors: answer.errors.map((e) => ({ code: 'engine' as const, message: e.message })) };
   }
 
-  const result = answer.value;
+  const result = withAgreedTerms(answer.value, advancesTakenIn);
   const ruleIdsUsed = [...result.ruleIdsUsed];
   const rulesUsed = rulesInForce(rules, inputs.month, worker.workerType).map((r) => structuredClone(r));
   const digest = await digestOf({ result, ruleIdsUsed });

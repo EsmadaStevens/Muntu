@@ -81,13 +81,23 @@ describe('Payslip', () => {
     for (const part of [
       'Payslip', 'December 2026', 'Zimba household', 'Mary Banda, Cook', 'Employer-signed record',
       'Basic pay K1,300.00', 'Transport K200.00', 'Test Christmas (25 December 2026, 8 hours) K100.00', 'Gross pay K1,600.00',
-      'Employee share (taken from pay) K65.00', 'Employer share K65.00', 'Paid by the employer, not taken from your pay',
-      'Test fee (paid by the employer, not taken from your pay) K10.00',
+      'Employee share (taken from pay) K65.00', 'Employer share Paid by the employer, not taken from your pay K65.00',
+      'Test fee (employer) K10.00',
       'Loan: asked for K30.00', 'Loan: taken K30.00',
       'Advance 1: outstanding before this month K500.00', "Advance 1: taken from this month's pay K500.00", 'Advance 1: still outstanding after this month K0.00',
       'Net pay', 'Employer total cost', 'Calculated using the rules dated 1 January 2026: Test pension',
       'Payment reference (entered by the employer): REF-1',
     ]) expect(text, part).toContain(part);
+  });
+
+  it('puts "Paid by the employer, not taken from your pay" beside the employer share line and nowhere else', async () => {
+    const markup = html(await dataOf());
+    const note = 'Paid by the employer, not taken from your pay';
+    expect(markup.split(note)).toHaveLength(2);
+    const line = /<div class="line"><dt>Employer share<small class="line-note"> Paid by the employer, not taken from your pay<\/small><\/dt>/;
+    expect(markup).toMatch(line);
+    expect(markup).not.toMatch(/Employee share[^]{0,40}Paid by the employer/);
+    expect(textOf(markup)).not.toMatch(/Test fee \(employer\)[^]{0,10}Paid by/);
   });
 
   it('ends with the exact closing statement', async () => {

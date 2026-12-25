@@ -28,7 +28,7 @@ const src = 'https://www.parliament.gov.zm/test';
 
 /** Markup with the app's own tags and attributes removed. Anything with `<` or `>` left is injected. */
 const strip = (html: string) =>
-  html.replace(/<\/?(article|h1|h3|h4|p|div|dl|dt|dd|span|section|ul|li|button)(?: class="[a-z -]*")?(?: type="button")?(?: onclick="[^"<>]*")?>/g, '');
+  html.replace(/<\/?(article|h1|h3|h4|p|div|dl|dt|dd|span|section|ul|li|button|small)(?: class="[a-z -]*")?(?: type="button")?(?: onclick="[^"<>]*")?>/g, '');
 
 async function hostileShare(bad: string): Promise<FoundShare> {
   const rules: StatutoryRule[] = [

@@ -265,7 +265,7 @@ export const copy = {
     employerShareNote: 'Paid by the employer, not taken from your pay',
     feesHeading: 'Fixed fees',
     fee: (name: string, party: string) =>
-      party === 'employer' ? `${name} (paid by the employer, not taken from your pay)` : `${name} (taken from pay)`,
+      party === 'employer' ? `${name} (employer)` : `${name} (taken from pay)`,
     deductionsHeading: 'Other deductions',
     deductionAskedFor: (label: string) => `${label}: asked for`,
     deductionTaken: (label: string) => `${label}: taken`,

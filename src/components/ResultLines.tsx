@@ -15,10 +15,13 @@ function Value({ amount, missing }: { amount: Amount; missing: 'rate' | 'total' 
   return <span className="money">{formatKwacha(amount)}</span>;
 }
 
-function Line({ label, amount, missing = 'total', total = false }: { label: string; amount: Amount; missing?: 'rate' | 'total'; total?: boolean }) {
+function Line({ label, note, amount, missing = 'total', total = false }: { label: string; note?: string; amount: Amount; missing?: 'rate' | 'total'; total?: boolean }) {
   return (
     <div className={total ? 'line line-total' : 'line'}>
-      <dt>{label}</dt>
+      <dt>
+        {label}
+        {note ? <small className="line-note"> {note}</small> : null}
+      </dt>
       <dd>
         <Value amount={amount} missing={missing} />
       </dd>
@@ -69,9 +72,8 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
               <h4>{c.name}</h4>
               <dl className="lines">
                 <Line label={copy.payResult.employeeShare} amount={c.employee.amount} missing="rate" />
-                <Line label={copy.payResult.employerShare} amount={c.employer.amount} missing="rate" />
+                <Line label={copy.payResult.employerShare} note={copy.payResult.employerShareNote} amount={c.employer.amount} missing="rate" />
               </dl>
-              <p className="line-note">{copy.payResult.employerShareNote}</p>
             </div>
           ))}
         </section>

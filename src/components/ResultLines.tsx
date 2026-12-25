@@ -2,6 +2,7 @@ import type { PayResult, StatutoryRule } from '@muntu/engine';
 import { Fragment } from 'react';
 import { copy } from '@/lib/copy';
 import { formatKwacha } from '@/lib/kwacha';
+import { ruleLines } from '@/lib/ruleLabels';
 
 // Presentational only: no hook, no context, no router. The signed-in payslip, the public payslip (rendered on the
 // server) and the pay-run preview all use it, so the three always show the same lines.
@@ -36,6 +37,7 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
   const holidayNotVerified = result.rateNotVerified.some((r) => r.kind === 'holidayPay');
   const holidayGuardNote = result.rateNotVerified.some((r) => r.kind === 'holidayPay' && r.reason === 'missing');
   const flags = result.flags;
+  const lines = rulesUsed ? ruleLines(rulesUsed, result) : [];
   const flagNotes = ([
     flags.netPayFloorReached ? copy.payResult.flags.netPayFloorReached : null,
     flags.deductionCapExceeded ? copy.payResult.flags.deductionCapExceeded : null,
@@ -143,12 +145,12 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
         </section>
       ) : null}
 
-      {rulesUsed && rulesUsed.length > 0 ? (
+      {lines.length > 0 ? (
         <section>
           <h3>{copy.payResult.rulesHeading}</h3>
           <ul>
-            {rulesUsed.map((r) => (
-              <li key={r.id}>{copy.payResult.rulesDated(r.name, r.effectiveFrom)}</li>
+            {lines.map((l) => (
+              <li key={`${l.label}|${l.dateIso}`}>{copy.payResult.rulesDated(l.label, l.dateIso)}</li>
             ))}
           </ul>
         </section>

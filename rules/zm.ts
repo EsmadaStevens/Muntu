@@ -96,6 +96,19 @@ export const zmRateGuards = [
  * The order lists transport (K200.00) as its own allowance. A pay can meet the minimum with a higher basic
  * pay alone, so a missing transport allowance is not a shortfall, but the live check adds a caution note.
  */
+/**
+ * How a payslip names each rule by its source, by rule name. A contribution has an employee and an employer rule with the same name,
+ * so it shows once. A public holiday is shown only when it was worked, as "<holiday>, Public Holidays Act".
+ */
+export const zmSourceLabels: Record<string, string> = {
+  'Domestic worker minimum wage': 'Domestic worker minimum wage, SI 49 of 2023',
+  'NAPSA contribution': 'NAPSA contribution (employee and employer shares)',
+  'NHIMA contribution': 'NHIMA contribution (employee and employer shares)',
+  'Holiday pay': 'Holiday pay, Employment Code s.75',
+  "Workers' Compensation assessment": "Workers' Compensation assessment (employer pays)",
+};
+export const zmHolidayLabel = (holidayName: string): string => `${holidayName}, Public Holidays Act`;
+
 export const zmSeparateAllowances = [{ component: 'transport' as const, ngwee: 20000 }];
 const LAST_DAY: Record<string, string> = {
   '01': '31', '02': '28', '03': '31', '04': '30', '05': '31', '06': '30',

@@ -86,9 +86,22 @@ describe('Payslip', () => {
       'Test fee (employer) K10.00',
       'Loan: asked for K30.00', 'Loan: taken K30.00',
       'Advance 1: outstanding before this month K500.00', "Advance 1: taken from this month's pay K500.00", 'Advance 1: still outstanding after this month K0.00',
-      'Net pay', 'Employer total cost', 'Calculated using the rules dated 1 January 2026: Test pension',
+      'Net pay', 'Employer total cost', 'Calculated with the rates in force for December 2026.',
       'Payment reference (entered by the employer): REF-1',
     ]) expect(text, part).toContain(part);
+  });
+
+  it('shows one line about the rates instead of the list of rules, though the data still holds every rule', async () => {
+    const d = await dataOf();
+    expect(d.rulesUsed.length).toBeGreaterThan(0);
+    const markup = html(d);
+    const text = textOf(markup);
+    expect(text).toContain('Calculated with the rates in force for December 2026.');
+    expect(text).not.toContain('Rules used');
+    expect(text).not.toContain('Calculated using the rules dated');
+    expect(text).not.toContain('Test holiday pay');
+    expect(markup.match(/Calculated with the rates in force/g)).toHaveLength(1);
+    expect(markup).not.toContain('<h3>Rules used</h3>');
   });
 
   it('puts "Paid by the employer, not taken from your pay" beside the employer share line and nowhere else', async () => {

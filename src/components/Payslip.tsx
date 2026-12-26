@@ -13,7 +13,9 @@ export function Payslip({ data }: { data: PayslipData }) {
       {data.employerName !== null ? <p className="payslip-meta">{data.employerName}</p> : null}
       <p className="payslip-meta">{copy.payslip.worker(data.workerName, data.workerRole)}</p>
       <p className="payslip-record">{copy.payslip.signedRecord}</p>
-      <ResultLines result={data.result} rulesUsed={data.rulesUsed} />
+      {/* The full list of rules stays in the stored data and on the employer's pay-run screen; the payslip shows one line. */}
+      <ResultLines result={data.result} />
+      <p>{copy.payslip.ratesLine(data.month)}</p>
       {data.paymentReference !== null ? (
         <p>
           {copy.payslip.referenceLabel}: <span className="money">{data.paymentReference}</span>

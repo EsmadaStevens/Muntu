@@ -208,6 +208,7 @@ export const copy = {
     month: (monthIso: string) => formatMonth(monthIso),
     worker: (name: string, role: string) => `${name}, ${role}`,
     signedRecord: 'Employer-signed record',
+    ratesLine: (monthIso: string) => `Calculated with the rates in force for ${formatMonth(monthIso)}.`,
     referenceLabel: 'Payment reference (entered by the employer)',
     closing:
       'This is a record signed by the employer. It does not show that any payment was made or that the worker is registered with NAPSA or any other body. Contributions shown are amounts calculated, not amounts paid.',

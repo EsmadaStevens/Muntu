@@ -41,6 +41,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'payRunPage.removeDeduction': [[1], [3]],
   'payRunPage.advanceItem': [[50000, '2026-12-05', 30000], [5, '2026-12-05', 5]],
   'payslip.month': [['2026-11-01']],
+  'payslip.ratesLine': [['2026-11-01'], ['2027-01-01']],
   'payslip.worker': [['Mary Banda', 'Cook']],
   'share.item': [['2026-12-16', '2027-01-15', 'active'], ['2026-12-16', '2027-01-15', 'expired'], ['2026-12-16', '2027-01-15', 'revoked']],
   'whatsapp.advance': [['Mary', 50000, '2026-12-05'], ['Joe', 5, '2027-01-01'], ['Mary', 50000, '2026-12-05', 10000], ['Joe', 5, '2027-01-01', 5]],

@@ -389,6 +389,34 @@ describe('finalising', () => {
     noBadWords();
   });
 
+  it('hides Save draft, Finalise and Delete draft while the question is open, and brings them back on Cancel', async () => {
+    const { user } = setup({ run: draftRow() });
+    await screen.findByText(copy.payResult.gross);
+    const names = [copy.payRunPage.saveDraft, copy.finalise.button, copy.payRunPage.deleteDraft];
+    for (const name of names) expect(screen.getByRole('button', { name })).toBeTruthy();
+    await user.click(finaliseButton());
+    for (const name of names) expect(screen.queryByRole('button', { name }), name).toBeNull();
+    expect(screen.getByRole('button', { name: 'Yes, finalise' })).toBeTruthy();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: copy.finalise.cancel }));
+    for (const name of names) expect(screen.getByRole('button', { name }), name).toBeTruthy();
+  });
+
+  it('the confirm button reads "Yes, finalise", then "Saving..." while it works', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const api = fakeApi({ workers: { list: async () => ok([worker()]) }, payRuns: { finalise: async () => (await gate, failure(copy.errors.network, 'network')) } });
+    const { user } = setup({ api });
+    await ready();
+    await user.click(finaliseButton());
+    expect(confirmButton().textContent).toBe('Yes, finalise');
+    await user.click(confirmButton());
+    expect(confirmButton().textContent).toBe('Saving...');
+    expect(screen.queryByRole('button', { name: copy.payRunPage.saveDraft })).toBeNull();
+    release();
+    expect(await screen.findByText(copy.errors.network)).toBeTruthy();
+    expect(confirmButton().textContent).toBe('Yes, finalise');
+  });
+
   it('does not open for an invalid form, and shows the problems instead', async () => {
     const { api, user } = setup();
     await ready();

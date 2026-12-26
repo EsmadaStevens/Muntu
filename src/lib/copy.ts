@@ -227,7 +227,7 @@ export const copy = {
     button: 'Finalise',
     heading: 'Finalise this pay run?',
     body: 'You cannot change this pay run afterwards.',
-    confirm: 'Confirm and finalise',
+    confirm: 'Yes, finalise',
     cancel: 'Cancel',
     saving: 'Saving...',
     notReady: 'Wait for the figures to show, then try again.',

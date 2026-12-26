@@ -56,7 +56,7 @@ describe('making a link', () => {
     expect(text).toBe(shareMessage({ workerName: 'Mary Banda', month: '2026-11-01', link: linkInput().value, expiresOn: '2027-01-20' }));
     expect(text).toMatch(/^Hello Mary\. Here is your payslip for November 2026: http/);
     expect(text).toMatch(/The link works until 20 January 2027\. I can turn it off at any time\.$/);
-    expect(text).not.toMatch(/K\d/);
+    expect(text.replace(linkInput().value, '')).not.toMatch(/K\d/);
   });
 
   it('copies the link, and hides it for good with "Hide the link"', async () => {

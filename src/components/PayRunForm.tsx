@@ -370,19 +370,21 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
         </p>
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
-      <div className="row">
-        <button type="submit" disabled={busy !== null}>
-          {busy === 'save' ? copy.payRunPage.savingDraft : copy.payRunPage.saveDraft}
-        </button>
-        <button type="button" disabled={busy !== null || finalising} onClick={askToFinalise}>
-          {copy.finalise.button}
-        </button>
-        {draftId !== null ? (
-          <button type="button" className="secondary" disabled={busy !== null} onClick={() => void deleteDraft()}>
-            {busy === 'delete' ? copy.payRunPage.deletingDraft : copy.payRunPage.deleteDraft}
+      {confirming ? null : (
+        <div className="row">
+          <button type="submit" disabled={busy !== null}>
+            {busy === 'save' ? copy.payRunPage.savingDraft : copy.payRunPage.saveDraft}
           </button>
-        ) : null}
-      </div>
+          <button type="button" disabled={busy !== null || finalising} onClick={askToFinalise}>
+            {copy.finalise.button}
+          </button>
+          {draftId !== null ? (
+            <button type="button" className="secondary" disabled={busy !== null} onClick={() => void deleteDraft()}>
+              {busy === 'delete' ? copy.payRunPage.deletingDraft : copy.payRunPage.deleteDraft}
+            </button>
+          ) : null}
+        </div>
+      )}
     </form>
   );
 }

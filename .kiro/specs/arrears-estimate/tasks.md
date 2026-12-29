@@ -26,7 +26,7 @@ Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or wi
   - Requirements: R4, R6, R7.
   - Commit: "arrears-estimate: add the report and its print styles".
 
-- [ ] 5. The screen, the page and the worker-card link
+- [x] 5. The screen, the page and the worker-card link
   - Tests first (Testing Library, fake API, fixed clock): the link on each card with the worker's name in its label; the page reads the worker with the user's token; the form's defaults, errors together with focus on the first, the pay periods, the three ticks per month, "Tick all for this month", "None were paid" and "Mark everything as paid"; the estimate appears and changes as inputs change; the engine is not called while inputs are invalid; a worker not found; a worker who started this month; nothing is saved or sent (the fake API's other calls are never made); Print calls `window.print`.
   - Add `ArrearsForm.tsx`, `ArrearsScreen.tsx`, `src/app/workers/[id]/arrears/page.tsx`, and the link in `WorkerList.tsx`.
   - Requirements: R1, R2, R3.4, R7, R8.

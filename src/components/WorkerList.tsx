@@ -77,6 +77,11 @@ export function WorkerList() {
                       {copy.workerList.runPayLink}
                     </Link>
                   </p>
+                  <p>
+                    <Link className="button secondary" href={`/workers/${w.id}/arrears`} aria-label={copy.arrears.linkFor(w.name)}>
+                      {copy.arrears.linkText}
+                    </Link>
+                  </p>
                 </article>
               ))}
               <p>

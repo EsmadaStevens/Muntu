@@ -109,6 +109,12 @@ describe('WorkerList', () => {
     expect(run.getAttribute('href')).toBe('/pay-runs/new?worker=w7');
     expect(run.textContent).toBe(copy.workerList.runPayLink);
   });
+  it('gives each worker a "Check past contributions" link that names the worker', async () => {
+    renderWithProviders(<WorkerList />, { api: apiWith([worker({ id: 'w7' })]) });
+    const link = await screen.findByRole('link', { name: copy.arrears.linkFor('Mary Banda') });
+    expect(link.getAttribute('href')).toBe('/workers/w7/arrears');
+    expect(link.textContent).toBe(copy.arrears.linkText);
+  });
   it('shows the guard line only for a worker marked as a guard or watchperson', async () => {
     renderWithProviders(<WorkerList />, { api: apiWith([worker({ isGuard: true }), worker({ id: 'w2', name: 'Joe', isGuard: false })]) });
     const mary = (await screen.findByRole('heading', { name: 'Mary Banda' })).closest('article')!;

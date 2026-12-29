@@ -14,7 +14,7 @@ Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or wi
   - Requirements: R3, R8.1, R8.2.
   - Commit: "arrears-estimate: work out the estimate month by month with the engine".
 
-- [ ] 3. Inputs and checks
+- [x] 3. Inputs and checks
   - Tests first: defaults (from = later of the start month and 2024-01, to = last month); a start before 2024-01; a from month before 2024-01 refused; to after last month, from after to, more than 60 months; the pay periods built from the pay history; a history that starts after the from month asks for an earlier period; amounts in kwacha (`1,300.50`) read to whole ngwee; every message names its field and several show together; a worker who started this month.
   - Add `src/lib/arrearsInput.ts`.
   - Requirements: R2.

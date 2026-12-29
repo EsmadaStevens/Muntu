@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENCY_CLAIMS, ARREARS_WORDS, BANNED, STATUS_CODES } from '../test/wording';
+import { AGENCY_CLAIMS, ARREARS_WORDS, BANNED, STATUS_CODES, arrearsProblems } from '../test/wording';
 import { copy } from './copy';
 import type { KwachaError } from './kwacha';
 
@@ -44,6 +44,22 @@ const SAMPLES: Record<string, unknown[][]> = {
   'payslip.ratesLine': [['2026-11-01'], ['2027-01-01']],
   'payslip.worker': [['Mary Banda', 'Cook']],
   'share.item': [['2026-12-16', '2027-01-15', 'active'], ['2026-12-16', '2027-01-15', 'expired'], ['2026-12-16', '2027-01-15', 'revoked']],
+  'arrears.linkFor': [['Mary Banda']],
+  'arrears.heading': [['Mary Banda']],
+  'arrears.errors.periodFromInvalid': [[1], [3]],
+  'arrears.periodHeading': [[1], [2]],
+  'arrears.removePeriod': [[1], [2]],
+  'arrears.paid.tick': [['2025-03-01', 'NAPSA'], ['2026-01-01', "Workers' Compensation"]],
+  'arrears.paid.tickAllFor': [['2025-03-01']],
+  'arrears.summary.headline': [[0], [123456], [5]],
+  'arrears.summary.byScheme': [['NAPSA']],
+  'arrears.summary.monthsIncluded': [[0], [1], [24]],
+  'arrears.summary.leftOutItem': [['2025-03-01', 'NAPSA']],
+  'arrears.summary.markedPaid': [[1], [5]],
+  'arrears.monthHeading': [['2025-03-01']],
+  'arrears.grossUsed': [[130000], [5]],
+  'arrears.rulesDated': [['NAPSA', '2026-01-01']],
+  'arrears.printRange': [['2025-01-01', '2025-12-01', 1], ['2025-01-01', '2025-12-01', 7]],
   'whatsapp.advance': [['Mary', 50000, '2026-12-05'], ['Joe', 5, '2027-01-01'], ['Mary', 50000, '2026-12-05', 10000], ['Joe', 5, '2027-01-01', 5]],
   'advances.terms': [[null], [10000], [5]],
   'advances.cancelled': [['2026-12-16']],
@@ -107,8 +123,28 @@ describe('copy', () => {
     for (const { path, text } of sentences) for (const re of AGENCY_CLAIMS) expect(text, `${path} ${re}`).not.toMatch(re);
   });
 
-  it('has no arrears-style wording', () => {
-    for (const { path, text } of sentences) for (const re of ARREARS_WORDS) expect(text, `${path} ${re}`).not.toMatch(re);
+  it('has no arrears-style wording outside the arrears block', () => {
+    for (const { path, text } of sentences.filter((s) => !s.path.startsWith('arrears.'))) for (const re of ARREARS_WORDS) expect(text, `${path} ${re}`).not.toMatch(re);
+  });
+
+  it('keeps the arrears block to its set phrases: no "you owe", "owed", "official", "proof" or "verified", and exposure, penalty and assessment only in the set phrases', () => {
+    const block = sentences.filter((s) => s.path.startsWith('arrears.'));
+    expect(block.length).toBeGreaterThan(40);
+    for (const { path, text } of block) expect(arrearsProblems(text), path).toEqual([]);
+  });
+
+  it('has the exact headline and penalty sentence', () => {
+    expect(copy.arrears.summary.headline(123456)).toBe('Estimated exposure: K1,234.56');
+    expect(copy.arrears.penalty).toBe('NAPSA charges a late penalty on unpaid contributions. Muntu does not calculate penalties. NAPSA makes the final assessment.');
+    expect(copy.arrears.closing).toBe('This is an estimate from the figures you entered. It does not show what has been paid.');
+    expect(copy.arrears.summary.leftOutHeading).toBe('Left out: rate not verified');
+  });
+
+  it('uses the words exposure, penalty and assessment only inside the arrears block', () => {
+    const outside = sentences.filter((s) => !s.path.startsWith('arrears.'));
+    for (const { path, text } of outside) expect(text, path).not.toMatch(/\b(exposure|penalt(y|ies)|assessment)\b/i);
+    const inside = sentences.filter((s) => s.path.startsWith('arrears.')).filter((s) => /\b(exposure|penalt(y|ies)|assessment)\b/i.test(s.text));
+    expect(inside.map((s) => s.path).sort()).toEqual(['arrears.penalty', 'arrears.summary.headline#0', 'arrears.summary.headline#1', 'arrears.summary.headline#2']);
   });
 
   it('shows no status code or database wording', () => {
@@ -165,6 +201,41 @@ describe('copy', () => {
 });
 
 // The word checks must be able to fail. Each sample is a sentence the checks must reject.
+describe('the arrears wording scan', () => {
+  const caught = (text: string) => arrearsProblems(text).length > 0;
+  it.each([
+    'You owe K500.00.',
+    'Amount owed: K500.00',
+    'Your NAPSA assessment is K500.00.',
+    'Estimated arrears: K500.00',
+    'An official estimate',
+    'This is verified.',
+    'A late penalty of K50.00 applies.',
+    'The exposure is K500.00.',
+    'Proof of payment',
+    'NAPSA approved this estimate.',
+    'Muntu files with NAPSA.',
+    'Estimated exposure: K500.00 You owe this.',
+    'Muntu works out the final assessment.',
+  ])('catches: %s', (text) => {
+    expect(caught(text)).toBe(true);
+  });
+  it.each([
+    'Estimated exposure: K500.00',
+    'Estimated exposure: K1,234.56',
+    'NAPSA charges a late penalty on unpaid contributions. Muntu does not calculate penalties. NAPSA makes the final assessment.',
+    'Rate not verified',
+    'This is an estimate from the figures you entered. It does not show what has been paid.',
+    'March 2025: NAPSA',
+  ])('accepts: %s', (text) => {
+    expect(arrearsProblems(text)).toEqual([]);
+  });
+  it('the set phrases do not let the banned words in anywhere else', () => {
+    expect(caught('Estimated exposure: K500.00. Your exposure is high.')).toBe(true);
+    expect(caught('NAPSA charges a late penalty on unpaid contributions. Muntu does not calculate penalties. NAPSA makes the final assessment. Pay the penalty.')).toBe(true);
+  });
+});
+
 describe('the word checks catch bad sentences', () => {
   const bad = (re: RegExp[], text: string) => re.some((r) => r.test(text));
   it.each([

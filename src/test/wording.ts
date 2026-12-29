@@ -33,3 +33,27 @@ export const FORBIDDEN_FIELDS = /phone|mobile|nrc|national.?registration|passpor
 export function wordProblems(text: string): string[] {
   return [...BANNED, ...AGENCY_CLAIMS, ...ARREARS_WORDS, ...STATUS_CODES].filter((re) => re.test(text)).map((re) => String(re));
 }
+/**
+ * The scan for the arrears estimate's own text. The words "exposure", "penalty" and "assessment" are allowed only inside its set phrases;
+ * "you owe", "owed", "official", "proof" and "verified" (outside "rate not verified") are never allowed.
+ */
+export const ARREARS_SET_PHRASES = [
+  /Estimated exposure(: K\d{1,3}(,\d{3})*\.\d{2})?/g,
+  /NAPSA charges a late penalty on unpaid contributions\. Muntu does not calculate penalties\. NAPSA makes the final assessment\./g,
+];
+export const ARREARS_BANNED = [
+  /\bowe[sd]?\b/i,
+  /\bofficial(ly)?\b/i,
+  /\bproof\b/i,
+  /(?<!\bnot\s+)\bverified\b/i,
+  /\barrears?\b/i,
+  /\bexposure\b/i,
+  /\bpenalt(y|ies)\b/i,
+  /\bassessment\b/i,
+  /\bfine[sd]?\b/i,
+];
+/** Every pattern the text breaks, after the set phrases are taken out. An empty list is a pass. */
+export function arrearsProblems(text: string): string[] {
+  const stripped = ARREARS_SET_PHRASES.reduce((t, re) => t.replace(re, ' '), text);
+  return [...BANNED, ...AGENCY_CLAIMS, ...STATUS_CODES, ...ARREARS_BANNED].filter((re) => re.test(stripped)).map((re) => String(re));
+}

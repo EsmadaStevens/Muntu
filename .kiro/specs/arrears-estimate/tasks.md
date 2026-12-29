@@ -2,7 +2,7 @@
 
 Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or with the code, and `npm run build`, then `npm run typecheck`, then `npm test` before every commit. Nothing is pushed or deployed without your go-ahead. If a task needs a table, a migration, an engine change or server code, I stop and ask first.
 
-- [ ] 1. Wording: the `arrears` text and its scan
+- [x] 1. Wording: the `arrears` text and its scan
   - Tests first: `arrearsProblems` catches "You owe K500.00", "Your NAPSA assessment", "Estimated arrears", "official estimate", "This is verified" and accepts the set phrases; the old scan still bans "arrears", "exposure", "penalty" and "assessment" in every other sentence; every function in `copy.arrears` has a sample.
   - Add `copy.arrears` (headings, field labels, errors that name the field, the headline, the gap note, the closing sentences, the scheme names, the link text) and the scan in `src/test/wording.ts`; update `copy.test.ts`.
   - Requirements: R5, R4.5.

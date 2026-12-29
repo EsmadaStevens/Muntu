@@ -475,6 +475,8 @@ async function main() {
       const ok = await get(good.token);
       must(ok.status === 200, `A good link answered ${ok.status}`);
       must(ok.body.includes('Employer-signed record') && ok.body.includes('RLS check worker'), 'A good link did not show the payslip');
+      must(ok.body.includes('Calculated with the rates in force for June 2026.') && !ok.body.includes('Rules used'), 'The payslip does not show the one line about the rates, or still lists the rules');
+      must(ok.body.includes('Employer signature') && ok.body.includes('print-only'), 'The payslip has no signature lines');
       const answers = [ok, await get(expired.token), await get(revoked.token), await get(fresh().token)];
       for (const a of answers) for (const [name, value] of Object.entries(ROUTE_HEADERS)) must(a.headers.get(name) === value, `The ${name} header was ${a.headers.get(name)}`);
       for (const a of answers) {

@@ -32,7 +32,7 @@ Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or wi
   - Requirements: R1, R2, R3.4, R7, R8.
   - Commit: "arrears-estimate: add the screen and the link on each worker".
 
-- [ ] 6. README, hand-off and final verification
+- [x] 6. README, hand-off and final verification
   - A clean `npm ci`, then build, typecheck and tests; `git status` clean; no new file in `migrations/`, `packages/engine/` or `scripts/`.
   - Add an "Arrears estimate" section to `README.md` and `.kiro/specs/arrears-estimate/handoff.md` (what is done, what is not verified: the employer's pay and ticks, the 2024 and 2027 NAPSA ceilings, Workers' Compensation through `calculatePay`; no penalties).
   - Requirements: R9.

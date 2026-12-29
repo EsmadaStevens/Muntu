@@ -2,7 +2,7 @@
 
 Muntu ("person" in Bemba) helps households in Lusaka, Zambia employ workers legally and fairly.
 
-Status: sign-in, household set-up, workers, advances, pay runs, payslips (printable, with expiring share links) and a public payslip page. Preview is deployed; production gets it when `main` is pushed.
+Status: sign-in, household set-up, workers, advances, pay runs, payslips (printable, with expiring share links), a public payslip page, and an estimate of past contributions that may not have been paid. Preview is deployed; production gets it when `main` is pushed.
 
 ## Structure
 
@@ -139,6 +139,18 @@ Created by the migrations from `20261221100000` on. Money is whole ngwee. Row le
 ### `test:rls`, extended
 
 `npm run test:rls -- --confirm preview` now has 22 checks: the original 14 plus advances, drafts, finalise being server-only, the frozen row as the user and as the operator, advance terms and cancelling, share limits and revoking, and the deployed route (status, headers and the policy, with identical 404 pages). The route check uses `RLS_PREVIEW_SITE` or the default preview site and refuses anything that is not an `https` amplify.app address with "preview" in its name.
+
+## Arrears estimate
+
+"Check past contributions" on each worker card (`/workers/<id>/arrears`) shows an **estimate** of NAPSA, NHIMA and Workers' Compensation contributions that may not have been paid. It is an *estimated exposure*, never "what you owe" and never an assessment. It adds **no table, migration or server code**: it reads the worker as the other pages do, and everything else runs in the browser. Nothing is saved or sent.
+
+- **Inputs.** From and to month (from no earlier than January 2024, where the NAPSA rates held here begin; to no later than last month; at most 60 months), the pay for the period as editable pay periods (pre-filled from the pay history; if the history starts after the first month the form asks for the earlier pay), and three "Already paid" ticks per month (NAPSA, NHIMA, Workers' Compensation) with "Tick all for this month", "None were paid" and "Mark everything as paid". The ticks are the employer's own statements and are not checked.
+- **Figures.** `src/lib/arrearsEstimate.ts` works each month out on its own: the engine's `estimateArrears` for NAPSA and NHIMA, the engine's `calculatePay` (its fixed-fee line) for Workers' Compensation, with the same NAPSA guards the pay run uses (`withholdRules` in `src/lib/payRun.ts`). It only adds the engine's whole-ngwee figures. Gross pay is basic plus other pay, so holiday pay, advances and other deductions are not included.
+- **Left out of the total.** A scheme ticked as paid, a scheme in a month where its rate is missing or not verified (shown as "Rate not verified" and listed by month and scheme), and a month the engine could not work out. The month's other schemes still count.
+- **What it shows.** A summary first (the headline "Estimated exposure: K__", the split by scheme and by employee and employer share, the months included, the months left out, and the penalty sentence), then one block per month, the dates of the rules used, and "This is an estimate from the figures you entered. It does not show what has been paid."
+- **Penalties.** Not calculated: "NAPSA charges a late penalty on unpaid contributions. Muntu does not calculate penalties. NAPSA makes the final assessment."
+- **Wording.** The words "exposure", "penalty" and "assessment" are allowed only inside the `copy.arrears` block, in its set phrases (`arrearsProblems` in `src/test/wording.ts`); everywhere else they stay banned, and "you owe", "owed", "official", "proof" and "verified" are banned inside it.
+- **Print.** The report has the payslip's `payslip` class plus `estimate`, so the payslip's print rules apply (they sit in the marked block of `globals.css` and are copied to `payslipCss.ts`). The form and buttons are hidden on paper and one line states the range and how many scheme-months were marked as paid.
 
 ## Keep-alive
 

@@ -21,6 +21,7 @@ describe('rules/zm.ts and zm.sources.md', () => {
     const verified = zmRules.filter((r) => r.verified);
     expect(verified.map((r) => r.id).sort()).toEqual([
       'zm-holidaypay-2020-01',
+      'zm-maxdeduction-none-2020-01',
       'zm-minwage-domestic-2024-01',
       'zm-napsa-ee-2024-01',
       'zm-napsa-ee-2025-01',
@@ -36,7 +37,7 @@ describe('rules/zm.ts and zm.sources.md', () => {
     ]);
     for (const r of verified) {
       expect(r.verifiedBy, r.id).toBe('Esmada Zimba');
-      expect(r.verifiedAt, r.id).toBe(['zm-napsa-ee-2025-01', 'zm-napsa-er-2025-01', 'zm-napsa-ee-2026-01', 'zm-napsa-er-2026-01'].includes(r.id) ? '2026-12-22' : '2026-12-21');
+      expect(r.verifiedAt, r.id).toBe(['zm-napsa-ee-2025-01', 'zm-napsa-er-2025-01', 'zm-napsa-ee-2026-01', 'zm-napsa-er-2026-01'].includes(r.id) ? '2026-12-22' : r.id === 'zm-maxdeduction-none-2020-01' ? '2026-12-26' : '2026-12-21');
     }
     expect(zmRules.filter((r) => r.kind === 'publicHoliday' && r.verified)).toEqual([]);
   });

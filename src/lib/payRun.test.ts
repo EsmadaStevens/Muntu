@@ -380,6 +380,28 @@ describe('with the real rules file (verified on 2026-12-21 and 2026-12-22)', () 
     expect(nhima(b).employee.amount).toBe(1500);
   });
 
+  describe('the deduction limit (Employment Code s.68: no statutory cap)', () => {
+    it('is a verified rule in force, so the result no longer says the limit is not verified', async () => {
+      const b = await real('2026-06-01', 150000, { inputs: inputs({ month: '2026-06-01', basicNgwee: 150000, otherPay: [], otherDeductions: [{ label: 'Loan', amountNgwee: 10000 }] }) });
+      expect(b.result.flags.deductionLimitNotVerified).toBe(false);
+      expect(b.result.deductionCap).toMatchObject({ ruleId: 'zm-maxdeduction-none-2020-01' });
+      expect(b.ruleIdsUsed).toContain('zm-maxdeduction-none-2020-01');
+      expect(b.result.otherDeductions[0]).toMatchObject({ requested: 10000, deducted: 10000, excess: 0 });
+      expect(b.result.flags.deductionCapExceeded).toBe(false);
+    });
+    it('puts no cap on a large deduction, but pay never goes below zero', async () => {
+      const b = await real('2026-06-01', 150000, { inputs: inputs({ month: '2026-06-01', basicNgwee: 150000, otherPay: [], otherDeductions: [{ label: 'Loan', amountNgwee: 9_000_000 }] }) });
+      const line = b.result.otherDeductions[0]!;
+      expect(line.deducted + line.excess).toBe(9_000_000);
+      expect(b.result.netPay).toBe(0);
+      expect(b.result.flags).toMatchObject({ deductionCapExceeded: false, netPayFloorReached: true, deductionLimitNotVerified: false });
+    });
+    it('applies to a short-term worker as well', async () => {
+      const b = await real('2026-06-01', 150000, { worker: { workerType: 'shortTerm', startDate: '2024-01-01' } });
+      expect(b.result.flags.deductionLimitNotVerified).toBe(false);
+    });
+  });
+
   describe('NAPSA ceilings', () => {
     it('2025: capped at K34,164.00 of pay, so at most K1,708.20 each side', async () => {
       const below = await real('2025-06-01', 3_416_400);
@@ -448,7 +470,8 @@ describe('with the real rules file (verified on 2026-12-21 and 2026-12-22)', () 
 
   it('the rules this file holds verify as the owner said, and the holidays do not', () => {
     const verifiedIds = zmRules.filter((r) => r.verified).map((r) => r.id).sort();
-    expect(verifiedIds).toHaveLength(13);
+    expect(verifiedIds).toHaveLength(14);
+    expect(verifiedIds).toContain('zm-maxdeduction-none-2020-01');
     expect(verifiedIds).toContain('zm-minwage-domestic-2024-01');
     expect(verifiedIds).toContain('zm-holidaypay-2020-01');
     expect(zmRules.filter((r) => r.kind === 'publicHoliday').every((r) => !r.verified)).toBe(true);

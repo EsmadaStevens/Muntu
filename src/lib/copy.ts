@@ -310,7 +310,6 @@ export const copy = {
     flags: {
       netPayFloorReached: 'Deductions were limited so that pay did not go below zero.',
       deductionCapExceeded: 'The deductions were more than the limit allows, so some were not taken.',
-      deductionLimitNotVerified: 'The limit on deductions is not verified, so no limit was applied.',
       employeeFeeSkippedZeroPay: 'No fee was taken from pay because gross pay was zero.',
     },
   },

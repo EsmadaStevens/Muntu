@@ -16,6 +16,7 @@ describe('ruleLines', () => {
       'NHIMA contribution (employee and employer shares)',
       'Holiday pay, Employment Code s.75',
       "Workers' Compensation assessment, SI 13 of 2021 (employer pays)",
+      'Deduction limit, Employment Code s.68 (no statutory cap)',
     ]);
   });
 

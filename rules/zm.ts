@@ -106,6 +106,7 @@ export const zmSourceLabels: Record<string, string> = {
   'NHIMA contribution': 'NHIMA contribution (employee and employer shares)',
   'Holiday pay': 'Holiday pay, Employment Code s.75',
   "Workers' Compensation assessment": "Workers' Compensation assessment, SI 13 of 2021 (employer pays)",
+  'Deduction limit (no statutory cap)': 'Deduction limit, Employment Code s.68 (no statutory cap)',
 };
 /** "Independence Day, Public Holidays Act". The holiday's own name always comes first; with no name it is just the Act. */
 export const zmHolidayLabel = (holidayName: string): string => (holidayName.trim() === '' ? 'Public Holidays Act' : `${holidayName.trim()}, Public Holidays Act`);
@@ -228,7 +229,30 @@ const workersCompensation: StatutoryRule[] = [
   },
 ];
 
-export const zmRules: StatutoryRule[] = [...minimumWage, ...napsa, ...nhima, ...holidayPay, ...workersCompensation, ...publicHolidays];
+/**
+ * Employment Code, section 68 and section 69: the Code lists what an employer may deduct and bans a deduction for providing or keeping
+ * the job, but sets NO cap on the total deducted or on the monthly recovery of an advance (it is "on the terms agreed", section 68(1)(c)).
+ * Verified by Esmada Zimba on 2026-12-26. The engine's `maxDeduction` rule needs an amount, so "no statutory cap" is held as the largest
+ * amount the engine can hold. Deductions are still limited by the net-pay floor (pay never goes below zero), which is our own safeguard.
+ * Starts on 2020-01-01 by decision, like the holiday pay rule.
+ */
+const NO_CAP = 9_007_199_254_740_991;
+const deductionLimit: StatutoryRule[] = [
+  {
+    id: 'zm-maxdeduction-none-2020-01',
+    name: 'Deduction limit (no statutory cap)',
+    kind: 'maxDeduction',
+    fixedAmount: ngwee(NO_CAP),
+    appliesTo: HOUSEHOLD_ANY,
+    effectiveFrom: '2020-01-01',
+    sourceUrl: EMPLOYMENT_CODE_SOURCE,
+    verified: true,
+    verifiedAt: '2026-12-26',
+    verifiedBy: 'Esmada Zimba',
+  },
+];
+
+export const zmRules: StatutoryRule[] = [...minimumWage, ...napsa, ...nhima, ...holidayPay, ...workersCompensation, ...deductionLimit, ...publicHolidays];
 
 /**
  * Rules the app needs in force for a household with a regular worker. A requirement may name a

@@ -159,6 +159,12 @@ describe('Payslip', () => {
     expect(text).toContain('s.75(4)(b) uses 240 hours; not yet supported.');
   });
 
+  it('says nothing about the limit on deductions, even on a result stored with the old flag', async () => {
+    const d = await dataOf();
+    const old = { ...d, result: { ...d.result, flags: { ...d.result.flags, deductionLimitNotVerified: true } } };
+    expect(textOf(html(old))).not.toMatch(/limit on deductions|not verified, so no limit/);
+  });
+
   it('shows the flag notes in plain words', async () => {
     const d = await dataOf(GOOD, { ...INPUTS, otherDeductions: [{ label: 'Loan', amountNgwee: 9_000_000 }] });
     expect(textOf(html(d))).toContain('Deductions were limited so that pay did not go below zero.');

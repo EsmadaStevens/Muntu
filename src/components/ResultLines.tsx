@@ -55,7 +55,6 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
   const flagNotes = ([
     flags.netPayFloorReached ? copy.payResult.flags.netPayFloorReached : null,
     flags.deductionCapExceeded ? copy.payResult.flags.deductionCapExceeded : null,
-    flags.deductionLimitNotVerified ? copy.payResult.flags.deductionLimitNotVerified : null,
     flags.employeeFeeSkippedZeroPay ? copy.payResult.flags.employeeFeeSkippedZeroPay : null,
   ] as (string | null)[]).filter((n): n is string => n !== null);
 

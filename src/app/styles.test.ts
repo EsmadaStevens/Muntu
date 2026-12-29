@@ -316,6 +316,14 @@ describe('the payslip stylesheet', () => {
     expect(print).not.toMatch(/font-size:\s*[\d.]+(px|em|rem|%)/);
     expect(print).toMatch(/body \{[^}]*font-size: 1\dpt/);
   });
+  it('styles the arrears estimate with tokens only, and prints its summary on white with a black edge', () => {
+    const screenPart = PAYSLIP_CSS.split('@media print')[0]!;
+    for (const sel of ['.estimate-summary', '.estimate-headline', '.estimate-month', '.estimate-penalty']) expect(screenPart, sel).toContain(sel + ' {');
+    expect(screenPart).toMatch(/\.estimate-summary \{[^}]*var\(--color-panel\)/);
+    const print = PAYSLIP_CSS.split('@media print')[1]!;
+    expect(print).toMatch(/\.estimate-summary \{[^}]*background: white;[^}]*border: 1px solid black;/);
+    expect(print).toMatch(/\.estimate-headline \{\s*font-size: 1[0-9]pt;/);
+  });
   it('hides the signature lines on screen and shows them only in the print rules', () => {
     const [screenPart, printPart] = PAYSLIP_CSS.split('@media print');
     expect(screenPart).toMatch(/\.print-only \{\s*display: none;/);

@@ -20,7 +20,7 @@ Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or wi
   - Requirements: R2.
   - Commit: "arrears-estimate: check the range, the pay periods and the paid months".
 
-- [ ] 4. The report and its print styles
+- [x] 4. The report and its print styles
   - Tests first: the report shows the summary first (headline, split by scheme and by employee and employer share, months included, months left out by month and scheme, scheme-months marked paid, the penalty sentence), then one block per month with the schemes' shares on separate lines, "Rate not verified" in the caution style, "Marked as paid", the totals, the rule dates and both closing sentences exactly; it uses no hook or context; the wording scan passes for every state; the `.estimate` print rules hide the form, buttons and navigation and keep blocks whole; `payslipCss.ts` still equals the marked block.
   - Add `ArrearsReport.tsx`, the `.estimate` rules in the marked block of `globals.css`, regenerate `payslipCss.ts`.
   - Requirements: R4, R6, R7.

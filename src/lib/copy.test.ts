@@ -57,6 +57,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.summary.leftOutItem': [['2025-03-01', 'NAPSA']],
   'arrears.summary.markedPaid': [[1], [5]],
   'arrears.monthHeading': [['2025-03-01']],
+  'arrears.rangeLine': [['2025-03-01', '2026-11-01']],
   'arrears.grossUsed': [[130000], [5]],
   'arrears.rulesDated': [['NAPSA', '2026-01-01']],
   'arrears.printRange': [['2025-01-01', '2025-12-01', 1], ['2025-01-01', '2025-12-01', 7]],

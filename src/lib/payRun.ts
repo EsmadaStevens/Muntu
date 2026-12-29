@@ -111,6 +111,27 @@ export interface RateGuard {
   effectiveTo?: string;
 }
 
+/**
+ * The rules left after the guards have been applied for one month and one gross pay: a guard that matches takes out every rule of its
+ * kind and name, so the engine reports it as missing ("rate not verified") and the figures that depend on it are empty. The pay run and
+ * the arrears estimate both use this, so they cannot disagree.
+ */
+export function withholdRules(
+  rules: readonly StatutoryRule[],
+  guards: readonly RateGuard[],
+  facts: { /** `YYYY-MM-01`. */ month: string; gross: number; isGuard?: boolean; holidaysWorked?: number },
+): StatutoryRule[] {
+  const inWindow = (g: RateGuard) => (g.effectiveFrom === undefined || facts.month >= g.effectiveFrom) && (g.effectiveTo === undefined || facts.month <= g.effectiveTo);
+  const withheld = guards.filter(
+    (g) =>
+      inWindow(g) &&
+      ((g.withholdWhenGrossAbove !== undefined && facts.gross > g.withholdWhenGrossAbove) ||
+        (g.withholdForGuardWithHolidays === true && facts.isGuard === true && (facts.holidaysWorked ?? 0) > 0)),
+  );
+  if (withheld.length === 0) return [...rules];
+  return rules.filter((r) => !withheld.some((g) => g.kind === r.kind && g.ruleName === r.name));
+}
+
 export interface BuildArgs {
   inputs: PayRunInputs;
   worker: WorkerFacts;
@@ -192,10 +213,14 @@ export async function buildPayRun(args: BuildArgs): Promise<BuildResult> {
   if (answer.ok) {
     // Gross pay does not depend on any contribution rule, so the first answer says whether a guard applies.
     const gross = answer.value.gross;
-    const inWindow = (g: RateGuard) => (g.effectiveFrom === undefined || inputs.month >= g.effectiveFrom) && (g.effectiveTo === undefined || inputs.month <= g.effectiveTo);
-    const withheld = (args.guards ?? []).filter((g) => inWindow(g) && ((g.withholdWhenGrossAbove !== undefined && gross > g.withholdWhenGrossAbove) || (g.withholdForGuardWithHolidays === true && worker.isGuard === true && inputs.holidaysWorked.length > 0)));
-    if (withheld.length > 0) {
-      rules = rules.filter((r) => !withheld.some((g) => g.kind === r.kind && g.ruleName === r.name));
+    const kept = withholdRules(rules, args.guards ?? [], {
+      month: inputs.month,
+      gross,
+      isGuard: worker.isGuard === true,
+      holidaysWorked: inputs.holidaysWorked.length,
+    });
+    if (kept.length !== rules.length) {
+      rules = kept;
       answer = calculatePay(payInput, rules, month, { requirements: [...requirements] });
     }
   }

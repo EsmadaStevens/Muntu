@@ -8,7 +8,7 @@ Status: **approved** (2026-12-29). Six tasks. One commit each, tests first or wi
   - Requirements: R5, R4.5.
   - Commit: "arrears-estimate: add the wording and its scan".
 
-- [ ] 2. The estimate (pure)
+- [x] 2. The estimate (pure)
   - Tests first (real rules and small made-up rules): totals equal the engine; an unverified scheme is left out and listed by month and scheme while the month's other schemes count; the 2025 and 2026 NAPSA ceilings; a NAPSA guard month; Workers' Compensation by month from the engine; ticked schemes and the tick-all shortcut; a range of one month; pay periods that change mid-range; an error from the engine becomes an `error` month.
   - Pull the guard step out of `buildPayRun` into `withholdRules` (same behaviour; the existing pay-run tests must pass unchanged). Add `src/lib/arrearsEstimate.ts`.
   - Requirements: R3, R8.1, R8.2.

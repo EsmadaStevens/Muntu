@@ -354,6 +354,43 @@ button.secondary:hover:not(:disabled) {
   margin: 0 0 var(--space-3);
 }
 
+.estimate-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.estimate-paid-run {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel);
+  border-radius: var(--radius-sm);
+}
+
+.estimate-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.estimate-table caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+.estimate-table th,
+.estimate-table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.estimate-table th:first-child,
+.estimate-table tbody td[colspan] {
+  text-align: left;
+}
+
 .estimate-penalty {
   margin: var(--space-3) 0 0;
   font-weight: 600;
@@ -503,6 +540,21 @@ button.secondary:hover:not(:disabled) {
     font-size: 14pt;
   }
 
+  .estimate-table.print-only {
+    display: table;
+    font-size: 10pt;
+  }
+
+  .estimate-table tr {
+    break-inside: avoid;
+  }
+
+  .estimate-table th,
+  .estimate-table td {
+    padding: 0 4pt;
+    border-bottom: 1px solid black;
+  }
+
   .caution {
     color: black;
     background: white;
@@ -521,4 +573,34 @@ button.secondary:hover:not(:disabled) {
   background: var(--color-panel);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+.paid-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--space-2);
+}
+.paid-table th,
+.paid-table td {
+  height: 44px;
+  padding: 0 var(--space-1);
+  text-align: center;
+  border-bottom: 1px solid var(--color-border);
+}
+.paid-table th[scope='row'] {
+  text-align: left;
+  font-weight: 600;
+}
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--color-link);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.pay-line {
+  margin: var(--space-2) 0;
 }

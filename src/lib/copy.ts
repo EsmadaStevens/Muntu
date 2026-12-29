@@ -2,10 +2,19 @@
 // Plain English, short sentences, kwacha as K1,300.00. Nothing here says a figure is guaranteed,
 // compliant, legal, approved or correct, and nothing says Muntu files with or is approved by
 // NAPSA, NHIMA, ZRA, the Workers' Compensation Fund or the Ministry of Labour.
-import { formatDate, formatMonth } from './dates';
+import { MONTH_NAMES, formatDate, formatMonth } from './dates';
 import { formatKwacha, type KwachaError } from './kwacha';
 
 const money = (ngwee: number) => formatKwacha(ngwee);
+
+/** "3 months marked as fully paid and 2 schemes in other months", or either part alone. */
+function paidPhrase(fullMonths: number, otherSchemes: number): string {
+  const months = `${fullMonths} ${fullMonths === 1 ? 'month' : 'months'} marked as fully paid`;
+  const schemes = `${otherSchemes} ${otherSchemes === 1 ? 'scheme' : 'schemes'}`;
+  if (fullMonths > 0 && otherSchemes > 0) return `${months} and ${schemes} in other months`;
+  if (fullMonths > 0) return months;
+  return `${schemes} marked as paid`;
+}
 
 export const copy = {
   appName: 'Muntu',
@@ -218,12 +227,18 @@ export const copy = {
     periodHeading: (n: number) => `Pay period ${n}`,
     addPeriod: 'Add a pay period',
     removePeriod: (n: number) => `Remove pay period ${n}`,
+    periodLine: (money: string, fromIso: string) => `${money} from ${formatMonth(fromIso)}`,
+    edit: 'Edit',
+    editPeriod: (n: number) => `Edit pay period ${n}`,
     earlierPayAsk: 'The pay recorded starts after the first month of the estimate. Enter the pay from that month.',
     paid: {
       heading: 'Already paid',
       hint: 'Tick what you say was already paid. Muntu does not check this with anyone. A paid scheme is left out of that month.',
       tick: (monthIso: string, scheme: string) => `${scheme}, ${formatMonth(monthIso)}: already paid`,
       tickAll: 'Tick all for this month',
+      all: 'All',
+      monthColumn: 'Month',
+      tableCaption: 'Contributions already paid, by month',
       tickAllFor: (monthIso: string) => `Tick all for ${formatMonth(monthIso)}`,
       none: 'None were paid',
       everything: 'Mark everything as paid',
@@ -239,14 +254,16 @@ export const copy = {
       headline: (ngwee: number) => `Estimated exposure: ${money(ngwee)}`,
       bySchemeHeading: 'By scheme',
       byScheme: (scheme: string) => scheme,
+      total: 'Total',
       employeeTotal: 'Employee shares in total',
       employerTotal: 'Employer shares in total',
       errorsHeading: 'Could not be worked out',
       monthsIncluded: (n: number) => (n === 1 ? '1 month included' : `${n} months included`),
       leftOutHeading: 'Left out: rate not verified',
-      leftOutItem: (monthIso: string, scheme: string) => `${formatMonth(monthIso)}: ${scheme}`,
+      leftOutItem: (scheme: string, fromIso: string, toIso: string, months: number) =>
+        months === 1 ? `${scheme}: ${formatMonth(fromIso)}` : `${scheme}: ${formatMonth(fromIso)} to ${formatMonth(toIso)} (${months} months)`,
       leftOutNote: 'These are not in this total.',
-      markedPaid: (n: number) => (n === 1 ? '1 scheme in 1 month was marked as paid and is left out.' : `${n} schemes in some months were marked as paid and are left out.`),
+      markedPaid: (fullMonths: number, otherSchemes: number) => `${paidPhrase(fullMonths, otherSchemes)}. They are left out of the total.`,
       allPaid: 'Everything in this range was marked as paid.',
       nothingCounted: 'No month could be counted, so there is no figure to show.',
     },
@@ -260,8 +277,17 @@ export const copy = {
     penalty: 'NAPSA charges a late penalty on unpaid contributions. Muntu does not calculate penalties. NAPSA makes the final assessment.',
     closing: 'This is an estimate from the figures you entered. It does not show what has been paid.',
     print: 'Print or save as PDF',
-    printRange: (fromIso: string, toIso: string, paidSchemes: number) =>
-      `Months ${formatMonth(fromIso)} to ${formatMonth(toIso)}. ${paidSchemes === 1 ? '1 scheme in 1 month' : `${paidSchemes} schemes in some months`} marked as paid.`,
+    printRange: (fromIso: string, toIso: string, fullMonths: number, otherSchemes: number) =>
+      `Months ${formatMonth(fromIso)} to ${formatMonth(toIso)}.${fullMonths + otherSchemes > 0 ? ` ${paidPhrase(fullMonths, otherSchemes)}.` : ''}`,
+    monthByMonth: 'Show month by month',
+    paidRun: (fromIso: string, toIso: string) => {
+      const a = Number(fromIso.slice(5, 7));
+      const b = Number(toIso.slice(5, 7));
+      if (fromIso.slice(0, 7) === toIso.slice(0, 7)) return `${formatMonth(fromIso)}: all marked as paid`;
+      if (fromIso.slice(0, 4) === toIso.slice(0, 4)) return `${MONTH_NAMES[a - 1]}\u2013${MONTH_NAMES[b - 1]} ${fromIso.slice(0, 4)}: all marked as paid`;
+      return `${formatMonth(fromIso)}\u2013${formatMonth(toIso)}: all marked as paid`;
+    },
+    table: { month: 'Month', total: 'Month total', paidShort: 'Paid', gapShort: 'Rate not verified', errorShort: 'Not worked out', caption: 'Estimate by month' },
   },
 
   /** The public payslip page, opened from a link. */

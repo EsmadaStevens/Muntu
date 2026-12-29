@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { SCHEMES, monthRange, paidKey, type SchemeKey } from '@/lib/arrearsEstimate';
 import { monthKeys, type ArrearsValues, type PeriodValues } from '@/lib/arrearsInput';
 import { copy } from '@/lib/copy';
-import { MONTH_NAMES } from '@/lib/dates';
+import { MONTH_NAMES, formatMonth } from '@/lib/dates';
+import { formatKwacha, parseKwacha } from '@/lib/kwacha';
 import { KwachaField } from './KwachaField';
 
 const A = copy.arrears;
@@ -71,9 +73,12 @@ function MonthYear({ id, label, year, month, years, error, onYear, onMonth }: {
 
 /** The range, the pay periods and the "already paid" ticks. It checks nothing itself: the screen does, and passes the errors in. */
 export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, years }: ArrearsFormProps) {
+  // Pay periods that arrive filled in (from the worker's pay) show as one line. Periods the user adds or edits stay open.
+  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set(values.periods.flatMap((p, i) => (p.basic.trim() !== '' ? [i] : []))));
   const set = (patch: Partial<ArrearsValues>) => onValues({ ...values, ...patch });
   const setPeriod = (i: number, patch: Partial<PeriodValues>) => set({ periods: values.periods.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const months = range ? monthRange(range.from, range.to) : [];
+  const periodStart = (p: PeriodValues) => `${p.fromYear}-${p.fromMonth.padStart(2, '0')}-01`;
   const toggle = (key: string, on: boolean) => {
     const next = new Set(paid);
     if (on) next.add(key);
@@ -108,28 +113,50 @@ export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, yea
       <p className="field-hint">{A.payHint}</p>
       {errors.periods ? <p className="field-error">{errors.periods}</p> : null}
       {values.periods.some((p) => p.basic.trim() === '') && !errors.periods ? <p role="note">{A.earlierPayAsk}</p> : null}
-      {values.periods.map((p, i) => (
-        <div className="pay-item" key={i}>
-          <h3>{A.periodHeading(i + 1)}</h3>
-          <MonthYear
-            id={`period-${i}-from`}
-            label={A.fields.periodFrom}
-            year={p.fromYear}
-            month={p.fromMonth}
-            years={years}
-            error={errors[`periods.${i}.from`]}
-            onYear={(v) => setPeriod(i, { fromYear: v })}
-            onMonth={(v) => setPeriod(i, { fromMonth: v })}
-          />
-          <KwachaField id={`period-${i}-basic`} label={A.fields.basic} value={p.basic} onChange={(v) => setPeriod(i, { basic: v })} error={errors[`periods.${i}.basic`]} />
-          <KwachaField id={`period-${i}-other`} label={A.fields.other} value={p.other} onChange={(v) => setPeriod(i, { other: v })} error={errors[`periods.${i}.other`]} />
-          {values.periods.length > 1 ? (
-            <button type="button" className="secondary" onClick={() => set({ periods: values.periods.filter((_, j) => j !== i) })}>
-              {A.removePeriod(i + 1)}
-            </button>
-          ) : null}
-        </div>
-      ))}
+      {values.periods.map((p, i) => {
+        const basic = parseKwacha(p.basic);
+        const other = parseKwacha(p.other);
+        const hasError = Object.keys(errors).some((k) => k.startsWith(`periods.${i}.`));
+        if (collapsed.has(i) && basic.ok && p.fromYear !== '' && p.fromMonth !== '' && !hasError) {
+          return (
+            <p className="pay-line" key={i}>
+              {A.periodLine(formatKwacha(basic.ngwee + (other.ok ? other.ngwee : 0)), periodStart(p))} {'\u00b7'}{' '}
+              <button type="button" className="link" aria-label={A.editPeriod(i + 1)} onClick={() => setCollapsed(new Set([...collapsed].filter((c) => c !== i)))}>
+                {A.edit}
+              </button>
+            </p>
+          );
+        }
+        return (
+          <div className="pay-item" key={i}>
+            <h3>{A.periodHeading(i + 1)}</h3>
+            <MonthYear
+              id={`period-${i}-from`}
+              label={A.fields.periodFrom}
+              year={p.fromYear}
+              month={p.fromMonth}
+              years={years}
+              error={errors[`periods.${i}.from`]}
+              onYear={(v) => setPeriod(i, { fromYear: v })}
+              onMonth={(v) => setPeriod(i, { fromMonth: v })}
+            />
+            <KwachaField id={`period-${i}-basic`} label={A.fields.basic} value={p.basic} onChange={(v) => setPeriod(i, { basic: v })} error={errors[`periods.${i}.basic`]} />
+            <KwachaField id={`period-${i}-other`} label={A.fields.other} value={p.other} onChange={(v) => setPeriod(i, { other: v })} error={errors[`periods.${i}.other`]} />
+            {values.periods.length > 1 ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  set({ periods: values.periods.filter((_, j) => j !== i) });
+                  setCollapsed(new Set([...collapsed].filter((c) => c !== i).map((c) => (c > i ? c - 1 : c))));
+                }}
+              >
+                {A.removePeriod(i + 1)}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
       <p>
         <button
           type="button"
@@ -152,20 +179,46 @@ export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, yea
               {A.paid.everything}
             </button>
           </div>
-          {months.map((month) => (
-            <fieldset key={month}>
-              <legend>{A.monthHeading(month)}</legend>
-              {SCHEMES.map((scheme: SchemeKey) => (
-                <label className="choice" key={scheme}>
-                  <input type="checkbox" checked={paid.has(paidKey(month, scheme))} onChange={(e) => toggle(paidKey(month, scheme), e.target.checked)} aria-label={A.paid.tick(month, A.schemes[scheme])} />
-                  {A.schemes[scheme]}
-                </label>
+          <table className="paid-table" aria-label={A.paid.tableCaption}>
+            <thead>
+              <tr>
+                <th scope="col">{A.paid.monthColumn}</th>
+                {SCHEMES.map((scheme: SchemeKey) => (
+                  <th scope="col" key={scheme}>
+                    {A.schemes[scheme]}
+                  </th>
+                ))}
+                <th scope="col">{A.paid.all}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((month) => (
+                <tr key={month}>
+                  <th scope="row">{formatMonth(month)}</th>
+                  {SCHEMES.map((scheme: SchemeKey) => (
+                    <td key={scheme}>
+                      <input type="checkbox" checked={paid.has(paidKey(month, scheme))} onChange={(e) => toggle(paidKey(month, scheme), e.target.checked)} aria-label={A.paid.tick(month, A.schemes[scheme])} />
+                    </td>
+                  ))}
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={monthKeys(month).every((k) => paid.has(k))}
+                      aria-label={A.paid.tickAllFor(month)}
+                      onChange={(e) => {
+                        const next = new Set(paid);
+                        for (const k of monthKeys(month)) {
+                          if (e.target.checked) next.add(k);
+                          else next.delete(k);
+                        }
+                        onPaid(next);
+                      }}
+                    />
+                  </td>
+                </tr>
               ))}
-              <button type="button" className="secondary" aria-label={A.paid.tickAllFor(month)} onClick={() => onPaid(new Set([...paid, ...monthKeys(month)]))}>
-                {A.paid.tickAll}
-              </button>
-            </fieldset>
-          ))}
+            </tbody>
+          </table>
         </section>
       ) : null}
     </div>

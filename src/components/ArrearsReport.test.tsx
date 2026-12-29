@@ -65,13 +65,14 @@ describe('rate not verified', () => {
   const html = render({ rules: unverified('NHIMA contribution') });
   const t = text(html);
   it('shows "Rate not verified" in the caution style for that scheme in every month, and leaves it out of the total', () => {
-    expect(html.match(/class="caution">Rate not verified</g)).toHaveLength(3);
+    // once in the month-by-month detail and once in the print table
+    expect(html.match(/class="caution">Rate not verified</g)).toHaveLength(6);
     expect(t).toContain('Estimated exposure: K540.00');
     expect(t).toContain('3 months included');
   });
   it('lists the months and schemes left out, with the sentence that they are not in the total', () => {
     expect(t).toContain('Left out: rate not verified');
-    for (const m of ['March 2025: NHIMA', 'April 2025: NHIMA', 'May 2025: NHIMA']) expect(t).toContain(m);
+    expect(t).toContain('NHIMA: March 2025 to May 2025 (3 months)');
     expect(t).toContain('These are not in this total.');
   });
   it('never shows a figure for the scheme left out, and never colours it green', () => {
@@ -85,7 +86,7 @@ describe('what was ticked as paid', () => {
     const html = render({ paid: new Set([paidKey('2025-04-01', 'napsa')]) });
     const t = text(html);
     expect(t).toContain('Marked as paid by the employer');
-    expect(t).toContain('1 scheme in 1 month was marked as paid and is left out.');
+    expect(t).toContain('1 scheme marked as paid. They are left out of the total.');
     expect(t).toContain('Estimated exposure: K460.00');
   });
   it('when everything is ticked, says so and shows K0.00, and prints the range line with the count', () => {
@@ -95,7 +96,39 @@ describe('what was ticked as paid', () => {
     expect(t).toContain('Everything in this range was marked as paid.');
     expect(t).toContain('Estimated exposure: K0.00');
     expect(t).not.toContain('No month could be counted');
-    expect(html).toContain('<p class="print-only">Months March 2025 to May 2025. 9 schemes in some months marked as paid.</p>');
+    expect(html).toContain('<p class="print-only">Months March 2025 to May 2025. 3 months marked as fully paid.</p>');
+  });
+});
+
+describe('the short version', () => {
+  it('hides the month by month detail behind a closed details element', () => {
+    const html = render();
+    expect(html).toContain('<details class="no-print estimate-details"><summary>Show month by month</summary>');
+    expect(html).not.toMatch(/<details[^>]* open/);
+  });
+  it('merges consecutive fully paid months into one line', () => {
+    const paid = new Set(['2025-03-01', '2025-04-01', '2025-05-01'].flatMap((m) => (['napsa', 'nhima', 'wcfcb'] as const).map((k) => paidKey(m, k))));
+    const t = text(render({ paid, to: '2025-07-01' }));
+    expect(t).toContain('March\u2013May 2025: all marked as paid');
+    expect(t).toContain('3 months marked as fully paid');
+  });
+  it('adds the schemes in other months to the wording', () => {
+    const paid = new Set([
+      ...['2025-03-01', '2025-04-01'].flatMap((m) => (['napsa', 'nhima', 'wcfcb'] as const).map((k) => paidKey(m, k))),
+      paidKey('2025-06-01', 'napsa'),
+      paidKey('2025-07-01', 'nhima'),
+    ]);
+    const t = text(render({ paid, to: '2025-07-01' }));
+    expect(t).toContain('2 months marked as fully paid and 2 schemes in other months');
+  });
+  it('has a print table with one row per month, the scheme columns, and a total row', () => {
+    const html = render();
+    const table = html.slice(html.indexOf('<table class="print-only estimate-table">'), html.indexOf('</table>'));
+    expect(table.match(/<tbody>.*<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(3);
+    for (const h of ['Month', 'NAPSA', 'NHIMA', "Workers&#x27; Compensation", 'Month total']) expect(table).toContain(h);
+    expect(table).toContain('<tfoot>');
+    expect(text(table)).toContain('March 2025 K170.00 K30.00 K10.00 K210.00');
+    expect(text(table)).toContain('Total K510.00 K90.00 K30.00 K630.00');
   });
 });
 

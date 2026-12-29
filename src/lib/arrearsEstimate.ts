@@ -41,6 +41,8 @@ export interface Cell {
 export interface MonthEstimate {
   /** `YYYY-MM-01`. */
   month: string;
+  /** The month's estimated schemes, employee and employer shares together (whole ngwee). 0 when none is estimated. */
+  total: number;
   /** Basic plus other pay for the month, or `null` when the pay could not be read. */
   gross: number | null;
   cells: Record<SchemeKey, Cell>;
@@ -58,8 +60,12 @@ export interface ArrearsSummary {
   leftOut: { month: string; scheme: SchemeKey }[];
   /** Schemes in months the engine could not work out. */
   errors: { month: string; scheme: SchemeKey }[];
-  /** How many schemes in how many months the employer ticked as paid. */
+  /** How many schemes (in all months) the employer ticked as paid. */
   paidCount: number;
+  /** Months where the employer ticked all three schemes. */
+  fullyPaidMonths: number;
+  /** Schemes ticked as paid in months that are not fully paid. */
+  otherPaidSchemes: number;
   /** Every scheme in every month was ticked as paid. */
   allPaid: boolean;
   /** Nothing is in the total, and not because everything was ticked as paid. */
@@ -126,7 +132,7 @@ export function estimateForWorker(args: ArrearsArgs): ArrearsView {
 
     if (!period || gross === null || !Number.isSafeInteger(gross) || !Number.isSafeInteger(period.basicNgwee) || period.basicNgwee < 0 || period.otherNgwee < 0 || !Number.isSafeInteger(period.otherNgwee)) {
       cells = allCells('error');
-      months.push({ month, gross: null, cells: applyPaid(cells, month, args.paid) });
+      months.push(withTotal({ month, gross: null, cells: applyPaid(cells, month, args.paid) }));
       continue;
     }
 
@@ -170,10 +176,19 @@ export function estimateForWorker(args: ArrearsArgs): ArrearsView {
     } catch {
       cells = allCells('error');
     }
-    months.push({ month, gross, cells: applyPaid(cells, month, args.paid) });
+    months.push(withTotal({ month, gross, cells: applyPaid(cells, month, args.paid) }));
   }
 
   return { months, summary: summarise(months), ruleDates: { napsa: [...ruleDates.napsa].sort(), nhima: [...ruleDates.nhima].sort(), wcfcb: [...ruleDates.wcfcb].sort() } };
+}
+
+function withTotal(m: Omit<MonthEstimate, 'total'>): MonthEstimate {
+  let total = 0;
+  for (const key of SCHEMES) {
+    const c = m.cells[key];
+    if (c.status === 'estimated') total += (c.employee ?? 0) + (c.employer ?? 0);
+  }
+  return { ...m, total };
 }
 
 /** A scheme ticked as paid is left out of that month, whatever the engine said. */
@@ -192,11 +207,13 @@ function summarise(months: readonly MonthEstimate[]): ArrearsSummary {
   const leftOut: ArrearsSummary['leftOut'] = [];
   const errors: ArrearsSummary['errors'] = [];
   let paidCount = 0;
+  let fullyPaidMonths = 0;
   let cellCount = 0;
   let included = 0;
   let counted = 0;
   for (const m of months) {
     let any = false;
+    if (SCHEMES.every((key) => m.cells[key].status === 'paid')) fullyPaidMonths += 1;
     for (const key of SCHEMES) {
       const c = m.cells[key];
       cellCount += 1;
@@ -232,7 +249,47 @@ function summarise(months: readonly MonthEstimate[]): ArrearsSummary {
     leftOut,
     errors,
     paidCount,
+    fullyPaidMonths,
+    otherPaidSchemes: paidCount - fullyPaidMonths * SCHEMES.length,
     allPaid,
     nothingCounted: counted === 0 && !allPaid,
   };
+}
+/** A line of the month-by-month list: one month, or a run of months that were all marked as paid in every scheme. */
+export type MonthRow = { kind: 'month'; month: MonthEstimate } | { kind: 'paid'; from: string; to: string; count: number };
+
+/** The months as rows. Consecutive months that are fully paid (all three schemes ticked) become one row. */
+export function monthRows(months: readonly MonthEstimate[]): MonthRow[] {
+  const rows: MonthRow[] = [];
+  for (const m of months) {
+    const fullyPaid = SCHEMES.every((key) => m.cells[key].status === 'paid');
+    const last = rows[rows.length - 1];
+    if (fullyPaid && last && last.kind === 'paid' && nextMonth(last.to) === m.month) {
+      last.to = m.month;
+      last.count += 1;
+    } else if (fullyPaid) rows.push({ kind: 'paid', from: m.month, to: m.month, count: 1 });
+    else rows.push({ kind: 'month', month: m });
+  }
+  return rows;
+}
+
+const nextMonth = (iso: string): string => monthRange(iso, `${Number(iso.slice(0, 4)) + 1}-12-01`)[1]!;
+
+/** The schemes left out for a gap, with consecutive months of one scheme joined: "NHIMA, March 2025 to May 2025". */
+export function groupGaps(leftOut: readonly { month: string; scheme: SchemeKey }[]): { scheme: SchemeKey; from: string; to: string; count: number }[] {
+  const out: { scheme: SchemeKey; from: string; to: string; count: number }[] = [];
+  for (const scheme of SCHEMES) {
+    const months = leftOut.filter((x) => x.scheme === scheme).map((x) => x.month).sort();
+    let run: { scheme: SchemeKey; from: string; to: string; count: number } | null = null;
+    for (const month of months) {
+      if (run && nextMonth(run.to) === month) {
+        run.to = month;
+        run.count += 1;
+      } else {
+        run = { scheme, from: month, to: month, count: 1 };
+        out.push(run);
+      }
+    }
+  }
+  return out;
 }

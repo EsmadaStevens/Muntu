@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
-import { SCHEMES, type ArrearsView, type Cell, type SchemeKey } from '@/lib/arrearsEstimate';
+import { SCHEMES, groupGaps, monthRows, type ArrearsView, type Cell, type SchemeKey } from '@/lib/arrearsEstimate';
 import { copy } from '@/lib/copy';
 import { formatKwacha } from '@/lib/kwacha';
 
-// Presentational only: no hook, no context, no router. It shows what the estimate gave and works nothing out. On paper it uses the
-// payslip's print rules (it carries the same `payslip` class, plus `estimate`).
+// Presentational only: no hook, no context, no router. It shows what the estimate gave and works nothing out. On screen the month-by-month
+// detail sits behind a closed <details>. On paper the detail is hidden and one compact table is shown instead. The article carries the
+// payslip's class (plus `estimate`), so the payslip's print rules apply.
 
 const A = copy.arrears;
 const schemeName = (key: SchemeKey) => A.schemes[key];
@@ -44,6 +45,17 @@ function CellLines({ scheme, cell }: { scheme: SchemeKey; cell: Cell }) {
   );
 }
 
+/** One cell of the compact table: the scheme's two shares together, or the short words. */
+function TableCell({ cell }: { cell: Cell }) {
+  if (cell.status === 'estimated') return <td className="money">{formatKwacha((cell.employee ?? 0) + (cell.employer ?? 0))}</td>;
+  if (cell.status === 'paid') return <td>{A.table.paidShort}</td>;
+  return (
+    <td>
+      <span className="caution">{cell.status === 'gap' ? A.table.gapShort : A.table.errorShort}</span>
+    </td>
+  );
+}
+
 export interface ArrearsReportProps {
   workerName: string;
   /** `YYYY-MM-01`. */
@@ -54,19 +66,18 @@ export interface ArrearsReportProps {
 
 export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps) {
   const s = view.summary;
+  const rows = monthRows(view.months);
+  const gaps = groupGaps(s.leftOut);
+  const errorGaps = groupGaps(s.errors);
   return (
     <article className="payslip estimate">
       <h1>{A.heading(workerName)}</h1>
       <p className="payslip-meta">{A.rangeLine(from, to)}</p>
-      <p className="print-only">{A.printRange(from, to, s.paidCount)}</p>
+      <p className="print-only">{A.printRange(from, to, s.fullyPaidMonths, s.otherPaidSchemes)}</p>
 
       <section className="estimate-summary">
         <h2>{A.summary.heading}</h2>
-        {s.allPaid ? (
-          <p>{A.summary.allPaid}</p>
-        ) : s.nothingCounted ? (
-          <p>{A.summary.nothingCounted}</p>
-        ) : null}
+        {s.allPaid ? <p>{A.summary.allPaid}</p> : s.nothingCounted ? <p>{A.summary.nothingCounted}</p> : null}
         <p className="estimate-headline">{A.summary.headline(s.total)}</p>
         <p>{A.summary.monthsIncluded(s.monthsIncluded)}</p>
 
@@ -92,44 +103,96 @@ export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps
           </div>
         </dl>
 
-        {s.leftOut.length > 0 ? (
+        {gaps.length > 0 ? (
           <div>
             <h3>{A.summary.leftOutHeading}</h3>
             <ul>
-              {s.leftOut.map((x) => (
-                <li key={`${x.month}${x.scheme}`}>{A.summary.leftOutItem(x.month, schemeName(x.scheme))}</li>
+              {gaps.map((g) => (
+                <li key={`${g.scheme}${g.from}`}>{A.summary.leftOutItem(schemeName(g.scheme), g.from, g.to, g.count)}</li>
               ))}
             </ul>
             <p>{A.summary.leftOutNote}</p>
           </div>
         ) : null}
-        {s.errors.length > 0 ? (
+        {errorGaps.length > 0 ? (
           <div>
             <h3>{A.summary.errorsHeading}</h3>
             <ul>
-              {s.errors.map((x) => (
-                <li key={`${x.month}${x.scheme}`}>{A.summary.leftOutItem(x.month, schemeName(x.scheme))}</li>
+              {errorGaps.map((g) => (
+                <li key={`${g.scheme}${g.from}`}>{A.summary.leftOutItem(schemeName(g.scheme), g.from, g.to, g.count)}</li>
               ))}
             </ul>
             <p>{A.summary.leftOutNote}</p>
           </div>
         ) : null}
-        {s.paidCount > 0 && !s.allPaid ? <p>{A.summary.markedPaid(s.paidCount)}</p> : null}
+        {s.paidCount > 0 && !s.allPaid ? <p>{A.summary.markedPaid(s.fullyPaidMonths, s.otherPaidSchemes)}</p> : null}
         <p className="estimate-penalty">{A.penalty}</p>
       </section>
 
-      {view.months.map((m) => (
-        <section className="estimate-month" key={m.month}>
-          <h3>{A.monthHeading(m.month)}</h3>
-          {m.gross !== null ? <p className="line-note">{A.grossUsed(m.gross)}</p> : null}
-          {SCHEMES.map((key) => (
-            <div key={key}>
-              <h4>{schemeName(key)}</h4>
-              <CellLines scheme={key} cell={m.cells[key]} />
-            </div>
-          ))}
-        </section>
-      ))}
+      <details className="no-print estimate-details">
+        <summary>{A.monthByMonth}</summary>
+        {rows.map((row) =>
+          row.kind === 'paid' ? (
+            <p key={row.from} className="estimate-paid-run">
+              {A.paidRun(row.from, row.to)}
+            </p>
+          ) : (
+            <section className="estimate-month" key={row.month.month}>
+              <h3>{A.monthHeading(row.month.month)}</h3>
+              {row.month.gross !== null ? <p className="line-note">{A.grossUsed(row.month.gross)}</p> : null}
+              {SCHEMES.map((key) => (
+                <div key={key}>
+                  <h4>{schemeName(key)}</h4>
+                  <CellLines scheme={key} cell={row.month.cells[key]} />
+                </div>
+              ))}
+            </section>
+          ),
+        )}
+      </details>
+
+      <table className="print-only estimate-table">
+        <caption>{A.table.caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{A.table.month}</th>
+            {SCHEMES.map((key) => (
+              <th scope="col" key={key}>
+                {schemeName(key)}
+              </th>
+            ))}
+            <th scope="col">{A.table.total}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) =>
+            row.kind === 'paid' ? (
+              <tr key={row.from}>
+                <td colSpan={5}>{A.paidRun(row.from, row.to)}</td>
+              </tr>
+            ) : (
+              <tr key={row.month.month}>
+                <th scope="row">{A.monthHeading(row.month.month)}</th>
+                {SCHEMES.map((key) => (
+                  <TableCell key={key} cell={row.month.cells[key]} />
+                ))}
+                <td className="money">{formatKwacha(row.month.total)}</td>
+              </tr>
+            ),
+          )}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">{A.summary.total}</th>
+            {SCHEMES.map((key) => (
+              <td className="money" key={key}>
+                {formatKwacha(s.byScheme[key].employee + s.byScheme[key].employer)}
+              </td>
+            ))}
+            <td className="money">{formatKwacha(s.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
 
       <section>
         <h3>{A.ratesHeading}</h3>

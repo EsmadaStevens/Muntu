@@ -222,3 +222,12 @@ To **change the token**, set `KEEPALIVE_TOKEN` again with `var set`, deploy, and
 ## Licence
 
 MIT. See `LICENSE`.
+
+### Short layout (added after review)
+
+- "Already paid" is one compact table: a row per month, ticks for NAPSA, NHIMA and Workers' Compensation, and an "All" tick per row. "None were paid" and "Mark everything as paid" stay.
+- Pay periods that arrive filled in show as one line ("K1,500.00 from April 2026 · Edit"). Added and edited periods stay open.
+- Errors and the red "Please fix" box show only after the user changes something.
+- The report shows the summary, then "Show month by month" (a closed `<details>`). Consecutive fully paid months merge into one line ("April–June 2026: all marked as paid"). Left-out gaps are grouped into month ranges per scheme.
+- Print: the summary and one table (month, NAPSA, NHIMA, Workers' Compensation, month total) with a total row. The month by month detail does not print.
+- Wording: "3 months marked as fully paid and 2 schemes in other months".

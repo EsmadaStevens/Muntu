@@ -24,6 +24,7 @@ const setup = (w: WorkerWithPay = worker(), api = fakeApi({ workers: { list: asy
   renderWithProviders(<ArrearsScreen workerId={w.id} />, { api, ...opts });
   return { api, user };
 };
+const edit = (user: ReturnType<typeof userEvent.setup>, n = 1) => user.click(screen.getByRole('button', { name: copy.arrears.editPeriod(n) }));
 const select = (id: string) => document.getElementById(id) as HTMLSelectElement;
 const headline = () => screen.getByText(/^Estimated exposure: /).textContent!;
 const bodyText = () => document.body.textContent ?? '';
@@ -37,12 +38,15 @@ const kwacha = (ngwee: number) => `K${(ngwee / 100).toLocaleString('en-US', { mi
 
 describe('the starting values', () => {
   it('starts at the worker\'s start month and ends last month, with the pay from the pay history', async () => {
-    setup();
+    const { user } = setup();
     await screen.findByText(copy.arrears.intro);
     expect(select('fromMonth').value).toBe('3');
     expect(select('fromMonth-year').value).toBe('2025');
     expect(select('toMonth').value).toBe('11');
     expect(select('toMonth-year').value).toBe('2026');
+    expect(screen.getByText(/K1,500\.00 from March 2025/)).toBeTruthy();
+    expect(screen.queryByLabelText(copy.arrears.fields.basic)).toBeNull();
+    await edit(user);
     expect((screen.getByLabelText(copy.arrears.fields.basic) as HTMLInputElement).value).toBe('1300.00');
     expect((screen.getByLabelText(copy.arrears.fields.other) as HTMLInputElement).value).toBe('200.00');
   });
@@ -80,6 +84,7 @@ describe('the estimate', () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
     const before = headline();
+    await edit(user);
     const basic = screen.getByLabelText(copy.arrears.fields.basic);
     await user.clear(basic);
     await user.type(basic, '2000');
@@ -110,6 +115,7 @@ describe('the checks', () => {
     await screen.findByText(/^Estimated exposure: /);
     fireEvent.change(select('fromMonth-year'), { target: { value: '2026' } });
     fireEvent.change(select('fromMonth'), { target: { value: '12' } });
+    await edit(user);
     await user.clear(screen.getByLabelText(copy.arrears.fields.basic));
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(copy.arrears.missing)).toBeTruthy();
@@ -125,7 +131,7 @@ describe('the checks', () => {
     expect(await screen.findByText(copy.arrears.earlierPayAsk)).toBeTruthy();
     expect(screen.queryByText(/^Estimated exposure: /)).toBeNull();
     const basics = screen.getAllByLabelText(copy.arrears.fields.basic);
-    expect(basics).toHaveLength(2);
+    expect(basics).toHaveLength(1);
     await user.type(basics[0]!, '1200');
     expect(await screen.findByText(/^Estimated exposure: /)).toBeTruthy();
     expect(screen.queryByText(copy.arrears.earlierPayAsk)).toBeNull();
@@ -136,10 +142,11 @@ describe('the checks', () => {
     await screen.findByText(/^Estimated exposure: /);
     expect(screen.queryByRole('button', { name: copy.arrears.removePeriod(1) })).toBeNull();
     await user.click(screen.getByRole('button', { name: copy.arrears.addPeriod }));
-    expect(screen.getAllByLabelText(copy.arrears.fields.basic)).toHaveLength(2);
+    expect(screen.getAllByLabelText(copy.arrears.fields.basic)).toHaveLength(1);
     expect(screen.getByRole('alert')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: copy.arrears.removePeriod(2) }));
-    expect(screen.getAllByLabelText(copy.arrears.fields.basic)).toHaveLength(1);
+    expect(screen.queryByLabelText(copy.arrears.fields.basic)).toBeNull();
+    expect(screen.getByRole('button', { name: copy.arrears.editPeriod(1) })).toBeTruthy();
     expect(await screen.findByText(/^Estimated exposure: /)).toBeTruthy();
   });
 
@@ -157,13 +164,60 @@ describe('the checks', () => {
   });
 });
 
+describe('the short version', () => {
+  it('shows no error before the user changes anything, then shows them together', async () => {
+    setup(worker({ startDate: '2025-01-05', payChanges: [pay('2025-06-01', 150000)] }));
+    await screen.findByText(copy.arrears.earlierPayAsk);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.querySelector('.field-error')).toBeNull();
+    fireEvent.change(select('toMonth'), { target: { value: '10' } });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('keeps the month by month detail closed until asked', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    const details = document.querySelector('details.estimate-details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText('Show month by month')).toBeTruthy();
+  });
+
+  it('merges fully paid months into one line', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    for (const m of ['2025-04-01', '2025-05-01', '2025-06-01']) fireEvent.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor(m) }));
+    await waitFor(() => expect(screen.getAllByText(copy.arrears.paidRun('2025-04-01', '2025-06-01')).length).toBeGreaterThan(0));
+    expect(screen.getByText(copy.arrears.summary.markedPaid(3, 0))).toBeTruthy();
+  });
+
+  it('puts a filled pay period on one line, opens it with Edit, and keeps a new period open', async () => {
+    const { user } = setup();
+    await screen.findByText(/^Estimated exposure: /);
+    expect(screen.getByText(/K1,500\.00 from March 2025/)).toBeTruthy();
+    await edit(user);
+    expect(screen.getByLabelText(copy.arrears.fields.basic)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.arrears.editPeriod(1) })).toBeNull();
+  });
+
+  it('ticks all three schemes for a month from the All box, and clears them again', async () => {
+    const { user } = setup();
+    await screen.findByText(/^Estimated exposure: /);
+    const all = screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor('2025-05-01') }) as HTMLInputElement;
+    await user.click(all);
+    for (const s of ['NAPSA', 'NHIMA', "Workers' Compensation"]) expect((screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2025-05-01', s) }) as HTMLInputElement).checked).toBe(true);
+    await user.click(all);
+    await screen.findByText('21 months included');
+  });
+});
+
 describe('already paid', () => {
-  it('has three ticks for every month and a tick-all button for each', async () => {
+  it('has three ticks and an All tick for every month, in one table with a row per month', async () => {
     setup(worker({ startDate: '2026-09-01', payChanges: [pay('2026-09-01', 130000)] }));
     await screen.findByText(/^Estimated exposure: /);
+    expect(within(screen.getByRole('table', { name: copy.arrears.paid.tableCaption })).getAllByRole('row')).toHaveLength(4);
     for (const month of ['2026-09-01', '2026-10-01', '2026-11-01']) {
       for (const scheme of ['NAPSA', 'NHIMA', "Workers' Compensation"]) expect(screen.getByRole('checkbox', { name: copy.arrears.paid.tick(month, scheme) })).toBeTruthy();
-      expect(screen.getByRole('button', { name: copy.arrears.paid.tickAllFor(month) })).toBeTruthy();
+      expect(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor(month) })).toBeTruthy();
     }
   });
 
@@ -173,7 +227,7 @@ describe('already paid', () => {
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2025-04-01', 'NAPSA') }));
     const paid = new Set([paidKey('2025-04-01', 'napsa')]);
     await waitFor(() => expect(headline()).toBe(`Estimated exposure: ${kwacha(direct({ paid }).summary.total)}`));
-    expect(screen.getByText(copy.arrears.summary.markedPaid(1))).toBeTruthy();
+    expect(screen.getByText(copy.arrears.summary.markedPaid(0, 1))).toBeTruthy();
     expect(screen.getByText('21 months included')).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2025-04-01', 'NAPSA') }));
     await waitFor(() => expect(headline()).toBe(`Estimated exposure: ${kwacha(direct().summary.total)}`));
@@ -182,12 +236,12 @@ describe('already paid', () => {
   it('"Tick all for this month" leaves that month out, and "None were paid" clears it', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
-    await user.click(screen.getByRole('button', { name: copy.arrears.paid.tickAllFor('2025-05-01') }));
+    await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor('2025-05-01') }));
     await screen.findByText('20 months included');
-    expect(screen.getByText(copy.arrears.summary.markedPaid(3))).toBeTruthy();
+    expect(screen.getByText(copy.arrears.summary.markedPaid(1, 0))).toBeTruthy();
     await user.click(screen.getByRole('button', { name: copy.arrears.paid.none }));
     await screen.findByText('21 months included');
-    expect(screen.queryByText(copy.arrears.summary.markedPaid(3))).toBeNull();
+    expect(screen.queryByText(copy.arrears.summary.markedPaid(1, 0))).toBeNull();
   });
 
   it('"Mark everything as paid" gives K0.00 and says so', async () => {
@@ -204,9 +258,9 @@ describe('already paid', () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2026-11-01', 'NAPSA') }));
-    await screen.findByText(copy.arrears.summary.markedPaid(1));
+    await screen.findByText(copy.arrears.summary.markedPaid(0, 1));
     fireEvent.change(select('toMonth'), { target: { value: '10' } });
-    await waitFor(() => expect(screen.queryByText(copy.arrears.summary.markedPaid(1))).toBeNull());
+    await waitFor(() => expect(screen.queryByText(copy.arrears.summary.markedPaid(0, 1))).toBeNull());
   });
 });
 
@@ -216,7 +270,7 @@ describe('rate not verified', () => {
     renderWithProviders(<ArrearsScreen workerId="w1" />, { api: fakeApi({ workers: { list: async () => ok([worker()]) } }), ...opts, rules });
     await screen.findByText(/^Estimated exposure: /);
     expect(screen.getByText(copy.arrears.summary.leftOutHeading)).toBeTruthy();
-    expect(screen.getByText('March 2025: NHIMA')).toBeTruthy();
+    expect(screen.getByText(copy.arrears.summary.leftOutItem('NHIMA', '2025-03-01', '2026-11-01', 21))).toBeTruthy();
     expect(screen.getAllByText(copy.arrears.rateNotVerified).length).toBeGreaterThanOrEqual(21);
     expect(headline()).toBe(`Estimated exposure: ${kwacha(estimateForWorker({ workerType: 'regular', from: '2025-03-01', to: '2026-11-01', periods: [{ from: '2025-03-01', basicNgwee: 130000, otherNgwee: 20000 }], paid: new Set(), ...opts, rules }).summary.total)}`);
     noBadWords();
@@ -255,6 +309,6 @@ describe('where it comes from, and what it does not do', () => {
     const form = screen.getByText(copy.arrears.intro).closest('div')!;
     expect(form.className).toContain('no-print');
     expect(screen.getByRole('button', { name: copy.arrears.print }).closest('p')!.className).toContain('no-print');
-    expect(document.querySelector('.estimate .print-only')!.textContent).toBe(copy.arrears.printRange('2025-03-01', '2026-11-01', 0));
+    expect(document.querySelector('.estimate .print-only')!.textContent).toBe(copy.arrears.printRange('2025-03-01', '2026-11-01', 0, 0));
   });
 });

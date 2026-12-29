@@ -42,8 +42,18 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
   const guards = useGuards();
   const thisMonth = clock.thisMonth();
   const start = useMemo(() => valuesFromWorker(worker, thisMonth), [worker, thisMonth]);
-  const [values, setValues] = useState<ArrearsValues | null>(start);
-  const [paid, setPaid] = useState<Set<string>>(new Set());
+  const [values, setValuesState] = useState<ArrearsValues | null>(start);
+  const [paid, setPaidState] = useState<Set<string>>(new Set());
+  // Nothing is flagged until the user changes something.
+  const [touched, setTouched] = useState(false);
+  const setValues = (v: ArrearsValues | null) => {
+    setTouched(true);
+    setValuesState(v);
+  };
+  const setPaid = (p: Set<string>) => {
+    setTouched(true);
+    setPaidState(p);
+  };
 
   const checked = useMemo(() => (values ? validateArrears(values, thisMonth) : null), [values, thisMonth]);
   const range = checked?.ok ? { from: checked.from, to: checked.to } : null;
@@ -79,14 +89,14 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
     );
   }
 
-  const errors = checked && !checked.ok ? checked.errors : {};
+  const errors = touched && checked && !checked.ok ? checked.errors : {};
   return (
     <div>
       <h1 className="no-print">{A.heading(worker.name)}</h1>
       <div className="no-print">
         <p>{A.intro}</p>
         <ArrearsForm values={values} onValues={setValues} errors={errors} range={range} paid={paid} onPaid={setPaid} years={years} />
-        {checked && !checked.ok ? (
+        {touched && checked && !checked.ok ? (
           <div role="alert" className="summary">
             <p>
               <strong>{A.missing}</strong>

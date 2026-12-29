@@ -82,3 +82,12 @@ This spec uses what exists: the engine's `estimateArrears`, the rules in `rules/
 
 ## Out of scope
 Penalties and interest. Saving or sending an estimate. Estimating before January 2024. A "how much to pay now" figure or a payment plan. Filing or paying anything. The current month or later. Business employers. Pay typed one month at a time (use pay periods).
+
+### Short layout (added after review)
+
+- "Already paid" is one compact table: a row per month, ticks for NAPSA, NHIMA and Workers' Compensation, and an "All" tick per row. "None were paid" and "Mark everything as paid" stay.
+- Pay periods that arrive filled in show as one line ("K1,500.00 from April 2026 · Edit"). Added and edited periods stay open.
+- Errors and the red "Please fix" box show only after the user changes something.
+- The report shows the summary, then "Show month by month" (a closed `<details>`). Consecutive fully paid months merge into one line ("April–June 2026: all marked as paid"). Left-out gaps are grouped into month ranges per scheme.
+- Print: the summary and one table (month, NAPSA, NHIMA, Workers' Compensation, month total) with a total row. The month by month detail does not print.
+- Wording: "3 months marked as fully paid and 2 schemes in other months".

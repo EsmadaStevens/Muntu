@@ -2,7 +2,7 @@ import { calculatePay, estimateArrears, ngwee } from '@muntu/engine';
 import type { StatutoryRule } from '@muntu/engine';
 import { zmRateGuards, zmRequirements, zmRules } from '@rules/zm';
 import { describe, expect, it } from 'vitest';
-import { estimateForWorker, monthRange, paidKey, type ArrearsArgs, type PayPeriod } from './arrearsEstimate';
+import { estimateForWorker, groupGaps, monthRange, monthRows, paidKey, type ArrearsArgs, type PayPeriod } from './arrearsEstimate';
 
 const P = (from: string, basicNgwee: number, otherNgwee = 0): PayPeriod => ({ from, basicNgwee, otherNgwee });
 const base = (patch: Partial<ArrearsArgs> = {}): ArrearsArgs => ({
@@ -210,5 +210,55 @@ describe('no penalty, no interest', () => {
   it('the result has no penalty or interest figure of any kind', () => {
     const v = estimateForWorker(base());
     expect(JSON.stringify(v)).not.toMatch(/penalt|interest/i);
+  });
+});
+
+describe('the short version of the view', () => {
+  const all = (month: string) => SCHEMES_ALL.map((k) => paidKey(month, k));
+  const SCHEMES_ALL = ['napsa', 'nhima', 'wcfcb'] as const;
+  const run = (patch: Partial<ArrearsArgs>) => estimateForWorker(base({ from: '2025-03-01', to: '2025-08-01', ...patch }));
+
+  it('gives each month a total that adds its three schemes', () => {
+    const v = run({});
+    for (const mo of v.months) {
+      const sum = SCHEMES_ALL.reduce((s, k) => s + (mo.cells[k].status === 'estimated' ? (mo.cells[k].employee ?? 0) + (mo.cells[k].employer ?? 0) : 0), 0);
+      expect(mo.total).toBe(sum);
+    }
+    expect(v.months.reduce((s, mo) => s + mo.total, 0)).toBe(v.summary.total);
+  });
+
+  it('counts fully paid months, and the schemes ticked in other months', () => {
+    const v = run({ paid: new Set([...all('2025-03-01'), ...all('2025-04-01'), paidKey('2025-06-01', 'napsa'), paidKey('2025-07-01', 'nhima')]) });
+    expect(v.summary.fullyPaidMonths).toBe(2);
+    expect(v.summary.otherPaidSchemes).toBe(2);
+  });
+
+  it('merges consecutive fully paid months into one row, and keeps the others apart', () => {
+    const v = run({ paid: new Set([...all('2025-03-01'), ...all('2025-04-01'), ...all('2025-05-01'), ...all('2025-07-01')]) });
+    const rows = monthRows(v.months);
+    expect(rows.map((r) => r.kind)).toEqual(['paid', 'month', 'paid', 'month']);
+    expect(rows[0]).toEqual({ kind: 'paid', from: '2025-03-01', to: '2025-05-01', count: 3 });
+    expect(rows[2]).toEqual({ kind: 'paid', from: '2025-07-01', to: '2025-07-01', count: 1 });
+  });
+
+  it('does not merge a month with only some schemes ticked', () => {
+    const v = run({ paid: new Set([paidKey('2025-04-01', 'napsa')]) });
+    expect(monthRows(v.months).every((r) => r.kind === 'month')).toBe(true);
+  });
+
+  it('groups left-out months per scheme into consecutive ranges', () => {
+    expect(
+      groupGaps([
+        { month: '2025-03-01', scheme: 'nhima' },
+        { month: '2025-04-01', scheme: 'nhima' },
+        { month: '2025-12-01', scheme: 'nhima' },
+        { month: '2025-04-01', scheme: 'napsa' },
+        { month: '2026-01-01', scheme: 'nhima' },
+      ]).sort((a, b) => a.scheme.localeCompare(b.scheme) || a.from.localeCompare(b.from)),
+    ).toEqual([
+      { scheme: 'napsa', from: '2025-04-01', to: '2025-04-01', count: 1 },
+      { scheme: 'nhima', from: '2025-03-01', to: '2025-04-01', count: 2 },
+      { scheme: 'nhima', from: '2025-12-01', to: '2026-01-01', count: 2 },
+    ]);
   });
 });

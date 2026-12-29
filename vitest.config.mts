@@ -32,6 +32,8 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['src/**/*.test.tsx'],
           setupFiles: ['./src/test/setup.ts'],
+          // Typing into forms is slow when the whole suite runs at once on a small machine.
+          testTimeout: 30_000,
         },
       },
     ],

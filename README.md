@@ -2,7 +2,7 @@
 
 Muntu ("person" in Bemba) helps households in Lusaka, Zambia employ workers legally and fairly.
 
-Status: sign-in, household set-up, and a worker list with an add-a-worker form. No pay runs or payslips yet.
+Status: sign-in, household set-up, workers, advances, pay runs, payslips (printable, with expiring share links) and a public payslip page. Preview is deployed; production gets it when `main` is pushed.
 
 ## Structure
 
@@ -12,6 +12,7 @@ Status: sign-in, household set-up, and a worker list with an add-a-worker form. 
 - `packages/engine/`: payroll engine, pure TypeScript with no runtime dependencies.
 - `rules/`: the Zambian rules as data (`zm.ts`) and the checklist a person uses to verify them (`zm.sources.md`).
 - `src/components/`, `src/lib/`: the household screens, and the plain logic behind them (money, dates, validation, the backend API, all user-facing words in `copy.ts`).
+- `src/server/`: server-only code: the clients (`clients.ts`), the finalise action's core (`finalise.ts`), and the public payslip route's logic (`payslipHandler.tsx`, `payslipLookup.ts`, `payslipSource.ts`, `staticHtml.ts`). Nothing under `src/components` or `src/lib` may import it (a test checks).
 - `src/app/api/internal/keep-alive/`: the keep-alive route that cron-job.org calls every day. `scripts/keep-alive.mjs` and `.github/workflows/keep-alive.yml` do the same check from GitHub (manual only for now).
 
 This project uses the new Amplify (`aws amplifygen3`), not Amplify Gen 2.
@@ -76,7 +77,7 @@ It refuses a pay that starts before the start-date month (`pay_before_start`). *
 
 ### The Zambian rules
 
-`rules/zm.ts` holds the rules the app uses (minimum wage, NHIMA, holiday pay, Workers' Compensation, public holidays) as data, typed from the engine. The app bundles it; nothing is stored in the database. **The minimum wage, NAPSA, NHIMA, holiday pay and Workers' Compensation are verified (by Esmada Zimba, 2026-12-21); the public holidays are not.** Above K37,000 gross a month the NAPSA rule is not used and the figure says "rate not verified", because its earnings ceiling is not confirmed. `rules/zm.sources.md` lists, for each rule, the figure, the source link, the section or page, the date it was copied, and what a person must check. It also lists what was **not found** (NAPSA), and what **starts mid-month and needs a decision**.
+`rules/zm.ts` holds the rules the app uses (minimum wage, NHIMA, holiday pay, Workers' Compensation, public holidays) as data, typed from the engine. The app bundles it; nothing is stored in the database. **The minimum wage, NAPSA, NHIMA, holiday pay and Workers' Compensation are verified (by Esmada Zimba, 2026-12-21); the public holidays are not.** NAPSA has one rule per year and party, with the earnings ceiling for 2025 and 2026; where a year's ceiling is not known (2024, and 2027 on) the NAPSA figure says "rate not verified" above a gross pay set in `zmRateGuards`. `rules/zm.sources.md` lists, for each rule, the figure, the source link, the section or page, the date it was copied, and what a person must check. It also lists what was **not found** (NAPSA), and what **starts mid-month and needs a decision**.
 
 To verify a rule, a person:
 
@@ -94,7 +95,50 @@ A rule that starts or ends in the middle of a month is not rounded. It stays out
 
 ### Out of scope for now
 
-Pay runs, payslips and share links, arrears estimates, AI and the law guide, edit and remove screens for workers and pay changes, demo household creation and cleanup, business employers in the screens, leave balances, advances, offline caching and the service worker.
+Arrears estimates, AI and the law guide, edit and remove screens for workers and pay changes, demo household creation and cleanup, business employers in the screens, leave balances, final pay, offline caching and the service worker. (Pay runs, payslips, share links and advances are in the next section.)
+
+## Pay runs
+
+A signed-in user logs advances, works out a month's pay for a worker, freezes it as a payslip, prints it, and can share it by a link that expires. Screens: advances (`/workers/<id>/advances`), the pay-run form (`/pay-runs/new`), the payslip (`/pay-runs/<id>`), and the public payslip (`/payslip/<token>`).
+
+### Tables, columns and the frozen row
+
+Created by the migrations from `20261221100000` on. Money is whole ngwee. Row level security is on for each, with the visible-parent pattern.
+
+| Table | What it holds | What a user can write |
+|---|---|---|
+| `employers.display_name` | The household's name, shown on payslips (optional, 60 characters). | insert and update |
+| `workers.is_guard` | "Guard or watchperson". Holiday pay for a guard uses 240 hours (s.75(4)(b)), which the engine cannot hold, so it says "rate not verified". | insert and update (through `add_worker_v2`) |
+| `advances` | Money given before pay day: amount, date, note, `acknowledged_on` (the employer's record that the worker confirmed), `repay_per_month_ngwee` (the agreed monthly repayment; empty means the whole advance), `cancelled_at`. | insert (amount, date, note, repayment); update the confirmation (once), the repayment and the cancel time. No delete. |
+| `pay_runs` | One row per worker and month: a draft (the inputs) or final (the inputs, the stored result, copies of the rules used, `rule_ids_used`, the frozen household, worker name and role). | a draft's input columns only. Never `status`, the result, the rules, the frozen names or `advances_taken_in`. |
+| `payslip_shares` | A link: only the SHA-256 hash of the token, an expiry (30 days) and `revoked_at`. | insert (pay run and hash, for a final run only); update `revoked_at` once. |
+
+- **A final pay run never changes.** A trigger refuses any update of a final row, and a direct delete of one, for every role including the operator. A delete that comes from a cascade (a worker, household or sign-in user being deleted) is allowed; the trigger tells the two apart with `pg_trigger_depth()`.
+- **Only the server can finalise.** `finalise_pay_run()` is executable by `service_role` only. It creates the final row, or turns the draft into it, in one statement, and a second call for the same worker and month raises `already_final`.
+- **Advances.** A date may be at most a day ahead. The confirmation is set once. The repayment and cancelling are allowed only while nothing has been deducted (read from the final pay runs), and a confirmed advance cannot be cancelled. A cancelled advance is never taken from pay. Employment Code s.68(1)(c): an advance is recovered "on the terms agreed"; the Code sets no cap on total deductions (s.68, s.69), recorded as a verified "no statutory cap" rule.
+- **Links.** At most 5 active links per pay run. A link is revoked once and never undone.
+
+### The pay-run flow
+
+1. **Preview, in the browser.** `buildPayRun` (`src/lib/payRun.ts`) is one pure function used by the browser and the server. It calls the engine, holds each advance to its agreed monthly repayment (the engine is given the smaller of the repayment and what is owed, then the real figures are put back on that advance's line), withholds rules that are not confirmed (the NAPSA guards and the guard-holiday rule), and returns the result, the rule copies and a digest.
+2. **Finalise, on the server.** The server action `finalisePayRun` (`src/app/pay-runs/actions.ts`, core in `src/server/finalise.ts`) takes only the inputs, the user's token and the digest. It reads the worker, the household name, the advances and the earlier final runs **as the user** (row level security applies), reruns `buildPayRun`, and if its digest differs it stores nothing and returns its own figures ("The figures changed since you looked."). Otherwise it calls `finalise_pay_run` with server-only access. The browser can never send a result, a rule list or an advance list.
+3. **The payslip** shows the stored result, never a recalculation: the frozen names, every line, `Rate not verified` / `Not calculated` where a figure could not be worked out, "Taken from pay in total" (contributions, other deductions and advances; net pay is gross minus it), one line about the rates in force, and the closing statement. The full list of rules used stays in the stored data and on the employer's pay-run screen. It prints on one A4 page where it fits, with signature lines on paper only.
+
+### Sharing
+
+"Share" makes 32 random bytes in the browser, stores only their SHA-256 hash, and shows the link **once** (copy, or WhatsApp with the text only: no phone number is kept). The link is `<site>/payslip/<token>`: 43 characters, no name or id. It works for 30 days, can be turned off, and shows the payslip only.
+
+### The public route
+
+`GET /payslip/<token>` is a route handler, not a page, so it controls the status and the headers. A malformed token is refused without a database read. Otherwise it hashes the token, reads that one row with server-only access, and shows the payslip only if the link is not revoked, not expired, and the pay run is final. A wrong, expired, revoked, malformed or draft link all get the same 404 page. A database failure, or a stored row that cannot be shown, gives a 503. Every answer sends `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` and a strict `Content-Security-Policy` (nothing allowed but the page's own style and its print button, by hash). The page loads no script file, font, image or address. Next does not allow `react-dom/server` in a route handler, so `src/server/staticHtml.ts` renders the hook-free `Payslip` (a test checks it gives the same markup as `react-dom/server`, and that every piece of text is escaped).
+
+### Design tokens
+
+`src/app/globals.css` has the colours, radii and spacing as custom properties on `:root`; every screen uses them. The payslip's styles sit between `payslip:start` and `payslip:end` and are copied to `src/lib/payslipCss.ts` for the public page (a test requires the two to match).
+
+### `test:rls`, extended
+
+`npm run test:rls -- --confirm preview` now has 22 checks: the original 14 plus advances, drafts, finalise being server-only, the frozen row as the user and as the operator, advance terms and cancelling, share limits and revoking, and the deployed route (status, headers and the policy, with identical 404 pages). The route check uses `RLS_PREVIEW_SITE` or the default preview site and refuses anything that is not an `https` amplify.app address with "preview" in its name.
 
 ## Keep-alive
 

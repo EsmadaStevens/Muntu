@@ -134,7 +134,7 @@ How these run:
   - Requirements: R12.7, R13.2, R13.3.
   - Commit (only if code changed): "pay-runs: fixes found on preview".
 
-- [ ] 17. README and final verification
+- [x] 17. README and final verification
   - Run the full set again from a clean state: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`, the adapter build. Check `git status` is clean, `migrations/` holds only the applied files, every rule id in `rules/zm.sources.md` still matches `rules/zm.ts`, and no `probe` file is left.
   - Update `README.md`: the new tables and columns, the frozen-row trigger, `finalise_pay_run` and why only the server can call it, the pay-run flow, the payslip and print, the share link (made in the browser, only a hash stored, 30 days, revoke), the public route, the extended `test:rls`, the design tokens, and what is out of scope.
   - Write `handoff.md` in the spec folder: what is done, what remains unverified (every rule is still `verified: false`, so payslips say "rate not verified" where a figure depends on one), the production steps (a push applies the migrations), the role-permissions setting if one was changed, and follow-ups (edit and remove screens, deleting an advance, a worker edit, rate limiting on the public route, the keep-alive read, arrears, leave and final pay, the law guide).

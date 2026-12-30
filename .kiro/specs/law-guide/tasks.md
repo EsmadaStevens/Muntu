@@ -11,7 +11,7 @@ Status: **approved** (2026-12-10). Six tasks. One commit each. `npm run build`, 
   - Add `src/law/entries.ts` (all summaries `draft`), `src/lib/law.ts`, `copy.law`, and the scan.
   - Requirements: R1, R2, R3, R7.
   - Commit: "law-guide: add the entries, the draft and approved rule and the wording".
-- [ ] 3. The /law pages
+- [x] 3. The /law pages
   - Tests first: the search box filters in the browser with no request; the question list links to its section; a section page shows the exact text and no summary while draft, the summary once approved; the not-legal-advice sentence is on every page; no hooks in the server-rendered parts; print styles.
   - Add `/law`, `/law/[id]` and a navigation link. No service worker.
   - Requirements: R4.

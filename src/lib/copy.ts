@@ -57,6 +57,7 @@ export const copy = {
   },
 
   shell: {
+    navLaw: 'The law',
     signOut: 'Sign out',
     sampleHousehold: 'Sample household',
     navHome: 'Home',

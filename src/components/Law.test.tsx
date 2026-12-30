@@ -1,0 +1,109 @@
+﻿import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { LAW_ENTRIES, LAW_QUESTIONS } from '@/law/entries';
+import { copy } from '@/lib/copy';
+import type { LawEntry } from '@/lib/law';
+import { LawEntryView } from './LawEntryView';
+import { LawIndex } from './LawIndex';
+import { LawShell } from './LawShell';
+
+const L = copy.law;
+const s75 = LAW_ENTRIES.find((e) => e.id === 'act-2019-s75')!;
+const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
+describe('the law front page', () => {
+  it('lists the common questions with their sections, and every section', () => {
+    render(<LawIndex entries={LAW_ENTRIES} questions={LAW_QUESTIONS} />);
+    expect(screen.getByText(L.notLegalAdvice)).toBeTruthy();
+    const q = screen.getByRole('link', { name: 'Do I pay more on a public holiday?' });
+    expect(q.getAttribute('href')).toBe('/law/act-2019-s75');
+    expect(screen.getByText('Section 75(3)')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'How much leave?' }).getAttribute('href')).toBe('/law/act-2019-s36');
+    expect(screen.getByRole('link', { name: 'Can I deduct for a broken plate?' }).getAttribute('href')).toBe('/law/act-2019-s68');
+    expect(screen.getByRole('link', { name: 'How much notice?' }).getAttribute('href')).toBe('/law/act-2019-s53');
+    expect(screen.getByRole('link', { name: 'Section 76: Weekly rest' }).getAttribute('href')).toBe('/law/act-2019-s76');
+    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/law/'))).toHaveLength(LAW_QUESTIONS.length + LAW_ENTRIES.length);
+  });
+
+  it('searches in the browser without any request, and replaces the lists with the results', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const user = userEvent.setup();
+    render(<LawIndex entries={LAW_ENTRIES} questions={LAW_QUESTIONS} />);
+    await user.type(screen.getByLabelText(L.searchLabel), 'plate');
+    expect(screen.getByText(L.resultCount(1))).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Section 68: Authorised deductions' })).toBeTruthy();
+    expect(screen.queryByText(L.questionsHeading)).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('says so when nothing is found, and brings the lists back when the box is cleared', async () => {
+    const user = userEvent.setup();
+    render(<LawIndex entries={LAW_ENTRIES} questions={LAW_QUESTIONS} />);
+    const box = screen.getByLabelText(L.searchLabel);
+    await user.type(box, 'zzzz');
+    expect(screen.getByText(L.noResults)).toBeTruthy();
+    await user.clear(box);
+    expect(screen.getByText(L.questionsHeading)).toBeTruthy();
+    expect(screen.queryByText(L.noResults)).toBeNull();
+  });
+});
+
+describe('one section', () => {
+  it('shows the exact text, the source link with its third-party note, and the not-legal-advice sentence, and no summary while it is a draft', () => {
+    const html = renderToStaticMarkup(<LawEntryView entry={s75} />);
+    const t = text(html);
+    expect(t).toContain('Employment Code Act, 2019, section 75: Over time');
+    expect(t).toContain(L.notLegalAdvice);
+    expect(t).toContain('(3) An employer shall pay an employee who works on a public holiday or on a weekly rest day');
+    expect(html).toContain(`href="${s75.sourceUrl}"`);
+    expect(t).toContain(L.thirdPartyCopy);
+    expect(html).not.toContain('law-summary');
+    expect(html).not.toContain(`<h2>${L.summaryHeading.replace("'", '&#x27;')}</h2>`);
+    expect(t).not.toContain(s75.summary.text.slice(0, 40));
+  });
+
+  it('shows the summary once it is approved with both fields, and not when a field is missing', () => {
+    const approved: LawEntry = { ...s75, summary: { ...s75.summary, status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: '2026-12-11' } };
+    expect(text(renderToStaticMarkup(<LawEntryView entry={approved} />))).toContain(`${L.summaryHeading} ${s75.summary.text}`);
+    const half: LawEntry = { ...s75, summary: { ...s75.summary, status: 'approved', approvedBy: 'Esmada Zimba' } };
+    expect(renderToStaticMarkup(<LawEntryView entry={half} />)).not.toContain('law-summary');
+  });
+
+  it('escapes the text, and keeps each paragraph apart', () => {
+    const hostile: LawEntry = { ...s75, text: '(1) <script>alert(1)</script>\n(2) second' };
+    const html = renderToStaticMarkup(<LawEntryView entry={hostile} />);
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('<p>(2) second</p>');
+  });
+
+  it('says a Statutory Instrument paragraph without the word "section"', () => {
+    const si: LawEntry = { ...s75, act: 'si-49-2023', section: 'para 4', heading: 'Wages' };
+    expect(text(renderToStaticMarkup(<LawEntryView entry={si} />))).toContain('Statutory Instrument No. 49 of 2023, para 4: Wages');
+  });
+});
+
+describe('the build of the law pages', () => {
+  it('uses no sign-in, no household, no API and no client marker in the server-rendered parts', () => {
+    for (const f of ['LawEntryView.tsx', 'LawShell.tsx']) {
+      const code = readFileSync(join(__dirname, f), 'utf8').replace(/\/\/.*$/gm, '');
+      expect(code, f).not.toMatch(/'use client'|\buse[A-Z]\w*\(|AuthGate|useApi|supabase/);
+    }
+  });
+  it('has no sign-in or API on any law page or in the search', () => {
+    for (const f of ['LawIndex.tsx', join('..', 'app', 'law', 'page.tsx'), join('..', 'app', 'law', '[id]', 'page.tsx')]) {
+      const code = readFileSync(join(__dirname, f), 'utf8');
+      expect(code, f).not.toMatch(/AuthGate|useApi|fetch\(|supabase/);
+    }
+  });
+  it('has a frame with the home and law links', () => {
+    const html = renderToStaticMarkup(<LawShell>x</LawShell>);
+    expect(html).toContain('href="/law"');
+    expect(html).toContain('href="/"');
+  });
+});

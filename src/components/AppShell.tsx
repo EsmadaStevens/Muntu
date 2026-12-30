@@ -40,6 +40,11 @@ export function AppShell({ email, isDemo, onSignOut, children }: AppShellProps) 
               {copy.shell.navAddWorker}
             </Link>
           </li>
+          <li>
+            <Link className="nav-link" href="/law">
+              {copy.shell.navLaw}
+            </Link>
+          </li>
         </ul>
       </nav>
       <main>{children}</main>

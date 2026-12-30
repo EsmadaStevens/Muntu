@@ -536,6 +536,27 @@ export const copy = {
     },
   },
 
+  /** The law guide (/law). The text of the law itself is quoted in src/law/entries.ts and is not part of this scan. */
+  law: {
+    heading: 'The law',
+    intro: 'The parts of the law that matter most to a household with a domestic worker.',
+    notLegalAdvice: "This is the text of the law. Muntu's summary is not legal advice.",
+    searchLabel: 'Search the law',
+    searchHint: 'For example: leave, notice, deduction',
+    noResults: 'Nothing found. Try another word.',
+    resultCount: (n: number) => (n === 1 ? '1 section found' : `${n} sections found`),
+    questionsHeading: 'Common questions',
+    sectionsHeading: 'Sections',
+    textHeading: 'Text of the law',
+    summaryHeading: "Muntu's summary",
+    sourceLink: 'Read the source',
+    thirdPartyCopy: 'This link is a third-party copy of the Act.',
+    backToLaw: 'Back to the law',
+    notFound: 'We could not find that section.',
+    actNames: { 'employment-code-2019': 'Employment Code Act, 2019', 'si-49-2023': 'Statutory Instrument No. 49 of 2023' },
+    entryTitle: (act: string, section: string, heading: string) => `${act}, ${section.startsWith('para') ? '' : 'section '}${section}: ${heading}`,
+    questionTarget: (section: string, focus?: string) => `Section ${section}${focus ?? ''}`,
+  },
   /** Plain sentences for failures. No code, status or database text ever appears. */
   errors: {
     network: 'We cannot reach the server. Check your connection and try again.',

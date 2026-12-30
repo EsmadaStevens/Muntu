@@ -5,8 +5,9 @@ Status: **approved** (2026-12-10). Six tasks. One commit each. `npm run build`, 
   - Put the two PDFs in `law/pdfs/` (you add them, or I download them from the links in `rules/zm.sources.md`). Add `scripts/extract-law.mjs` and write `law/sources/employment-code-2019.txt` and `law/sources/si-49-2023.txt`. Report which sections I found for leave, notice, deductions, advances, records, gratuity, holiday pay, hours, sick leave and maternity leave, with their section numbers from the text.
   - Requirements: R1, R2.3.
   - Commit: "law-guide: add the sources and their extracted text".
-- [ ] 2. Data, the check and the wording
+- [x] 2. Data, the check and the wording (Act entries; the SI 49 entries are added after the owner has checked the OCR)
   - Tests first: every entry's text is in the source; ids unique; approved needs both fields; `shownSummary` hides drafts; search finds "broken plate" through "deductions"; every question points to an entry; the wording scan covers `copy.law` and the set sentence is exact.
+  - Act entries (owner's list of 2026-12-11): s.35, 36, 38, 41, 53, 66, 68, 69, 71, 73, 74, 75, 76. Entries from SI 49 come last, once the OCR is checked. The Act text is marked as a third-party copy.
   - Add `src/law/entries.ts` (all summaries `draft`), `src/lib/law.ts`, `copy.law`, and the scan.
   - Requirements: R1, R2, R3, R7.
   - Commit: "law-guide: add the entries, the draft and approved rule and the wording".

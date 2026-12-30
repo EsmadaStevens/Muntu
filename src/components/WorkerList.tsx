@@ -69,6 +69,13 @@ export function WorkerList() {
                   <p>{copy.workerList.startedOn(w.startDate)}</p>
                   <p>{payLine(w, month)}</p>
                   <p>{napsaWords(w.napsaRegistered)}</p>
+                  {w.napsaRegistered !== true ? (
+                    <p>
+                      <Link href="/law/register#napsa" aria-label={copy.law.register.workerCardLinkFor(w.name)}>
+                        {copy.law.register.workerCardLink}
+                      </Link>
+                    </p>
+                  ) : null}
                   <p className="row">
                     <Link className="button secondary" href={`/workers/${w.id}/advances`} aria-label={copy.workerList.advancesLinkFor(w.name)}>
                       {copy.workerList.advancesLink}

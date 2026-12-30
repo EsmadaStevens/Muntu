@@ -2,13 +2,16 @@
 
 export type LawAct = 'employment-code-2019' | 'si-49-2023';
 
-/** A summary is written by Muntu as a draft. It is shown only once the owner has approved it in the data file. */
-export interface LawSummary {
-  text: string;
+/** The draft and approved rule. Anything Muntu writes starts as a draft and is shown only once the owner has approved it in the data file. */
+export interface Approval {
   status: 'draft' | 'approved';
   approvedBy?: 'Esmada Zimba';
   /** `YYYY-MM-DD`. */
   approvedAt?: string;
+}
+
+export interface LawSummary extends Approval {
+  text: string;
 }
 
 export interface LawEntry {
@@ -41,9 +44,9 @@ export interface LawQuestion {
  */
 export const normaliseLaw = (text: string): string => text.replace(/-\s*\n\s*/g, '-').replace(/\s+/g, ' ').trim();
 
-/** Whether the summary has been approved by the owner, with both approval fields filled in. */
-export const isApproved = (summary: LawSummary): boolean =>
-  summary.status === 'approved' && summary.approvedBy === 'Esmada Zimba' && typeof summary.approvedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(summary.approvedAt);
+/** Whether the owner has approved it, with both approval fields filled in. */
+export const isApproved = (item: Approval): boolean =>
+  item.status === 'approved' && item.approvedBy === 'Esmada Zimba' && typeof item.approvedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.approvedAt);
 
 /** The summary to show, or `null` while it is a draft (or approved without the approval fields). */
 export const shownSummary = (entry: LawEntry): string | null => (isApproved(entry.summary) ? entry.summary.text : null);

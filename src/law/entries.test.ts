@@ -1,4 +1,4 @@
-﻿import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { copy } from '@/lib/copy';
@@ -90,7 +90,7 @@ describe('the draft and approved rule', () => {
     expect(shownSummary(withSummary({ text: 'x', status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: 'yesterday' }))).toBeNull();
   });
   it('treats a draft with approval fields as not approved', () => {
-    expect(isApproved({ text: 'x', status: 'draft', approvedBy: 'Esmada Zimba', approvedAt: '2026-12-11' })).toBe(false);
+    expect(isApproved({ status: 'draft', approvedBy: 'Esmada Zimba', approvedAt: '2026-12-11' })).toBe(false);
   });
   it('fails the data check for an entry that is approved without both fields, or a draft with an approver', () => {
     for (const e of LAW_ENTRIES) {

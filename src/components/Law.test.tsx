@@ -1,4 +1,4 @@
-﻿import userEvent from '@testing-library/user-event';
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,7 +26,8 @@ describe('the law front page', () => {
     expect(screen.getByRole('link', { name: 'Can I deduct for a broken plate?' }).getAttribute('href')).toBe('/law/act-2019-s68');
     expect(screen.getByRole('link', { name: 'How much notice?' }).getAttribute('href')).toBe('/law/act-2019-s53');
     expect(screen.getByRole('link', { name: 'Section 76: Weekly rest' }).getAttribute('href')).toBe('/law/act-2019-s76');
-    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/law/'))).toHaveLength(LAW_QUESTIONS.length + LAW_ENTRIES.length);
+    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/law/'))).toHaveLength(LAW_QUESTIONS.length + LAW_ENTRIES.length + 1);
+    expect(screen.getByRole('link', { name: 'How to register with NAPSA and NHIMA' }).getAttribute('href')).toBe('/law/register');
   });
 
   it('searches in the browser without any request, and replaces the lists with the results', async () => {

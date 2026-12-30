@@ -16,7 +16,7 @@ Status: **approved** (2026-12-10). Six tasks. One commit each. `npm run build`, 
   - Add `/law`, `/law/[id]` and a navigation link. No service worker.
   - Requirements: R4.
   - Commit: "law-guide: add the law pages".
-- [ ] 4. How to register
+- [x] 4. How to register
   - Tests first: the page shows the portal links and "Not yet available" for draft steps and times; approved content shows; the worker card shows the link when `napsaRegistered` is false or null and not when true.
   - Add `src/law/register.ts` with placeholder draft steps, `/law/register`, and the link in `WorkerList.tsx`.
   - Requirements: R5.

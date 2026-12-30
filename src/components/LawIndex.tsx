@@ -49,6 +49,9 @@ export function LawIndex({ entries, questions }: { entries: readonly LawEntry[];
               })}
             </ul>
           </section>
+          <p>
+            <Link href="/law/register">{L.register.indexLink}</Link>
+          </p>
           <section>
             <h2>{L.sectionsHeading}</h2>
             <ul className="law-list">{entries.map(line)}</ul>

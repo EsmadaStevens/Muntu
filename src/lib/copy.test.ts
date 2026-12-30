@@ -47,6 +47,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'law.register.portalLink': [['NAPSA']],
+  'law.register.workerCardLinkFor': [['Mary Banda']],
   'law.entryTitle': [['Employment Code Act, 2019', '75', 'Over time'], ['Statutory Instrument No. 49 of 2023', 'para 4', 'Wages']],
   'law.questionTarget': [['75', '(3)'], ['36']],
   'arrears.startsFrom': [['2025-03-01', 'Mary Banda']],

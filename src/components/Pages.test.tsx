@@ -115,6 +115,16 @@ describe('WorkerList', () => {
     expect(link.getAttribute('href')).toBe('/workers/w7/arrears');
     expect(link.textContent).toBe(copy.arrears.linkText);
   });
+  it('links to How to register only when NAPSA registration is "no" or "not sure"', async () => {
+    renderWithProviders(<WorkerList />, {
+      api: apiWith([worker({ id: 'w1', name: 'Yes Worker', napsaRegistered: true }), worker({ id: 'w2', name: 'No Worker', napsaRegistered: false }), worker({ id: 'w3', name: 'Unsure Worker', napsaRegistered: null })]),
+    });
+    await screen.findByRole('heading', { name: 'Yes Worker' });
+    expect(screen.queryByRole('link', { name: copy.law.register.workerCardLinkFor('Yes Worker') })).toBeNull();
+    for (const name of ['No Worker', 'Unsure Worker']) {
+      expect(screen.getByRole('link', { name: copy.law.register.workerCardLinkFor(name) }).getAttribute('href')).toBe('/law/register#napsa');
+    }
+  });
   it('shows the guard line only for a worker marked as a guard or watchperson', async () => {
     renderWithProviders(<WorkerList />, { api: apiWith([worker({ isGuard: true }), worker({ id: 'w2', name: 'Joe', isGuard: false })]) });
     const mary = (await screen.findByRole('heading', { name: 'Mary Banda' })).closest('article')!;

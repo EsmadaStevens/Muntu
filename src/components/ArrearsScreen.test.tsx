@@ -211,6 +211,25 @@ describe('the short version', () => {
 });
 
 describe('already paid', () => {
+  it('has the new heading and starts with every box unticked', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    expect(screen.getByRole('heading', { name: 'Already paid? (tick only what was paid)' })).toBeTruthy();
+    const table = screen.getByRole('table', { name: copy.arrears.paid.tableCaption });
+    for (const box of within(table).getAllByRole('checkbox')) expect((box as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('does not remember ticks from an earlier visit', async () => {
+    const first = setup();
+    await screen.findByText(/^Estimated exposure: /);
+    await first.user.click(screen.getByRole('button', { name: copy.arrears.paid.everything }));
+    await screen.findByText(copy.arrears.summary.allPaid);
+    document.body.innerHTML = '';
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    expect(screen.queryByText(copy.arrears.summary.allPaid)).toBeNull();
+  });
+
   it('has three ticks and an All tick for every month, in one table with a row per month', async () => {
     setup(worker({ startDate: '2026-09-01', payChanges: [pay('2026-09-01', 130000)] }));
     await screen.findByText(/^Estimated exposure: /);
@@ -244,12 +263,13 @@ describe('already paid', () => {
     expect(screen.queryByText(copy.arrears.summary.markedPaid(1, 0))).toBeNull();
   });
 
-  it('"Mark everything as paid" gives K0.00 and says so', async () => {
+  it('"Mark everything as paid" says there is nothing to estimate, instead of K0.00', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
     await user.click(screen.getByRole('button', { name: copy.arrears.paid.everything }));
     await screen.findByText(copy.arrears.summary.allPaid);
-    expect(headline()).toBe('Estimated exposure: K0.00');
+    expect(screen.queryByText(/^Estimated exposure: /)).toBeNull();
+    expect(bodyText()).not.toContain('K0.00');
     expect(screen.queryByText(copy.arrears.summary.nothingCounted)).toBeNull();
     noBadWords();
   });

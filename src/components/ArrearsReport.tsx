@@ -78,6 +78,7 @@ export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps
       <section className="estimate-summary">
         <h2>{A.summary.heading}</h2>
         {s.allPaid ? <p>{A.summary.allPaid}</p> : s.nothingCounted ? <p>{A.summary.nothingCounted}</p> : null}
+        {s.allPaid ? null : <>
         <p className="estimate-headline">{A.summary.headline(s.total)}</p>
         <p>{A.summary.monthsIncluded(s.monthsIncluded)}</p>
 
@@ -127,8 +128,10 @@ export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps
         ) : null}
         {s.paidCount > 0 && !s.allPaid ? <p>{A.summary.markedPaid(s.fullyPaidMonths, s.otherPaidSchemes)}</p> : null}
         <p className="estimate-penalty">{A.penalty}</p>
+        </>}
       </section>
 
+      {s.allPaid ? null : <>
       <details className="no-print estimate-details">
         <summary>{A.monthByMonth}</summary>
         {rows.map((row) =>
@@ -193,6 +196,7 @@ export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps
           </tr>
         </tfoot>
       </table>
+      </>}
 
       <section>
         <h3>{A.ratesHeading}</h3>

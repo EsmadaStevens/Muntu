@@ -89,12 +89,15 @@ describe('what was ticked as paid', () => {
     expect(t).toContain('1 scheme marked as paid. They are left out of the total.');
     expect(t).toContain('Estimated exposure: K460.00');
   });
-  it('when everything is ticked, says so and shows K0.00, and prints the range line with the count', () => {
+  it('when everything is ticked, says there is nothing to estimate, with no figures, no table and no detail', () => {
     const paid = new Set(['2025-03-01', '2025-04-01', '2025-05-01'].flatMap((m) => (['napsa', 'nhima', 'wcfcb'] as const).map((k) => paidKey(m, k))));
     const html = render({ paid });
     const t = text(html);
-    expect(t).toContain('Everything in this range was marked as paid.');
-    expect(t).toContain('Estimated exposure: K0.00');
+    expect(t).toContain("You marked every month as paid, so there is nothing to estimate. Untick any month that wasn't paid.");
+    expect(t).not.toContain('Estimated exposure');
+    expect(t).not.toContain('K0.00');
+    expect(html).not.toContain('<table');
+    expect(html).not.toContain('<details');
     expect(t).not.toContain('No month could be counted');
     expect(html).toContain('<p class="print-only">Months March 2025 to May 2025. 3 months marked as fully paid.</p>');
   });

@@ -232,7 +232,7 @@ export const copy = {
     editPeriod: (n: number) => `Edit pay period ${n}`,
     earlierPayAsk: 'The pay recorded starts after the first month of the estimate. Enter the pay from that month.',
     paid: {
-      heading: 'Already paid',
+      heading: 'Already paid? (tick only what was paid)',
       hint: 'Tick what you say was already paid. Muntu does not check this with anyone. A paid scheme is left out of that month.',
       tick: (monthIso: string, scheme: string) => `${scheme}, ${formatMonth(monthIso)}: already paid`,
       tickAll: 'Tick all for this month',
@@ -264,7 +264,7 @@ export const copy = {
         months === 1 ? `${scheme}: ${formatMonth(fromIso)}` : `${scheme}: ${formatMonth(fromIso)} to ${formatMonth(toIso)} (${months} months)`,
       leftOutNote: 'These are not in this total.',
       markedPaid: (fullMonths: number, otherSchemes: number) => `${paidPhrase(fullMonths, otherSchemes)}. They are left out of the total.`,
-      allPaid: 'Everything in this range was marked as paid.',
+      allPaid: "You marked every month as paid, so there is nothing to estimate. Untick any month that wasn't paid.",
       nothingCounted: 'No month could be counted, so there is no figure to show.',
     },
     rangeLine: (fromIso: string, toIso: string) => `${formatMonth(fromIso)} to ${formatMonth(toIso)}`,

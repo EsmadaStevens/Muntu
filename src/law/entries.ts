@@ -1,9 +1,10 @@
 // The law guide's entries: the text of the law, and Muntu's summary of each section.
 // The text is word for word from law/sources (a test checks every entry). Every summary is a draft. The app shows a summary only when it is
 // approved: the owner sets status: 'approved', approvedBy: 'Esmada Zimba' and approvedAt: 'YYYY-MM-DD' on that entry in this file.
-// The Employment Code Act text comes from a third-party copy of the Act. If an official copy replaces it, swap law/pdfs and law/sources, and run the tests.
+// The SI 49 text is the owner-checked transcription of the scan (law/sources/si-49-2023.txt). The Employment Code Act text comes from a third-party copy of the Act. If an official copy replaces it, swap law/pdfs and law/sources, and run the tests.
 import type { LawEntry, LawQuestion } from '@/lib/law';
 
+const SI_49_URL = 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2023/049.pdf';
 const ACT_URL = 'https://www.hcwpolicylab.org/wp-content/uploads/2024/04/2019_Zambia_Employment-code-act.pdf';
 
 export const LAW_ENTRIES: readonly LawEntry[] = [
@@ -257,6 +258,56 @@ export const LAW_ENTRIES: readonly LawEntry[] = [
       status: 'draft',
     },
     keywords: ['rest day', 'weekly rest', 'day off', 'twenty-four hours'],
+  },
+  {
+    id: 'si-49-2023-p4',
+    act: 'si-49-2023',
+    section: 'para 4',
+    heading: 'Wages',
+    text: `(1) The minimum wage for a domestic worker, excluding an amount paid in lieu of rations, shall not be less than five Kwacha and twenty nine ngwee (K5.29) per hour or one thousand, one hundred Kwacha (K1,100.00) per month.
+(2) A domestic worker shall, where the domestic worker was in receipt of a wage in excess of the minimum wage prior to the commencement of this Order, retain the wage on the commencement of this Order.
+(3) A domestic worker shall be paid wages at regular intervals as follows—
+(a) in the case of a monthly paid domestic worker, on the last day of each month; and
+(b) in the case of a domestic worker who is employed to perform a task, on completion of the task.
+`,
+    sourceUrl: SI_49_URL,
+    sourceKind: 'third-party copy',
+    summary: {
+      text: 'The minimum wage for a domestic worker is K5.29 an hour or K1,100.00 a month, not counting any amount paid in place of rations. A worker who was paid more than the minimum before 1 January 2024 keeps that wage. A monthly paid worker is paid on the last day of each month, and a worker engaged to do a task is paid when the task is finished.',
+      status: 'draft',
+    },
+    keywords: ['minimum wage', 'wages', 'K1,100', 'K5.29', 'rations', 'last day of the month', 'domestic worker'],
+  },
+  {
+    id: 'si-49-2023-p5',
+    act: 'si-49-2023',
+    section: 'para 5',
+    heading: 'Separation package',
+    text: `(1) A domestic worker shall, where a domestic worker's contract of employment is terminated, be entitled to separation benefits of not less than one month's basic pay for every two completed years of service and any other dues.
+(2) Despite subparagraph (1), a domestic worker shall not be entitled to both separation benefits and gratuity.
+`,
+    sourceUrl: SI_49_URL,
+    sourceKind: 'third-party copy',
+    summary: {
+      text: 'When a domestic worker\'s contract ends, the worker is entitled to separation benefits of at least one month\'s basic pay for every two completed years of service, and any other dues. A worker cannot have both separation benefits and gratuity.',
+      status: 'draft',
+    },
+    keywords: ['separation', 'separation benefits', 'termination', 'end of contract', 'gratuity', 'two years'],
+  },
+  {
+    id: 'si-49-2023-p6',
+    act: 'si-49-2023',
+    section: 'para 6',
+    heading: 'Transport allowance',
+    text: `A domestic worker who resides beyond a three kilometre radius from the place of work shall be paid a monthly allowance of two hundred Kwacha (K200.00) for transport expenses unless the employer provides transport for that domestic worker.
+`,
+    sourceUrl: SI_49_URL,
+    sourceKind: 'third-party copy',
+    summary: {
+      text: 'A domestic worker who lives more than three kilometres from the place of work is paid K200.00 a month for transport, unless the employer provides transport.',
+      status: 'draft',
+    },
+    keywords: ['transport', 'transport allowance', 'K200', '3 km', 'three kilometre', 'distance'],
   },
 ];
 

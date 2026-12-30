@@ -27,6 +27,17 @@ describe('the text of the law is word for word from the source', () => {
       expect(source, `${e.id} section number`).toContain(`${e.section}. ${normaliseLaw(e.text).slice(0, 60)}`);
     }
   });
+  it('is in SI 49 under the paragraph number and the margin heading the entry names', () => {
+    const source = SOURCES['si-49-2023']!;
+    for (const e of LAW_ENTRIES.filter((x) => x.act === 'si-49-2023')) {
+      const n = e.section.replace('para ', '');
+      expect(source, `${e.id} number`).toContain(`${n}. ${normaliseLaw(e.text).slice(0, 40)}`);
+      expect(source, `${e.id} heading`).toContain(`${n} ${e.heading}`);
+    }
+  });
+  it('says the SI 49 file was checked against the scan by the owner', () => {
+    expect(readFileSync(join(root, 'law', 'sources', 'si-49-2023.txt'), 'utf8').split('\n')[0]).toContain('checked against the scan by Esmada Zimba');
+  });
   it('fails for text that is not in the source (the check does bite)', () => {
     expect(SOURCES['employment-code-2019']).not.toContain(normaliseLaw('An employer may deduct anything at all from wages.'));
   });
@@ -38,7 +49,7 @@ describe('the text of the law is word for word from the source', () => {
 
 describe('the entries', () => {
   it('has the sections the owner named, with the section numbers found in the Act', () => {
-    expect(LAW_ENTRIES.map((e) => e.section)).toEqual(['35', '36', '38', '41', '53', '66', '68', '69', '71', '73', '74', '75', '76']);
+    expect(LAW_ENTRIES.map((e) => e.section)).toEqual(['35', '36', '38', '41', '53', '66', '68', '69', '71', '73', '74', '75', '76', 'para 4', 'para 5', 'para 6']);
   });
   it('has unique ids, an https source link, and a flag on the third-party copy of the Act', () => {
     expect(new Set(LAW_ENTRIES.map((e) => e.id)).size).toBe(LAW_ENTRIES.length);
@@ -52,6 +63,12 @@ describe('the entries', () => {
     expect(entry('act-2019-s75').heading).toBe('Over time');
     expect(entry('act-2019-s75').summary.text).toContain('subsection (3)');
     expect(normaliseLaw(entry('act-2019-s75').text)).toContain('(3) An employer shall pay an employee who works on a public holiday');
+  });
+  it('has the minimum wage in paragraph 4, separation benefits in 5 and the transport allowance in 6', () => {
+    expect(normaliseLaw(entry('si-49-2023-p4').text)).toContain('(K1,100.00) per month');
+    expect(normaliseLaw(entry('si-49-2023-p4').text)).toContain('(K5.29) per hour');
+    expect(normaliseLaw(entry('si-49-2023-p5').text)).toContain('shall not be entitled to both separation benefits and gratuity');
+    expect(normaliseLaw(entry('si-49-2023-p6').text)).toContain('(K200.00) for transport expenses unless the employer provides transport');
   });
   it('keeps advances in section 68 and the ban on job fees in section 69', () => {
     expect(normaliseLaw(entry('act-2019-s68').text)).toContain('any salary advance made to the employee');

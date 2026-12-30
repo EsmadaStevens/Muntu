@@ -1,4 +1,4 @@
-﻿-- Added 2026-12-30 on the owner's approval.
+-- Added 2026-12-30 on the owner's approval.
 -- workers.lives_beyond_3km_no_transport: SI 49 of 2023, paragraph 6. A domestic worker who lives beyond a three kilometre radius
 -- of the place of work is paid K200.00 a month for transport unless the employer provides transport. So the K200 is due only when
 -- the worker lives more than 3 km away and the employer does not provide transport. The answer is yes, no or not sure.

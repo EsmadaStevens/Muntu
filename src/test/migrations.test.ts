@@ -31,6 +31,9 @@ describe('migration files', () => {
     expect(new Set(names.map((n) => n.slice(0, 14))).size).toBe(names.length); // no two share a timestamp
   });
 
+  it('starts with no byte order mark (a mark makes the first statement a syntax error)', () => {
+    for (const m of migrations) expect(m.sql.charCodeAt(0), m.name).not.toBe(0xfeff);
+  });
   it('each timestamp is a real date and time', () => {
     for (const m of migrations) {
       const t = m.name.slice(0, 14);

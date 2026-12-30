@@ -26,6 +26,6 @@ Status: **approved** (2026-12-10). Six tasks. One commit each. `npm run build`, 
   - Add `LawLink` and use it in the three places.
   - Requirements: R6.
   - Commit: "law-guide: link the pay run, advances and arrears to the law".
-- [ ] 6. README, hand-off and verification
+- [x] 6. README, hand-off and verification
   - README section and `handoff.md` (how to approve a summary, what was not found, what is still draft). Full check, clean install check, preview deploy after your go-ahead.
   - Commit: "law-guide: README, hand-off notes and final verification".

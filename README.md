@@ -152,6 +152,17 @@ Created by the migrations from `20261221100000` on. Money is whole ngwee. Row le
 - **Wording.** The words "exposure", "penalty" and "assessment" are allowed only inside the `copy.arrears` block, in its set phrases (`arrearsProblems` in `src/test/wording.ts`); everywhere else they stay banned, and "you owe", "owed", "official", "proof" and "verified" are banned inside it.
 - **Print.** The report has the payslip's `payslip` class plus `estimate`, so the payslip's print rules apply (they sit in the marked block of `globals.css` and are copied to `payslipCss.ts`). The form and buttons are hidden on paper and one line states the range and how many scheme-months were marked as paid.
 
+## Law guide
+
+`/law` is a public, read-only guide (no sign-in, no table, no server call after the page loads). It shows the **text of the law** word for word, and Muntu's own summary only when the owner has approved it. It adds no migration and no AI.
+
+- **Sources.** `law/pdfs/` holds the two PDFs; `law/sources/*.txt` holds their text. The SHA-256 and source address of each file are in `rules/zm.sources.md`. The Employment Code Act copy is a **third-party copy**; if an official copy replaces it, swap the PDF, run `node scripts/extract-law.mjs`, and run the tests. SI 49 of 2023 is a scan with no text layer, so its text is OCR and is marked "OCR, to be checked by Esmada".
+- **Entries.** `src/law/entries.ts` has one entry for each section: act, section, heading, exact text, source link and summary. `src/law/entries.test.ts` checks that every entry's text is in the source text (line breaks and a hyphen at a line end are ignored, nothing else).
+- **Approving a summary.** Every summary starts as `status: 'draft'` and is not shown. To approve one, set `status: 'approved'`, `approvedBy: 'Esmada Zimba'` and `approvedAt: 'YYYY-MM-DD'` on that entry in `src/law/entries.ts`. The app shows a summary only when all three are set (`shownSummary` in `src/lib/law.ts`); a test fails a draft that has an approver.
+- **How to register.** `src/law/register.ts` and `/law/register`: NAPSA and NHIMA, with the employer's steps, the worker's steps, the typical time and the portal links. The steps and times are placeholders marked draft and follow the same approval rule; until then the page says "Not yet available." and shows only the portal links. The worker card links to it when NAPSA registration is "no" or "not sure".
+- **Links from the app.** Holiday pay on the pay run goes to s.75, advances to s.68, and the arrears page to the NAPSA note (`LawLink`).
+- **Wording.** The sentence "This is the text of the law. Muntu's summary is not legal advice." is on every law page. Muntu's own words (summaries, headings, questions) pass the wording scan; the quoted law does not.
+- **Not built yet.** Offline use (on the later polish list), the SI 49 entries (after the OCR is checked), and the real How to register steps.
 ## Keep-alive
 
 On the Basic plan, Amplify pauses a backend after 7 days without use. A daily check keeps it in use, and it tells us when the backend is paused or sign-in is broken.

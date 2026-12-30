@@ -74,7 +74,7 @@ function MonthYear({ id, label, year, month, years, error, onYear, onMonth }: {
 /** The range, the pay periods and the "already paid" ticks. It checks nothing itself: the screen does, and passes the errors in. */
 export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, years }: ArrearsFormProps) {
   // Pay periods that arrive filled in (from the worker's pay) show as one line. Periods the user adds or edits stay open.
-  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set(values.periods.flatMap((p, i) => (p.basic.trim() !== '' ? [i] : []))));
+  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set(values.periods.flatMap((p, i) => (p.basic.trim() !== '' && !p.assumed ? [i] : []))));
   const set = (patch: Partial<ArrearsValues>) => onValues({ ...values, ...patch });
   const setPeriod = (i: number, patch: Partial<PeriodValues>) => set({ periods: values.periods.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const months = range ? monthRange(range.from, range.to) : [];
@@ -130,6 +130,7 @@ export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, yea
         return (
           <div className="pay-item" key={i}>
             <h3>{A.periodHeading(i + 1)}</h3>
+            {p.assumed ? <p className="field-hint">{A.assumedPayNote}</p> : null}
             <MonthYear
               id={`period-${i}-from`}
               label={A.fields.periodFrom}

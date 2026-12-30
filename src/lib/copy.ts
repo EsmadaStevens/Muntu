@@ -230,6 +230,8 @@ export const copy = {
     periodLine: (money: string, fromIso: string) => `${money} from ${formatMonth(fromIso)}`,
     edit: 'Edit',
     editPeriod: (n: number) => `Edit pay period ${n}`,
+    assumedPayNote: 'Change this if the pay was different then.',
+    startsFrom: (monthIso: string, name: string) => `Starts from ${formatMonth(monthIso)}, when ${name} started.`,
     earlierPayAsk: 'The pay recorded starts after the first month of the estimate. Enter the pay from that month.',
     paid: {
       heading: 'Already paid? (tick only what was paid)',

@@ -46,6 +46,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'share.item': [['2026-12-16', '2027-01-15', 'active'], ['2026-12-16', '2027-01-15', 'expired'], ['2026-12-16', '2027-01-15', 'revoked']],
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
+  'arrears.startsFrom': [['2025-03-01', 'Mary Banda']],
   'arrears.errors.periodFromInvalid': [[1], [3]],
   'arrears.periodHeading': [[1], [2]],
   'arrears.removePeriod': [[1], [2]],

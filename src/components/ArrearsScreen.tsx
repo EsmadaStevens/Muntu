@@ -46,8 +46,18 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
   const [paid, setPaidState] = useState<Set<string>>(new Set());
   // Nothing is flagged until the user changes something.
   const [touched, setTouched] = useState(false);
+  const [startNote, setStartNote] = useState<string | null>(null);
+  const startMonth = `${worker.startDate.slice(0, 7)}-01`;
   const setValues = (v: ArrearsValues | null) => {
     setTouched(true);
+    // An estimate never includes months before the worker started.
+    const picked = v ? `${v.fromYear.padStart(4, '0')}-${v.fromMonth.padStart(2, '0')}-01` : '';
+    if (v && v.fromYear !== '' && v.fromMonth !== '' && picked < startMonth && startMonth > EARLIEST_MONTH) {
+      setStartNote(startMonth);
+      setValuesState({ ...v, fromYear: String(Number(startMonth.slice(0, 4))), fromMonth: String(Number(startMonth.slice(5, 7))) });
+      return;
+    }
+    setStartNote(null);
     setValuesState(v);
   };
   const setPaid = (p: Set<string>) => {
@@ -95,6 +105,7 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
       <h1 className="no-print">{A.heading(worker.name)}</h1>
       <div className="no-print">
         <p>{A.intro}</p>
+        {startNote ? <p role="status">{A.startsFrom(startNote, worker.name)}</p> : null}
         <ArrearsForm values={values} onValues={setValues} errors={errors} range={range} paid={paid} onPaid={setPaid} years={years} />
         {touched && checked && !checked.ok ? (
           <div role="alert" className="summary">

@@ -126,8 +126,17 @@ describe('the checks', () => {
     noBadWords();
   });
 
-  it('asks for the pay when the history starts after the first month, and shows no estimate until it is entered', async () => {
+  it('pre-fills the earlier pay with the first recorded pay and says it can be changed', async () => {
     const { user } = setup(worker({ startDate: '2025-01-05', payChanges: [pay('2025-06-01', 150000)] }));
+    expect(await screen.findByText(copy.arrears.assumedPayNote)).toBeTruthy();
+    expect(await screen.findByText(/^Estimated exposure: /)).toBeTruthy();
+    expect(screen.queryByText(copy.arrears.earlierPayAsk)).toBeNull();
+    const basics = screen.getAllByLabelText(copy.arrears.fields.basic);
+    expect(basics).toHaveLength(1);
+    expect((basics[0] as HTMLInputElement).value).toBe('1500.00');
+  });
+  it('asks for the pay when nothing is recorded, and shows no estimate until it is entered', async () => {
+    const { user } = setup(worker({ startDate: '2025-01-05', payChanges: [] }));
     expect(await screen.findByText(copy.arrears.earlierPayAsk)).toBeTruthy();
     expect(screen.queryByText(/^Estimated exposure: /)).toBeNull();
     const basics = screen.getAllByLabelText(copy.arrears.fields.basic);
@@ -152,9 +161,11 @@ describe('the checks', () => {
 
   it('pay entered for months before Muntu is used for those months', async () => {
     const { user } = setup(worker({ startDate: '2024-02-01', payChanges: [pay('2025-01-01', 150000)] }));
-    await screen.findByText(copy.arrears.earlierPayAsk);
+    await screen.findByText(copy.arrears.assumedPayNote);
     const basics = screen.getAllByLabelText(copy.arrears.fields.basic);
+    await user.clear(basics[0]!);
     await user.type(basics[0]!, '1000');
+    await waitFor(() => expect(headline()).not.toBe(`Estimated exposure: ${kwacha(direct({ from: '2024-02-01', periods: [{ from: '2024-02-01', basicNgwee: 150000, otherNgwee: 0 }, { from: '2025-01-01', basicNgwee: 150000, otherNgwee: 0 }] }).summary.total)}`));
     await screen.findByText(/^Estimated exposure: /);
     const expected = direct({
       from: '2024-02-01',
@@ -164,9 +175,39 @@ describe('the checks', () => {
   });
 });
 
+describe('the start date', () => {
+  it('moves an earlier From to the start month and says why', async () => {
+    setup(worker({ startDate: '2025-03-10' }));
+    await screen.findByText(/^Estimated exposure: /);
+    expect(screen.queryByText(/when Mary Banda started/)).toBeNull();
+    fireEvent.change(select('fromMonth-year'), { target: { value: '2024' } });
+    expect(await screen.findByText('Starts from March 2025, when Mary Banda started.')).toBeTruthy();
+    expect(select('fromMonth').value).toBe('3');
+    expect(select('fromMonth-year').value).toBe('2025');
+    expect(screen.getByText('21 months included')).toBeTruthy();
+  });
+
+  it('leaves a From on or after the start month alone, and drops the note', async () => {
+    setup(worker({ startDate: '2025-03-10' }));
+    await screen.findByText(/^Estimated exposure: /);
+    fireEvent.change(select('fromMonth-year'), { target: { value: '2024' } });
+    await screen.findByText(/when Mary Banda started/);
+    fireEvent.change(select('fromMonth'), { target: { value: '6' } });
+    await waitFor(() => expect(screen.queryByText(/when Mary Banda started/)).toBeNull());
+    expect(select('fromMonth').value).toBe('6');
+  });
+
+  it('does not move From for a worker who started before 2024', async () => {
+    setup(worker({ startDate: '2022-06-01', payChanges: [pay('2022-06-01', 100000)] }));
+    await screen.findByText(/^Estimated exposure: /);
+    fireEvent.change(select('fromMonth'), { target: { value: '6' } });
+    expect(screen.queryByText(/when Mary Banda started/)).toBeNull();
+  });
+});
+
 describe('the short version', () => {
   it('shows no error before the user changes anything, then shows them together', async () => {
-    setup(worker({ startDate: '2025-01-05', payChanges: [pay('2025-06-01', 150000)] }));
+    setup(worker({ startDate: '2025-01-05', payChanges: [] }));
     await screen.findByText(copy.arrears.earlierPayAsk);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(document.querySelector('.field-error')).toBeNull();

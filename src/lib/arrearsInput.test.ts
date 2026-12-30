@@ -61,11 +61,11 @@ describe('the pay periods from the pay history', () => {
     ]);
     expect(needsEarlierPay(rows)).toBe(false);
   });
-  it('adds an empty period for the first month when the history starts later, and asks for it', () => {
+  it('adds a period for the first month, pre-filled with the first recorded basic pay and marked as assumed, when the history starts later', () => {
     const rows = periodsFromWorker([pay('2025-06-01', 150000)], '2025-03-01');
-    expect(rows[0]).toEqual({ fromYear: '2025', fromMonth: '3', basic: '', other: '' });
+    expect(rows[0]).toEqual({ fromYear: '2025', fromMonth: '3', basic: '1500.00', other: '', assumed: true });
     expect(rows).toHaveLength(2);
-    expect(needsEarlierPay(rows)).toBe(true);
+    expect(needsEarlierPay(rows)).toBe(false);
   });
   it('adds an empty period when there is no pay history at all', () => {
     expect(periodsFromWorker([], '2025-03-01')).toEqual([{ fromYear: '2025', fromMonth: '3', basic: '', other: '' }]);

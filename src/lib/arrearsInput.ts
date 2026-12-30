@@ -18,6 +18,8 @@ export interface PeriodValues {
   fromMonth: string;
   basic: string;
   other: string;
+  /** The basic pay was filled in from the first recorded pay, because the history starts later. The form says so. */
+  assumed?: boolean;
 }
 
 export interface ArrearsValues {
@@ -62,7 +64,8 @@ const allowances = (p: StoredPay) => p.transportNgwee + p.housingNgwee + p.meals
 
 /**
  * Pay periods from the worker's pay history: each change is one period, with its basic pay and the allowances added together as other pay.
- * When the history starts after the first month of the estimate, an empty period for that month is added, for the employer to fill in.
+ * When the history starts after the first month of the estimate, a period for that month is added with the first recorded basic pay,
+ * marked `assumed`, for the employer to change. With no pay recorded at all it is empty.
  */
 export function periodsFromWorker(changes: readonly StoredPay[], from: string): PeriodValues[] {
   const sorted = [...changes].sort((a, b) => (a.effectiveMonth < b.effectiveMonth ? -1 : 1));
@@ -73,7 +76,8 @@ export function periodsFromWorker(changes: readonly StoredPay[], from: string): 
     other: kwachaInput(allowances(c)),
   }));
   if (sorted.length === 0 || monthKey(sorted[0]!.effectiveMonth) > monthKey(from)) {
-    rows.unshift({ fromYear: split(from).year, fromMonth: split(from).month, basic: '', other: '' });
+    const first = sorted[0];
+    rows.unshift({ fromYear: split(from).year, fromMonth: split(from).month, basic: first ? kwachaInput(first.basicNgwee) : '', other: '', ...(first ? { assumed: true } : {}) });
   }
   return rows;
 }

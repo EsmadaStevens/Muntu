@@ -1,5 +1,5 @@
-﻿# Requirements: demo-household
-Status: **draft, waiting for approval**. Nothing is built. Needs one migration and new server code; both are described in `design.md` and nothing is applied until you approve.
+# Requirements: demo-household
+Status: **approved** (2026-12-30): rate limits as proposed; cleanup **daily**; production once it passes on preview (aim: push by 2027-01-08); share links allowed, expiring with the demo. Added by the owner: every sample date relative to today, clearly made-up worker names, and one advance **not yet confirmed** so the WhatsApp step shows. Nothing is built. Needs one migration and new server code; both are described in `design.md` and nothing is applied until you approve.
 
 ## What it is
 A "Try a sample household" button on the sign-in page. One tap gives the visitor a fresh, private household of made-up data, signed in, so they can try the app without an account. It is deleted after 24 hours.

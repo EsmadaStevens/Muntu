@@ -108,3 +108,13 @@ describe('the build of the law pages', () => {
     expect(html).toContain('href="/"');
   });
 });
+
+describe('where the links in the app go', () => {
+  it('each one lands on a real section or on How to register', async () => {
+    const { LAW_LINKS } = await import('./LawLink');
+    const ids = LAW_ENTRIES.map((e) => `/law/${e.id}`);
+    expect(ids).toContain(LAW_LINKS.holidayPay);
+    expect(ids).toContain(LAW_LINKS.advances);
+    expect(LAW_LINKS.napsa).toBe('/law/register#napsa');
+  });
+});

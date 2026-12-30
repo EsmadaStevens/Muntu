@@ -559,3 +559,11 @@ describe('the minimum-wage check on the pay-run screen', () => {
     expect(status().className).not.toContain('check-pass');
   });
 });
+
+describe('the link to the law', () => {
+  it('goes from the public holidays part to section 75', async () => {
+    setup();
+    await screen.findByLabelText(P.basic);
+    expect(screen.getByRole('link', { name: copy.law.links.holidayPay }).getAttribute('href')).toBe('/law/act-2019-s75');
+  });
+});

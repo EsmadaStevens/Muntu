@@ -14,6 +14,7 @@ import { ErrorSummary } from './ErrorSummary';
 import { FinaliseDialog } from './FinaliseDialog';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
+import { LawLink } from './LawLink';
 import { MinimumWageCheck } from './MinimumWageCheck';
 import { PayRunPreview, type PreviewState } from './PayRunPreview';
 import { useApi, useClock, useGuards, useRequirements, useRules, useSeparateAllowances } from './Providers';
@@ -272,6 +273,7 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
       <p className="field-hint">{copy.payRunPage.minimumWagePartMonth}</p>
 
       <h2>{copy.payRunPage.holidaysHeading}</h2>
+      <LawLink to="holidayPay" />
       {holidays.length === 0 ? <p>{copy.payRunPage.holidaysNone}</p> : null}
       {holidays.map((h) => {
         const index = holidayIndex(h.id);

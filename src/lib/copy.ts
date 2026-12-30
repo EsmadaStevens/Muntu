@@ -556,6 +556,12 @@ export const copy = {
     notFound: 'We could not find that section.',
     actNames: { 'employment-code-2019': 'Employment Code Act, 2019', 'si-49-2023': 'Statutory Instrument No. 49 of 2023' },
     entryTitle: (act: string, section: string, heading: string) => `${act}, ${section.startsWith('para') ? '' : 'section '}${section}: ${heading}`,
+    /** The links from other screens into the law guide. */
+    links: {
+      holidayPay: 'What the law says about holiday pay (s.75)',
+      advances: 'What the law says about advances and deductions (s.68)',
+      napsa: 'How to register with NAPSA',
+    },
     register: {
       heading: 'How to register',
       intro: 'Registering the worker with NAPSA and NHIMA. The steps and times are not ready yet. The links below go to the two websites.',

@@ -345,3 +345,14 @@ describe('advance terms and cancelling', () => {
     expect(screen.queryByText(copy.advances.cancelled('2026-12-16'))).toBeNull();
   });
 });
+
+describe('the link to the law', () => {
+  it('goes from both advance pages to section 68', async () => {
+    const api = fakeApi({ workers: { list: async () => ok([worker()]) }, advances: { list: async () => ok([]) }, payRuns: { listFinalForWorker: async () => ok([]) } });
+    const first = renderWithProviders(<AdvanceNewScreen workerId="w1" />, { api });
+    expect((await screen.findByRole('link', { name: copy.law.links.advances })).getAttribute('href')).toBe('/law/act-2019-s68');
+    first.unmount();
+    renderWithProviders(<AdvancesScreen workerId="w1" />, { api });
+    expect((await screen.findByRole('link', { name: copy.law.links.advances })).getAttribute('href')).toBe('/law/act-2019-s68');
+  });
+});

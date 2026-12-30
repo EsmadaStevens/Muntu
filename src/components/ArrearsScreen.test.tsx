@@ -373,3 +373,13 @@ describe('where it comes from, and what it does not do', () => {
     expect(document.querySelector('.estimate .print-only')!.textContent).toBe(copy.arrears.printRange('2025-03-01', '2026-11-01', 0, 0));
   });
 });
+
+describe('the link to the law', () => {
+  it('goes to the NAPSA note on How to register, and hides on paper', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    const link = screen.getByRole('link', { name: copy.law.links.napsa });
+    expect(link.getAttribute('href')).toBe('/law/register#napsa');
+    expect(link.closest('p')!.className).toContain('no-print');
+  });
+});

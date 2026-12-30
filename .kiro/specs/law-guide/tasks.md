@@ -21,7 +21,7 @@ Status: **approved** (2026-12-10). Six tasks. One commit each. `npm run build`, 
   - Add `src/law/register.ts` with placeholder draft steps, `/law/register`, and the link in `WorkerList.tsx`.
   - Requirements: R5.
   - Commit: "law-guide: add How to register and the worker card link".
-- [ ] 5. Links from the pay run, advances and arrears
+- [x] 5. Links from the pay run, advances and arrears
   - Tests first: each link points to its entry (s.75, s.68, the NAPSA note) and has plain link text.
   - Add `LawLink` and use it in the three places.
   - Requirements: R6.

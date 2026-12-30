@@ -8,6 +8,7 @@ import { EARLIEST_MONTH, keepInRange, validateArrears, valuesFromWorker, type Ar
 import { copy } from '@/lib/copy';
 import { ArrearsForm } from './ArrearsForm';
 import { ArrearsReport } from './ArrearsReport';
+import { LawLink } from './LawLink';
 import { LoadState } from './LoadState';
 import { useApi, useClock, useGuards, useRequirements, useRules } from './Providers';
 import { useLoad } from './useLoad';
@@ -105,6 +106,7 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
       <h1 className="no-print">{A.heading(worker.name)}</h1>
       <div className="no-print">
         <p>{A.intro}</p>
+        <LawLink to="napsa" />
         {startNote ? <p role="status">{A.startsFrom(startNote, worker.name)}</p> : null}
         <ArrearsForm values={values} onValues={setValues} errors={errors} range={range} paid={paid} onPaid={setPaid} years={years} />
         {touched && checked && !checked.ok ? (

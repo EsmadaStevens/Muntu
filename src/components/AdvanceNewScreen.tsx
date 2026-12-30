@@ -6,6 +6,7 @@ import type { AdvanceRow, ApiResult, WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
 import { advanceMessage } from '@/lib/whatsapp';
 import { AdvanceForm } from './AdvanceForm';
+import { LawLink } from './LawLink';
 import { LoadState } from './LoadState';
 import { useApi } from './Providers';
 import { useLoad } from './useLoad';
@@ -28,6 +29,7 @@ export function AdvanceNewScreen({ workerId }: { workerId: string }) {
       {result.state === 'ready' ? (
         <div>
           <h1>{copy.advances.newHeading(result.data.name)}</h1>
+          <LawLink to="advances" />
           {saved === null ? (
             <div>
               <AdvanceForm workerId={workerId} onSaved={setSaved} />

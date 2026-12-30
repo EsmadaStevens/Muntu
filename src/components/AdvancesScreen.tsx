@@ -6,6 +6,7 @@ import type { AdvanceRow, ApiResult, WorkerWithPay } from '@/lib/api';
 import { outstandingNow } from '@/lib/advances';
 import { copy } from '@/lib/copy';
 import { AdvanceList } from './AdvanceList';
+import { LawLink } from './LawLink';
 import { LoadState } from './LoadState';
 import { useApi } from './Providers';
 import { useLoad } from './useLoad';
@@ -44,6 +45,7 @@ export function AdvancesScreen({ workerId }: { workerId: string }) {
       {result.state === 'ready' ? (
         <div>
           <h1>{copy.advances.heading(result.data.worker.name)}</h1>
+          <LawLink to="advances" />
           <p>
             <Link className="button" href={`/workers/${workerId}/advances/new`}>
               {copy.advances.logButton}

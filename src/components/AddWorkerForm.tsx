@@ -68,6 +68,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
     meals: '',
     other: '',
     napsa: 'unsure',
+    livesFar: 'unsure',
   });
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,6 +93,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
     workerType: values.workerType,
     components: checkMonth === null ? null : liveComponents(values),
     separateAllowances,
+    transportAnswer: values.livesFar,
   });
 
   // Years: from the start-date year (or this year) to a year after this year, plus the one chosen.
@@ -246,6 +248,16 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
       <KwachaField id="meals" label={F.meals} value={values.meals} onChange={(v) => set('meals', v)} error={errors.meals} />
       <KwachaField id="other" label={F.other} value={values.other} onChange={(v) => set('other', v)} error={errors.other} />
 
+      <fieldset>
+        <legend>{F.livesFar}</legend>
+        {(['yes', 'no', 'unsure'] as const).map((answer) => (
+          <label className="choice" key={answer}>
+            <input type="radio" name="livesFar" value={answer} checked={values.livesFar === answer} onChange={() => set('livesFar', answer)} />
+            {copy.addWorker.transportOptions[answer]}
+          </label>
+        ))}
+        <p className="field-hint">{copy.addWorker.transportHelp}</p>
+      </fieldset>
       <MinimumWageCheck view={view} />
 
 

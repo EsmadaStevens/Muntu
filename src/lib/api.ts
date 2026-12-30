@@ -4,6 +4,7 @@
 // here filters by employer as a substitute for it.
 import type { PayResult, StatutoryRule } from '@muntu/engine';
 import { systemNow } from './clock';
+import { isGuardRole } from './guardRole';
 import { copy } from './copy';
 import type { BuiltPayRun, FinaliseOutcome, FinaliseRequest, PayRunInputs } from './payRun';
 
@@ -31,6 +32,10 @@ export interface StoredPay {
   otherAllowanceNgwee: number;
 }
 
+/** SI 49 paragraph 6: does the worker live more than 3 km from work, with no transport from the employer? What the employer says. */
+export type TransportAnswer = 'yes' | 'no' | 'unsure';
+export const TRANSPORT_ANSWERS: readonly TransportAnswer[] = ['yes', 'no', 'unsure'];
+
 export interface WorkerWithPay {
   id: string;
   name: string;
@@ -41,10 +46,11 @@ export interface WorkerWithPay {
   napsaRegistered: boolean | null;
   /** "Guard or watchperson": holiday pay for this worker is not worked out (section 75(4)(b) uses 240 hours). */
   isGuard: boolean;
+  livesBeyond3kmNoTransport: TransportAnswer;
   payChanges: StoredPay[];
 }
 
-/** The parameters of the database function `add_worker_v2`, with its own snake_case names. */
+/** The parameters of the database function `add_worker_v3`, with its own snake_case names. */
 export interface AddWorkerPayload {
   p_name: string;
   p_role: string;
@@ -58,6 +64,15 @@ export interface AddWorkerPayload {
   p_housing_ngwee: number;
   p_meals_ngwee: number;
   p_other_allowance_ngwee: number;
+  p_lives_beyond_3km_no_transport: TransportAnswer;
+}
+
+/** What the edit screen can change. `is_guard` is not here: it is set from the role, in the same update. */
+export interface WorkerEdit {
+  role: string;
+  workerType: 'regular' | 'shortTerm';
+  napsaRegistered: boolean | null;
+  livesBeyond3kmNoTransport: TransportAnswer;
 }
 
 /** One advance. */
@@ -148,6 +163,8 @@ export interface AppApi {
   workers: {
     list(): Promise<ApiResult<WorkerWithPay[]>>;
     add(payload: AddWorkerPayload): Promise<ApiResult<{ id: string }>>;
+    /** Changes the role (and `is_guard` with it), the job type, the NAPSA answer and the transport answer of one worker, in one update. */
+    update(id: string, edit: WorkerEdit): Promise<ApiResult<WorkerWithPay>>;
   };
   advances: {
     /** Every advance of one worker, oldest first. */
@@ -306,6 +323,7 @@ function readWorker(value: unknown): WorkerWithPay {
   if (r.worker_type !== 'regular' && r.worker_type !== 'shortTerm') throw new BadRow();
   if (r.napsa_registered !== null && typeof r.napsa_registered !== 'boolean') throw new BadRow();
   if (typeof r.is_guard !== 'boolean') throw new BadRow();
+  if (r.lives_beyond_3km_no_transport !== 'yes' && r.lives_beyond_3km_no_transport !== 'no' && r.lives_beyond_3km_no_transport !== 'unsure') throw new BadRow();
   if (!Array.isArray(r.pay_changes)) throw new BadRow();
   return {
     id: str(r.id),
@@ -315,6 +333,7 @@ function readWorker(value: unknown): WorkerWithPay {
     startDate: str(r.start_date),
     napsaRegistered: r.napsa_registered,
     isGuard: r.is_guard,
+    livesBeyond3kmNoTransport: r.lives_beyond_3km_no_transport,
     payChanges: r.pay_changes.map((p) => {
       const pr = record(p);
       return {
@@ -413,7 +432,7 @@ const HOUSEHOLD_COLUMNS = 'id,employer_type,is_demo,expires_at,display_name';
 
 /** The exact select for the worker list: workers with their pay changes embedded. */
 export const WORKERS_SELECT =
-  'id,name,role,worker_type,start_date,napsa_registered,is_guard,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)';
+  'id,name,role,worker_type,start_date,napsa_registered,is_guard,lives_beyond_3km_no_transport,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)';
 
 export const ADVANCE_COLUMNS = 'id,worker_id,amount_ngwee,date_given,note,acknowledged_on,repay_per_month_ngwee,cancelled_at';
 export const PAY_RUN_COLUMNS =
@@ -565,10 +584,27 @@ export function createAppApi(source: BackendLike | (() => BackendLike), options:
           if (!Number.isSafeInteger(n) || n < 0) return fail({ kind: 'refused', message: copy.errors.refused });
         }
         return run(
-          () => be().rpc('add_worker_v2', { ...payload }),
+          () => be().rpc('add_worker_v3', { ...payload }),
           (data) => ({ id: str(data) }),
         );
       },
+      update: (id, edit) =>
+        run(
+          () =>
+            be()
+              .from('workers')
+              .update({
+                role: edit.role,
+                is_guard: isGuardRole(edit.role),
+                worker_type: edit.workerType,
+                napsa_registered: edit.napsaRegistered,
+                lives_beyond_3km_no_transport: edit.livesBeyond3kmNoTransport,
+              })
+              .eq('id', id)
+              .select(WORKERS_SELECT)
+              .single(),
+          readWorker,
+        ),
     },
 
     advances: {

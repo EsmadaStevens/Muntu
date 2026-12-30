@@ -135,7 +135,7 @@ describe('operator SQL', () => {
   });
   it('the column list matches the requirement exactly', () => {
     expect(TABLE_COLUMNS.employers).toEqual(['id', 'owner_id', 'employer_type', 'is_demo', 'expires_at', 'created_at', 'display_name']);
-    expect(TABLE_COLUMNS.workers).toHaveLength(9);
+    expect(TABLE_COLUMNS.workers).toHaveLength(10);
     expect(TABLE_COLUMNS.pay_changes).toHaveLength(9);
     for (const cols of Object.values(TABLE_COLUMNS) as string[][]) expect(cols.join(' ')).not.toMatch(/phone|nrc|passport|photo|bank|address/);
   });

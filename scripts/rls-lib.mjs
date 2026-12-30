@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 /** The exact columns each table must have. A column added by mistake fails the check. */
 export const TABLE_COLUMNS = {
   employers: ['id', 'owner_id', 'employer_type', 'is_demo', 'expires_at', 'created_at', 'display_name'],
-  workers: ['id', 'employer_id', 'name', 'role', 'worker_type', 'start_date', 'napsa_registered', 'created_at', 'is_guard'],
+  workers: ['id', 'employer_id', 'name', 'role', 'worker_type', 'start_date', 'napsa_registered', 'created_at', 'is_guard', 'lives_beyond_3km_no_transport'],
   pay_changes: [
     'id',
     'worker_id',

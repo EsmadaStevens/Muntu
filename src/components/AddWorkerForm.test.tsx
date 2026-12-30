@@ -58,15 +58,18 @@ describe('the fields', () => {
     expect(screen.getByRole('group', { name: F.workerType })).toBeTruthy();
     expect(screen.getByRole('group', { name: F.appliesFrom })).toBeTruthy();
     expect(screen.getByRole('group', { name: F.napsa })).toBeTruthy();
+    expect(screen.getByRole('group', { name: F.livesFar })).toBeTruthy();
     expect(screen.getByRole('radio', { name: copy.addWorker.workerTypeOptions.regular })).toBeTruthy();
     expect(screen.getByRole('radio', { name: copy.addWorker.workerTypeOptions.shortTerm })).toBeTruthy();
-    for (const o of Object.values(copy.addWorker.napsaOptions)) expect(screen.getByRole('radio', { name: o })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: F.napsa })).getAllByRole('radio')).toHaveLength(3);
+    expect(within(screen.getByRole('group', { name: F.livesFar })).getAllByRole('radio').map((x) => x.getAttribute('value'))).toEqual(['yes', 'no', 'unsure']);
   });
 
   it('defaults: regular job, NAPSA "Not sure", this month, the platform date input, numeric keyboards', () => {
     setup();
     expect((screen.getByRole('radio', { name: copy.addWorker.workerTypeOptions.regular }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole('radio', { name: copy.addWorker.napsaOptions.unsure }) as HTMLInputElement).checked).toBe(true);
+    expect((within(screen.getByRole('group', { name: F.napsa })).getByRole('radio', { name: copy.addWorker.napsaOptions.unsure }) as HTMLInputElement).checked).toBe(true);
+    expect((within(screen.getByRole('group', { name: F.livesFar })).getByRole('radio', { name: copy.addWorker.transportOptions.unsure }) as HTMLInputElement).checked).toBe(true);
     expect(field(F.appliesFromMonth).value).toBe('12');
     expect(field(F.appliesFromYear).value).toBe('2026');
     expect(field(F.startDate).type).toBe('date');
@@ -248,7 +251,7 @@ describe('saving', () => {
     const { api, user } = setup();
     await fillValid(user);
     await user.type(field(F.transport), '50.5');
-    await user.click(screen.getByRole('radio', { name: copy.addWorker.napsaOptions.yes }));
+    await user.click(within(screen.getByRole('group', { name: F.napsa })).getByRole('radio', { name: copy.addWorker.napsaOptions.yes }));
     await user.click(save());
     expect(api.workers.add).toHaveBeenCalledTimes(1);
     expect(api.workers.add).toHaveBeenCalledWith({
@@ -264,7 +267,16 @@ describe('saving', () => {
       p_housing_ngwee: 0,
       p_meals_ngwee: 0,
       p_other_allowance_ngwee: 0,
+      p_lives_beyond_3km_no_transport: 'unsure',
     });
+  });
+
+  it('sends the transport answer that was chosen', async () => {
+    const { api, user } = setup();
+    await fillValid(user);
+    await user.click(within(screen.getByRole('group', { name: F.livesFar })).getByRole('radio', { name: copy.addWorker.transportOptions.yes }));
+    await user.click(save());
+    expect(api.workers.add).toHaveBeenCalledWith(expect.objectContaining({ p_lives_beyond_3km_no_transport: 'yes' }));
   });
 
   it('disables the button and says "Saving..." while it saves, and a double tap calls add once', async () => {
@@ -446,9 +458,11 @@ describe('the live minimum-wage check', () => {
       expect(has('check-caution')).toBe(true);
       expect(has('check-pass')).toBe(false);
     });
-    it('with the real rules file, the green class appears only for a pass: basic of at least K1,100 and a total of at least K1,300', async () => {
+    const answer = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+      user.click(within(screen.getByRole('group', { name: F.livesFar })).getByRole('radio', { name: name }));
+    it('with the real rules file and the answer "Not sure" (the default), green is a pass at basic K1,100 or more', async () => {
       const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
-      for (const [pay, green] of [['0', false], ['1100', false], ['1299.99', false], ['1300', true]] as const) {
+      for (const [pay, green] of [['0', false], ['1099.99', false], ['1100', true], ['1300', true]] as const) {
         await user.clear(field(F.basic));
         await user.type(field(F.basic), pay);
         expect(has('check-pass'), pay).toBe(green);
@@ -460,21 +474,37 @@ describe('the live minimum-wage check', () => {
       expect(has('check-error')).toBe(true);
       expect(has('check-pass')).toBe(false);
     });
-
-    it('a pass with transport under K200 shows the caution note, in the caution style, and a pass with K200 transport does not', async () => {
+    it('"Not sure" adds the caution about K200 transport while transport is under K200, and "No" adds nothing', async () => {
       const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
+      await user.type(field(F.basic), '1100');
+      expect(within(status()).getByText(copy.minimumWageCheck.transportUnsureNote).className).toBe('check-note');
+      expect(copy.minimumWageCheck.transportUnsureNote).toBe("K200 transport is due if the worker lives more than 3 km away and you don't provide transport (SI 49 para 6).");
+      await user.type(field(F.transport), '200');
+      expect(within(status()).queryByText(copy.minimumWageCheck.transportUnsureNote)).toBeNull();
+      await user.clear(field(F.transport));
+      await answer(user, copy.addWorker.transportOptions.no);
+      expect(has('check-pass')).toBe(true);
+      expect(within(status()).queryByText(copy.minimumWageCheck.transportUnsureNote)).toBeNull();
+      expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
+    });
+    it('"Yes" needs K200 transport: a shortfall at basic K1,100 with none, a caution at a total of K1,300 with none, a clean pass with K200', async () => {
+      const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
+      await answer(user, copy.addWorker.transportOptions.yes);
+      await user.type(field(F.basic), '1100');
+      expect(has('check-error')).toBe(true);
+      expect(status().textContent).toContain('Transport');
+      await user.clear(field(F.basic));
       await user.type(field(F.basic), '1300');
       expect(has('check-pass')).toBe(true);
       const note = within(status()).getByText(copy.minimumWageCheck.transportSeparateNote);
       expect(note.className).toBe('check-note');
-      expect(copy.minimumWageCheck.transportSeparateNote).toBe('The order lists transport (K200) as its own allowance. Consider showing it separately on the payslip.');
+      expect(copy.minimumWageCheck.transportSeparateNote).toBe('Show the K200 transport allowance separately on the payslip.');
       await user.clear(field(F.basic));
       await user.type(field(F.basic), '1100');
       await user.type(field(F.transport), '200');
       expect(has('check-pass')).toBe(true);
       expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
     });
-
     it('no note without the setting, and never on a shortfall', async () => {
       const a = setup({ rules: zmRules });
       await a.user.type(field(F.basic), '1300');

@@ -109,6 +109,7 @@ const payload: AddWorkerPayload = {
   p_housing_ngwee: 0,
   p_meals_ngwee: 0,
   p_other_allowance_ngwee: 0,
+  p_lives_beyond_3km_no_transport: 'unsure',
 };
 
 describe('household.get', () => {
@@ -213,6 +214,7 @@ describe('workers.list', () => {
     start_date: '2026-03-01',
     napsa_registered: true,
     is_guard: false,
+    lives_beyond_3km_no_transport: 'unsure',
     pay_changes: [
       {
         effective_month: '2026-03-01',
@@ -230,7 +232,7 @@ describe('workers.list', () => {
     expect(calls[0]).toEqual({
       op: 'workers.select',
       args: [
-        'id,name,role,worker_type,start_date,napsa_registered,is_guard,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)',
+        'id,name,role,worker_type,start_date,napsa_registered,is_guard,lives_beyond_3km_no_transport,pay_changes(effective_month,basic_ngwee,transport_ngwee,housing_ngwee,meals_ngwee,other_allowance_ngwee)',
       ],
     });
     expect(WORKERS_SELECT).toBe(calls[0]!.args[0]);
@@ -249,7 +251,7 @@ describe('workers.list', () => {
           workerType: 'shortTerm',
           startDate: '2026-03-01',
           napsaRegistered: true,
-          isGuard: false,
+          isGuard: false, livesBeyond3kmNoTransport: 'unsure',
           payChanges: [
             { effectiveMonth: '2026-03-01', basicNgwee: 130000, transportNgwee: 5000, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0 },
           ],
@@ -278,36 +280,73 @@ describe('workers.list', () => {
       expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
     }
   });
+  it('reads the transport answer, and treats a missing or unknown one as a failure', async () => {
+    for (const answer of ['yes', 'no', 'unsure'] as const) {
+      const { backend } = fakeBackend({ 'workers.select': [ok([{ ...row, lives_beyond_3km_no_transport: answer }])] });
+      const r = await createAppApi(backend).workers.list();
+      expect(r.ok && r.data[0]!.livesBeyond3kmNoTransport).toBe(answer);
+    }
+    for (const bad of [undefined, null, 'maybe', true]) {
+      const { backend } = fakeBackend({ 'workers.select': [ok([{ ...row, lives_beyond_3km_no_transport: bad }])] });
+      expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
+    }
+  });
   it('treats an unknown worker type as a failure', async () => {
     const { backend } = fakeBackend({ 'workers.select': [ok([{ ...row, worker_type: 'casual' }])] });
     expect(await createAppApi(backend).workers.list()).toMatchObject({ ok: false, kind: 'failed' });
   });
 });
 
+describe('workers.update', () => {
+  const row = {
+    id: 'w1', name: 'Mary', role: 'Guard or watchperson', worker_type: 'shortTerm', start_date: '2026-03-01', napsa_registered: false, is_guard: true,
+    lives_beyond_3km_no_transport: 'yes', pay_changes: [],
+  };
+  it('sends the role, the guard flag, the job type, the NAPSA answer and the transport answer in one update, for one worker', async () => {
+    const { backend, calls } = fakeBackend({ 'workers.update': [ok(row)] });
+    const r = await createAppApi(backend).workers.update('w1', { role: 'Guard or watchperson', workerType: 'shortTerm', napsaRegistered: false, livesBeyond3kmNoTransport: 'yes' });
+    expect(r).toMatchObject({ ok: true, data: { id: 'w1', role: 'Guard or watchperson', isGuard: true, livesBeyond3kmNoTransport: 'yes', workerType: 'shortTerm', napsaRegistered: false } });
+    const updates = calls.filter((c) => c.op === 'workers.update');
+    expect(updates).toHaveLength(1);
+    expect(updates[0]!.args[0]).toEqual({ role: 'Guard or watchperson', is_guard: true, worker_type: 'shortTerm', napsa_registered: false, lives_beyond_3km_no_transport: 'yes' });
+    expect(calls.find((c) => c.op === 'workers.update.eq')!.args).toEqual(['id', 'w1']);
+  });
+  it('sets the guard flag to false for any other role, including one typed as Guard', async () => {
+    for (const role of ['Cook', 'Guard', 'watchperson']) {
+      const { backend, calls } = fakeBackend({ 'workers.update': [ok({ ...row, role, is_guard: false })] });
+      await createAppApi(backend).workers.update('w1', { role, workerType: 'regular', napsaRegistered: null, livesBeyond3kmNoTransport: 'unsure' });
+      expect((calls.find((c) => c.op === 'workers.update')!.args[0] as { is_guard: boolean }).is_guard).toBe(false);
+    }
+  });
+  it('gives a plain failure when the update is refused', async () => {
+    const { backend } = fakeBackend({ 'workers.update': [err(0)] });
+    expect(await createAppApi(backend).workers.update('w1', { role: 'Cook', workerType: 'regular', napsaRegistered: null, livesBeyond3kmNoTransport: 'unsure' })).toMatchObject({ ok: false });
+  });
+});
 describe('workers.add', () => {
-  it('calls rpc add_worker_v2 once with snake_case names and whole-ngwee numbers', async () => {
-    const { backend, calls } = fakeBackend({ 'rpc.add_worker_v2': [ok('new-id')] });
+  it('calls rpc add_worker_v3 once with snake_case names and whole-ngwee numbers', async () => {
+    const { backend, calls } = fakeBackend({ 'rpc.add_worker_v3': [ok('new-id')] });
     const r = await createAppApi(backend).workers.add(payload);
     expect(r).toEqual({ ok: true, data: { id: 'new-id' } });
-    const rpcCalls = calls.filter((c) => c.op === 'rpc.add_worker_v2');
+    const rpcCalls = calls.filter((c) => c.op === 'rpc.add_worker_v3');
     expect(rpcCalls).toHaveLength(1);
     const sent = rpcCalls[0]!.args[0] as Record<string, unknown>;
     expect(Object.keys(sent).sort()).toEqual(Object.keys(payload).sort());
-    for (const key of Object.keys(sent)) expect(key).toMatch(/^p_[a-z_]+$/);
+    for (const key of Object.keys(sent)) expect(key).toMatch(/^p_[a-z0-9_]+$/);
     for (const key of ['p_basic_ngwee', 'p_transport_ngwee', 'p_housing_ngwee', 'p_meals_ngwee', 'p_other_allowance_ngwee']) {
       expect(Number.isSafeInteger(sent[key])).toBe(true);
     }
   });
   it('does not call the backend when an amount is not whole ngwee', async () => {
     for (const bad of [1.5, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
-      const { backend, calls } = fakeBackend({ 'rpc.add_worker_v2': [ok('x')] });
+      const { backend, calls } = fakeBackend({ 'rpc.add_worker_v3': [ok('x')] });
       const r = await createAppApi(backend).workers.add({ ...payload, p_basic_ngwee: bad });
       expect(r).toMatchObject({ ok: false, kind: 'refused' });
       expect(calls).toEqual([]);
     }
   });
   it('maps a missing id in the answer to a failure', async () => {
-    const { backend } = fakeBackend({ 'rpc.add_worker_v2': [ok(null)] });
+    const { backend } = fakeBackend({ 'rpc.add_worker_v3': [ok(null)] });
     expect(await createAppApi(backend).workers.add(payload)).toMatchObject({ ok: false, kind: 'failed' });
   });
 });

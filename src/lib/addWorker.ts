@@ -1,14 +1,15 @@
 // Validation and payload for the add-worker form. Pure: no React, no network, no clock (the
 // caller passes today's date). Every problem is returned at once, keyed by field.
-import type { AddWorkerPayload } from './api';
+import type { AddWorkerPayload, TransportAnswer } from './api';
 import { copy } from './copy';
 import { isIsoDate } from './dates';
+import { GUARD_ROLE, isGuardRole } from './guardRole';
 import { parseKwacha } from './kwacha';
 
 /** The value of the role choice that reveals the free-text role. */
 export const OTHER_ROLE = copy.addWorker.otherRoleOption;
 /** The role in the list that makes a worker a guard or watchperson. The flag follows the role; there is no separate tick box. */
-export const GUARD_ROLE = copy.addWorker.guardRole;
+export { GUARD_ROLE };
 
 export interface AddWorkerValues {
   name: string;
@@ -30,6 +31,8 @@ export interface AddWorkerValues {
   meals: string;
   other: string;
   napsa: 'yes' | 'no' | 'unsure';
+  /** SI 49 paragraph 6. Starts as 'unsure'. */
+  livesFar: TransportAnswer;
 }
 
 export type FieldKey =
@@ -148,13 +151,14 @@ export function validateAddWorker(values: AddWorkerValues, today: string): AddWo
       p_worker_type: values.workerType,
       p_start_date: startDate,
       p_napsa_registered: napsa,
-      p_is_guard: role === GUARD_ROLE,
+      p_is_guard: isGuardRole(role),
       p_effective_month: effectiveMonth,
       p_basic_ngwee: ngwee.basic!,
       p_transport_ngwee: ngwee.transport!,
       p_housing_ngwee: ngwee.housing!,
       p_meals_ngwee: ngwee.meals!,
       p_other_allowance_ngwee: ngwee.other!,
+      p_lives_beyond_3km_no_transport: values.livesFar,
     },
   };
 }

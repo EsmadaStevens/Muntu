@@ -1,5 +1,5 @@
 import { ngwee, type StatutoryRule } from '@muntu/engine';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdvanceRow, PayRunRow, StoredPay, WorkerWithPay } from '@/lib/api';
@@ -48,7 +48,7 @@ const pay = (effectiveMonth: string, basicNgwee: number, extra: Partial<StoredPa
   effectiveMonth, basicNgwee, transportNgwee: 0, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0, ...extra,
 });
 const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
-  id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2026-03-01', napsaRegistered: null, isGuard: false,
+  id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2026-03-01', napsaRegistered: null, isGuard: false, livesBeyond3kmNoTransport: 'unsure',
   payChanges: [pay('2026-03-01', 130000, { transportNgwee: 20000 })],
   ...patch,
 });
@@ -540,9 +540,9 @@ describe('the minimum-wage check on the pay-run screen', () => {
     expect(unverified.api).toBeTruthy();
   });
 
-  it('shows the transport note on a pass when the transport allowance is under K200', async () => {
+  it('shows the transport note on a pass when the answer is yes and the transport allowance is under K200', async () => {
     const api = fakeApi({
-      workers: { list: async () => ok([worker({ payChanges: [pay('2026-03-01', 125000, { transportNgwee: 5000 })] })]) },
+      workers: { list: async () => ok([worker({ livesBeyond3kmNoTransport: 'yes', payChanges: [pay('2026-03-01', 125000, { transportNgwee: 5000 })] })]) },
       payRuns: { get: async () => ok(null) },
     });
     renderWithProviders(<PayRunScreen workerId="w1" month="2026-12" />, { api, rules: [...RULES, MIN], requirements, separateAllowances: [{ component: 'transport', ngwee: 20000 }] });
@@ -551,6 +551,24 @@ describe('the minimum-wage check on the pay-run screen', () => {
     expect(screen.getByText(copy.minimumWageCheck.transportSeparateNote)).toBeTruthy();
   });
 
+  it('uses the answer saved on the worker: "Not sure" shows when K200 transport is due, and "No" shows nothing about transport', async () => {
+    const run = async (answer: 'unsure' | 'no') => {
+      const api = fakeApi({
+        workers: { list: async () => ok([worker({ livesBeyond3kmNoTransport: answer, payChanges: [pay('2026-03-01', 125000, { transportNgwee: 5000 })] })]) },
+        payRuns: { get: async () => ok(null) },
+      });
+      renderWithProviders(<PayRunScreen workerId="w1" month="2026-12" />, { api, rules: [...RULES, MIN], requirements, separateAllowances: [{ component: 'transport', ngwee: 20000 }] });
+      await ready();
+    };
+    await run('unsure');
+    expect(status().className).toContain('check-pass');
+    expect(within(status()).getByText(copy.minimumWageCheck.transportUnsureNote)).toBeTruthy();
+    expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
+    cleanup();
+    await run('no');
+    expect(within(status()).queryByText(copy.minimumWageCheck.transportUnsureNote)).toBeNull();
+    expect(within(status()).queryByText(copy.minimumWageCheck.transportSeparateNote)).toBeNull();
+  });
   it('says to enter the pay while basic pay is empty or cannot be read', async () => {
     const { user } = setup({ rules: [...RULES, MIN] });
     await ready();

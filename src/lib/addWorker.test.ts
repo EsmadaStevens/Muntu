@@ -20,6 +20,7 @@ const valid: AddWorkerValues = {
   meals: '',
   other: '',
   napsa: 'unsure',
+  livesFar: 'unsure',
 };
 
 const run = (patch: Partial<AddWorkerValues> = {}, today = TODAY) => validateAddWorker({ ...valid, ...patch }, today);
@@ -46,6 +47,7 @@ describe('a valid form', () => {
       p_housing_ngwee: 100050,
       p_meals_ngwee: 0,
       p_other_allowance_ngwee: 2500,
+      p_lives_beyond_3km_no_transport: 'unsure',
     });
     for (const [k, v] of Object.entries(r.payload)) {
       if (k.endsWith('_ngwee')) expect(Number.isSafeInteger(v), k).toBe(true);

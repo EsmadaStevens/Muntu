@@ -107,6 +107,18 @@ export const copy = {
     advancesLinkFor: (name: string) => `Advances for ${name}`,
     runPayLink: 'Run pay',
     runPayLinkFor: (name: string) => `Run pay for ${name}`,
+    editLink: 'Edit',
+    editLinkFor: (name: string) => `Edit ${name}`,
+  },
+  editWorker: {
+    heading: (name: string) => `Edit ${name}`,
+    intro: 'You can change the role, the job type and the answers below. The name, the start date and the pay are not changed here.',
+    jobTypeNote: 'Changing the job type changes how pay runs and estimates are worked out from now on. Payslips already made keep what they say.',
+    save: 'Save changes',
+    saved: 'Saved.',
+    back: 'Back to workers',
+    notFound: 'We could not find that worker.',
+    errorSummary: 'Please fix the problems below. Nothing has been saved.',
   },
 
   addWorker: {
@@ -126,6 +138,7 @@ export const copy = {
       meals: 'Meals allowance',
       other: 'Other allowance',
       napsa: 'Is the worker registered with NAPSA?',
+      livesFar: 'Does the worker live more than 3 km from work, with no transport from you?',
     },
     guardNote: 'Holiday pay for a guard or watchperson uses 240 hours (s.75(4)(b)), which is not yet supported, so it will say rate not verified.',
     payHeading: 'Pay',
@@ -137,6 +150,8 @@ export const copy = {
     chooseRole: 'Choose a role',
     workerTypeOptions: { regular: 'Regular job', shortTerm: 'Short-term job' },
     napsaOptions: { yes: 'Yes', no: 'No', unsure: 'Not sure' },
+    transportOptions: { yes: 'Yes', no: 'No', unsure: 'Not sure' },
+    transportHelp: 'SI 49 paragraph 6: a worker who lives more than 3 km from work is paid K200.00 a month for transport, unless you provide transport.',
     napsaHelp: 'This is what you tell us. Muntu does not check it with anyone.',
     save: 'Save worker',
     saving: 'Saving...',
@@ -519,7 +534,8 @@ export const copy = {
       `Rate not verified. We have a minimum wage for this month ('${ruleName}'), but a person has not checked it yet, so we cannot say whether this pay is enough.`,
     missing:
       'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
-    transportSeparateNote: 'The order lists transport (K200) as its own allowance. Consider showing it separately on the payslip.',
+    transportSeparateNote: 'Show the K200 transport allowance separately on the payslip.',
+    transportUnsureNote: "K200 transport is due if the worker lives more than 3 km away and you don't provide transport (SI 49 para 6).",
     pass: (rulesDatedIso: string) =>
       `Calculated using the rules dated ${formatDate(rulesDatedIso)}, this pay is at or above the minimum.`,
     shortfall: (rulesDatedIso: string, totalShortNgwee: number) =>

@@ -394,7 +394,9 @@ describe('advance terms and cancelling (Employment Code s.68(1)(c))', () => {
 
   it('exists and sorts after every earlier migration', () => {
     expect(termsFile).toBeDefined();
-    for (const m of all.filter((x) => x !== termsFile)) expect(termsFile.name > m.name, m.name).toBe(true);
+    // Migrations added later (the transport answer) sort after it; every other one sorts before it.
+    const later = ['_add_worker_lives_beyond_3km.sql'];
+    for (const m of all.filter((x) => x !== termsFile && !later.some((s) => x.name.endsWith(s)))) expect(termsFile.name > m.name, m.name).toBe(true);
   });
   it('adds two columns and one check, and drops, retypes or deletes nothing', () => {
     expect(stmts).toContain('alter table public.advances add column repay_per_month_ngwee bigint');
@@ -439,5 +441,43 @@ describe('advance terms and cancelling (Employment Code s.68(1)(c))', () => {
     expect(text).not.toContain('create trigger');
     expect(text).not.toContain('pay_runs_guard');
     expect(text).not.toContain('payslip_shares_guard');
+  });
+});
+
+describe('workers.lives_beyond_3km_no_transport and add_worker_v3 (SI 49 paragraph 6)', () => {
+  const transportFile = file('_add_worker_lives_beyond_3km.sql')!;
+  const sql = transportFile?.sql ?? '';
+  const text = normalize(sql);
+  const stmts = statements(sql).map(normalize);
+  it('exists and sorts after every other migration', () => {
+    expect(transportFile).toBeDefined();
+    for (const m of all.filter((x) => x !== transportFile)) expect(transportFile.name > m.name, m.name).toBe(true);
+  });
+  it('adds one column: text, not null, default unsure, only yes, no or unsure; nothing is dropped, retyped or deleted', () => {
+    expect(stmts.some((s) => s.startsWith("alter table public.workers add column lives_beyond_3km_no_transport text not null default 'unsure'"))).toBe(true);
+    expect(text).toContain("check (lives_beyond_3km_no_transport in ('yes', 'no', 'unsure'))");
+    expect(text).not.toMatch(/\b(drop|truncate)\b/);
+    expect(text).not.toMatch(/alter column/);
+    expect(text).not.toContain('security definer');
+  });
+  it('grants insert and update on that one column only, to authenticated, with no new policy', () => {
+    expect(grantColumns(sql, 'workers', 'insert')).toEqual(['lives_beyond_3km_no_transport']);
+    expect(grantColumns(sql, 'workers', 'update')).toEqual(['lives_beyond_3km_no_transport']);
+    expect(tableLevel(sql, 'workers')).toEqual([]);
+    expect(parsePolicies(sql)).toEqual([]);
+    for (const g of parseGrants(sql)) expect(g.roles).toEqual(['authenticated']);
+  });
+  it('creates only add_worker_v3, invoker, with an empty search_path, open to authenticated only', () => {
+    expect(parseFunctions(sql).map((fn) => fn.name)).toEqual(['public.add_worker_v3']);
+    expect(checkFunctions(sql)).toEqual([]);
+    expect(text).toContain("set search_path = ''");
+    expect(stmts.some((s) => s.startsWith('revoke execute on function public.add_worker_v3(') && s.endsWith('from public, anon'))).toBe(true);
+    expect(stmts.filter((s) => s.startsWith('grant execute on function public.add_worker_v3(') && s.endsWith('to authenticated'))).toHaveLength(1);
+  });
+  it('takes the answer last with a default of unsure, writes it, and leaves add_worker and add_worker_v2 as they were', () => {
+    expect(text).toContain("p_lives_beyond_3km_no_transport text default 'unsure'");
+    expect(text).toMatch(/insert into public\.workers \(employer_id, name, role, worker_type, start_date, napsa_registered, is_guard, lives_beyond_3km_no_transport\)/);
+    expect(text).not.toMatch(/function public\.add_worker(_v2)?\(/);
+    for (const name of ['_add_worker_function.sql', '_add_worker_is_guard.sql']) expect(all.find((m) => m.name.endsWith(name))!.sql).not.toContain('lives_beyond_3km');
   });
 });

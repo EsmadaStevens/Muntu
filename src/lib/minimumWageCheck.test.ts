@@ -218,48 +218,66 @@ describe('with the real rules/zm.ts', () => {
   });
 });
 
-describe('the separate-allowance caution note', () => {
-  const transport = [{ component: 'transport' as const, ngwee: 20000 }];
-  // Basic K1,100 at least and a total of at least K1,300, as the real rule says.
-  const rules = [wageRule({ components: [{ name: 'basic', minimum: ngwee(110000) }], fixedAmount: ngwee(130000) })];
-  const view = (components: CheckInput['components']) => describeMinimumWageCheck(input({ rules, components, separateAllowances: transport }));
+describe('transport (SI 49 paragraph 6): required only when the worker lives beyond 3 km and the employer provides none', () => {
+  const base = { rules: zmRules, month: '2026-12-01', workerType: 'regular' as const, separateAllowances: zmSeparateAllowances };
+  const check = (answer: 'yes' | 'no' | 'unsure' | undefined, components: CheckInput['components']) =>
+    describeMinimumWageCheck({ ...base, components, ...(answer === undefined ? {} : { transportAnswer: answer }) });
+  const PASS = { kind: 'pass', rulesDated: '2024-01-01' };
 
-  it('basic K1,300 and no transport is a pass with the note, not a shortfall', () => {
-    expect(view({ basic: 130000 })).toEqual({ kind: 'pass', rulesDated: '2026-01-01', separate: ['transport'] });
+  describe('no', () => {
+    it('needs basic of K1,100 only, and shows no note about transport', () => {
+      expect(check('no', { basic: 110000 })).toEqual(PASS);
+      expect(check('no', { basic: 130000 })).toEqual(PASS);
+    });
+    it('is a shortfall under K1,100 basic, naming only basic', () => {
+      const v = check('no', { basic: 109999, transport: 50000 });
+      expect(v).toMatchObject({ kind: 'shortfall', components: [{ name: 'basic', shortfall: 1 }] });
+      expect(v).not.toHaveProperty('transportUnsure');
+    });
   });
-  it('basic K1,100 and transport K200 is a pass with no note', () => {
-    expect(view({ basic: 110000, transport: 20000 })).toEqual({ kind: 'pass', rulesDated: '2026-01-01' });
+
+  describe('not sure (the default)', () => {
+    it('is the answer when none is given', () => {
+      expect(check(undefined, { basic: 110000 })).toEqual(check('unsure', { basic: 110000 }));
+    });
+    it('passes at K1,100 basic with the caution about when K200 transport is due, while transport paid is under K200', () => {
+      expect(check('unsure', { basic: 110000 })).toEqual({ ...PASS, transportUnsure: true });
+      expect(check('unsure', { basic: 110000, transport: 19999 })).toEqual({ ...PASS, transportUnsure: true });
+    });
+    it('shows no caution when K200 transport is already paid', () => {
+      expect(check('unsure', { basic: 110000, transport: 20000 })).toEqual(PASS);
+    });
+    it('is a shortfall under K1,100 basic, with the caution too', () => {
+      expect(check('unsure', { basic: 100000 })).toMatchObject({ kind: 'shortfall', transportUnsure: true });
+    });
   });
-  it('basic K1,200 and transport K100 passes (total K1,300) and still gets the note, because transport is under K200', () => {
-    expect(view({ basic: 120000, transport: 10000 })).toEqual({ kind: 'pass', rulesDated: '2026-01-01', separate: ['transport'] });
+
+  describe('yes', () => {
+    it('basic K1,100 and transport K200 passes with no note', () => {
+      expect(check('yes', { basic: 110000, transport: 20000 })).toEqual(PASS);
+    });
+    it('no transport but a total of K1,300 is a pass with the caution to show transport separately', () => {
+      expect(check('yes', { basic: 130000 })).toEqual({ ...PASS, separate: ['transport'] });
+      expect(check('yes', { basic: 120000, transport: 10000 })).toEqual({ ...PASS, separate: ['transport'] });
+    });
+    it('is a transport shortfall when the total is under K1,300', () => {
+      const v = check('yes', { basic: 110000, transport: 10000 });
+      expect(v).toMatchObject({ kind: 'shortfall', components: [{ name: 'transport', minimum: 20000, paid: 10000, shortfall: 10000 }], total: { minimum: 130000, paid: 120000, shortfall: 10000 } });
+      expect(check('yes', { basic: 110000 })).toMatchObject({ kind: 'shortfall', components: [{ name: 'transport', shortfall: 20000 }] });
+    });
+    it('is a basic shortfall under K1,100, even when the total is enough', () => {
+      const v = check('yes', { basic: 100000, transport: 40000 });
+      expect(v).toMatchObject({ kind: 'shortfall', components: [{ name: 'basic', shortfall: 10000 }], total: { shortfall: 0 } });
+    });
+    it('never turns a basic shortfall into the caution', () => {
+      expect(check('yes', { basic: 109999, transport: 20001 }).kind).toBe('shortfall');
+    });
   });
-  it('basic under K1,100 is a shortfall, even when the total is enough', () => {
-    const v = view({ basic: 100000, transport: 40000 });
-    expect(v.kind).toBe('shortfall');
-    if (v.kind === 'shortfall') {
-      expect(v.components).toEqual([{ name: 'basic', minimum: 110000, paid: 100000, shortfall: 10000 }]);
-      expect(v.total.shortfall).toBe(0);
-    }
-  });
-  it('a total under K1,300 is a shortfall, with basic enough', () => {
-    const v = view({ basic: 110000, transport: 10000 });
-    expect(v.kind).toBe('shortfall');
-    if (v.kind === 'shortfall') {
-      expect(v.components).toEqual([]);
-      expect(v.total).toEqual({ minimum: 130000, paid: 120000, shortfall: 10000 });
-    }
-  });
-  it('there is no note without the setting, for a shortfall, or for a "rate not verified" view', () => {
-    expect(describeMinimumWageCheck(input({ rules, components: { basic: 130000 } }))).toEqual({ kind: 'pass', rulesDated: '2026-01-01' });
-    expect(view({ basic: 100000 }).kind).toBe('shortfall');
-    const unverified = [wageRule({ verified: false, verifiedAt: undefined, verifiedBy: undefined })];
-    expect(describeMinimumWageCheck(input({ rules: unverified, separateAllowances: transport })).kind).toBe('notVerified');
-  });
-  it('with the real rules file: K1,300 basic passes with the note, K1,100 + K200 passes without it, and under K1,100 basic fails', () => {
-    const base = { rules: zmRules, month: '2026-12-01', workerType: 'regular' as const, separateAllowances: zmSeparateAllowances };
-    expect(describeMinimumWageCheck({ ...base, components: { basic: 130000 } })).toMatchObject({ kind: 'pass', separate: ['transport'] });
-    expect(describeMinimumWageCheck({ ...base, components: { basic: 110000, transport: 20000 } })).toEqual({ kind: 'pass', rulesDated: '2024-01-01' });
-    expect(describeMinimumWageCheck({ ...base, components: { basic: 109999, transport: 99999 } }).kind).toBe('shortfall');
-    expect(describeMinimumWageCheck({ ...base, components: { basic: 110000, transport: 19999 } }).kind).toBe('shortfall');
+
+  it('has no note for a "rate not verified" view, and does not change the rules it was given', () => {
+    const unverified = zmRules.map((r) => (r.kind === 'minimumWage' ? ({ ...r, verified: false, verifiedAt: undefined, verifiedBy: undefined } as StatutoryRule) : r));
+    expect(describeMinimumWageCheck({ ...base, rules: unverified, components: { basic: 110000 }, transportAnswer: 'yes' }).kind).toBe('notVerified');
+    check('yes', { basic: 110000, transport: 20000 });
+    expect(zmRules.find((r) => r.kind === 'minimumWage')!.components).toEqual([{ name: 'basic', minimum: 110000 }]);
   });
 });

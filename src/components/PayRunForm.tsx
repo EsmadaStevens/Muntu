@@ -133,8 +133,8 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
   }, [validation, worker, outstanding, rules, requirements, guards, today]);
 
   const wageView = useMemo(
-    () => describeMinimumWageCheck({ rules, month, workerType: worker.workerType, components: payRunComponents(values), separateAllowances }),
-    [rules, month, worker.workerType, values, separateAllowances],
+    () => describeMinimumWageCheck({ rules, month, workerType: worker.workerType, components: payRunComponents(values), transportAnswer: worker.livesBeyond3kmNoTransport, separateAllowances }),
+    [rules, month, worker.workerType, worker.livesBeyond3kmNoTransport, values, separateAllowances],
   );
 
   const set = (patch: Partial<PayRunValues>) => {

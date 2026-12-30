@@ -37,6 +37,7 @@ function Body({ view }: { view: CheckView }) {
         <div>
           <p>{copy.minimumWageCheck.pass(view.rulesDated)}</p>
           {view.separate?.includes('transport') ? <p className="check-note">{copy.minimumWageCheck.transportSeparateNote}</p> : null}
+          {view.transportUnsure ? <p className="check-note">{copy.minimumWageCheck.transportUnsureNote}</p> : null}
         </div>
       );
     case 'shortfall':
@@ -53,6 +54,7 @@ function Body({ view }: { view: CheckView }) {
             ))}
             {view.total.shortfall > 0 ? <li>{copy.minimumWageCheck.total(view.total.shortfall)}</li> : null}
           </ul>
+          {view.transportUnsure ? <p className="check-note">{copy.minimumWageCheck.transportUnsureNote}</p> : null}
         </div>
       );
   }

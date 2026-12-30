@@ -20,7 +20,7 @@ const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
   workerType: 'regular',
   startDate: '2026-03-01',
   napsaRegistered: null,
-  isGuard: false,
+  isGuard: false, livesBeyond3kmNoTransport: 'unsure',
   payChanges: [],
   ...patch,
 });

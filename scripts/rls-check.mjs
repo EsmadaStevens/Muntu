@@ -102,6 +102,8 @@ const START = '2026-06-15';
 /** add_worker_v2 takes the guard flag as well. */
 const workerArgsV2 = (overrides = {}) => ({ ...workerArgs(), p_is_guard: false, ...overrides });
 
+/** add_worker_v3 takes the transport answer (SI 49 paragraph 6) as well. */
+const workerArgsV3 = (overrides = {}) => ({ ...workerArgsV2(), p_lives_beyond_3km_no_transport: 'unsure', ...overrides });
 const finaliseArgs = (workerId) => ({
   p_worker_id: workerId,
   p_month: '2026-06-01',
@@ -267,6 +269,7 @@ async function main() {
       refused(await B.client.from('employers').insert({ employer_type: 'household', owner_id: ctx.userAId }), "B inserting an employer with A's owner_id");
       refused(await B.client.rpc('add_worker', workerArgs()), 'B calling add_worker without a household');
       refused(await B.client.rpc('add_worker_v2', workerArgsV2({ p_is_guard: true })), 'B calling add_worker_v2 without a household');
+      refused(await B.client.rpc('add_worker_v3', workerArgsV3()), 'B calling add_worker_v3 without a household');
     });
 
     // 8: signed out.
@@ -313,6 +316,23 @@ async function main() {
       const guard = got(await A.client.rpc('add_worker_v2', workerArgsV2({ p_name: 'RLS check guard', p_is_guard: true })), 'add_worker_v2');
       must(got(await rls('workers').select('is_guard').eq('id', guard).single(), 'Reading the guard flag').is_guard === true, 'add_worker_v2 did not write the guard flag');
       refused(await A.client.rpc('add_worker_v2', workerArgsV2({ p_basic_ngwee: -1 })), 'add_worker_v2 with a negative pay');
+      // The transport answer (SI 49 paragraph 6): add_worker_v2 leaves it 'unsure', add_worker_v3 writes it, only yes, no or unsure are allowed,
+      // A can change it on A's own worker, and B cannot.
+      const answer = async (id) => got(await rls('workers').select('lives_beyond_3km_no_transport').eq('id', id).single(), 'Reading the transport answer').lives_beyond_3km_no_transport;
+      must((await answer(guard)) === 'unsure', 'add_worker_v2 did not leave the transport answer as unsure');
+      const far = got(await A.client.rpc('add_worker_v3', workerArgsV3({ p_name: 'RLS check far', p_lives_beyond_3km_no_transport: 'yes' })), 'add_worker_v3');
+      must((await answer(far)) === 'yes', 'add_worker_v3 did not write the transport answer');
+      const near = got(await A.client.rpc('add_worker_v3', workerArgsV3({ p_name: 'RLS check near' })), 'add_worker_v3 with the default');
+      must((await answer(near)) === 'unsure', 'add_worker_v3 did not default the transport answer to unsure');
+      refused(await A.client.rpc('add_worker_v3', workerArgsV3({ p_lives_beyond_3km_no_transport: 'maybe' })), 'add_worker_v3 with a bad transport answer');
+      got(await rls('workers').update({ lives_beyond_3km_no_transport: 'no' }).eq('id', far).select('id'), 'A changing the transport answer');
+      must((await answer(far)) === 'no', 'A changing the transport answer did not stick');
+      refused(await rls('workers').update({ lives_beyond_3km_no_transport: 'sometimes' }).eq('id', far).select('id'), 'A setting a bad transport answer');
+      unchanged(await B.client.from('workers').update({ lives_beyond_3km_no_transport: 'yes' }).eq('id', far).select('id'), "B changing the transport answer of A's worker");
+      must((await answer(far)) === 'no', "B changed the transport answer of A's worker");
+      // The role and the guard flag are changed together by the app (edit worker), and both are allowed on A's own worker only.
+      got(await rls('workers').update({ role: 'Guard or watchperson', is_guard: true, napsa_registered: false, worker_type: 'shortTerm' }).eq('id', far).select('id'), 'A editing the role, guard flag, NAPSA answer and job type together');
+      unchanged(await B.client.from('workers').update({ role: 'x', is_guard: true }).eq('id', far).select('id'), "B editing A's worker");
     });
 
 

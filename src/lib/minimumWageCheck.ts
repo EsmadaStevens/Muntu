@@ -3,6 +3,7 @@
 // one, and the engine returns one only when a verified rule applies.
 import { checkMinimumWage, ngwee } from '@muntu/engine';
 import type { Money, StatutoryRule } from '@muntu/engine';
+import type { TransportAnswer } from './api';
 import { parseIsoDate } from './dates';
 
 export type PayComponent = 'basic' | 'transport' | 'housing' | 'meals' | 'other';
@@ -22,6 +23,11 @@ export interface CheckInput {
    * own amount, the view says so, as a note and not as a shortfall. Left out, there is no note.
    */
   separateAllowances?: readonly { component: PayComponent; ngwee: number }[];
+  /**
+   * SI 49 paragraph 6: does the worker live more than 3 km from work, with no transport from the employer? Only "yes" makes the
+   * K200 transport allowance required. "Not sure" (the default) adds a caution. "No" adds nothing.
+   */
+  transportAnswer?: TransportAnswer;
 }
 
 export interface ShortComponent {
@@ -34,12 +40,20 @@ export interface ShortComponent {
 export type CheckView =
   | { kind: 'empty' }
   | { kind: 'notVerified'; reason: 'unverified' | 'missing'; ruleName: string }
-  | { kind: 'pass'; rulesDated: string; /** Allowances below the amount the order lists for them. Present only when there are some. */ separate?: PayComponent[] }
+  | {
+      kind: 'pass';
+      rulesDated: string;
+      /** Allowances below the amount the order lists for them. Present only when the answer is yes and there are some. */
+      separate?: PayComponent[];
+      /** The answer is "not sure" and the transport paid is below the allowance: say when it is due. */
+      transportUnsure?: true;
+    }
   | {
       kind: 'shortfall';
       rulesDated: string;
       components: ShortComponent[];
       total: { minimum: number; paid: number; shortfall: number };
+      transportUnsure?: true;
     };
 
 export interface CheckDeps {
@@ -63,7 +77,18 @@ export function describeMinimumWageCheck(input: CheckInput, deps: CheckDeps = { 
     money[name] = ngwee(value);
   }
 
-  const result = deps.check({ components: money }, input.rules, { year: parts.year, month: parts.month }, {
+  const answer0: TransportAnswer = input.transportAnswer ?? 'unsure';
+  const allowance = (input.separateAllowances ?? []).find((a) => a.component === 'transport')?.ngwee;
+  // Only "yes" requires the transport allowance: the minimum-wage rule gets a transport minimum for this call. Nothing else changes.
+  const rules =
+    answer0 === 'yes' && allowance !== undefined
+      ? input.rules.map((r) =>
+          r.kind === 'minimumWage' && !(r.components ?? []).some((c) => c.name === 'transport')
+            ? { ...r, components: [...(r.components ?? []), { name: 'transport', minimum: ngwee(allowance) }] }
+            : r,
+        )
+      : input.rules;
+  const result = deps.check({ components: money }, rules, { year: parts.year, month: parts.month }, {
     employerType: 'household',
     workerType: input.workerType,
   });
@@ -76,17 +101,20 @@ export function describeMinimumWageCheck(input: CheckInput, deps: CheckDeps = { 
     return { kind: 'notVerified', reason: answer.reason, ruleName: answer.ruleName };
   }
 
-  const rule = input.rules.find((r) => r.id === answer.ruleId);
+  const rule = rules.find((r) => r.id === answer.ruleId);
   // The engine named a rule that is not in the list we gave it. That cannot happen; if it does, say nothing about the pay.
   if (rule === undefined) return { kind: 'notVerified', reason: 'missing', ruleName: FALLBACK_NAME };
   const rulesDated = rule.effectiveFrom;
-  if (answer.status === 'pass') {
-    const separate = (input.separateAllowances ?? []).filter((a) => (input.components?.[a.component] ?? 0) < a.ngwee).map((a) => a.component);
-    return separate.length > 0 ? { kind: 'pass', rulesDated, separate } : { kind: 'pass', rulesDated };
+  const transportPaid = input.components?.transport ?? 0;
+  const unsure = answer0 === 'unsure' && allowance !== undefined && transportPaid < allowance;
+  if (answer.status === 'pass') return { kind: 'pass', rulesDated, ...(unsure ? { transportUnsure: true as const } : {}) };
+  // Yes, and only the transport is short while the total is met: not a shortfall. The K200 should be shown on its own line.
+  if (answer0 === 'yes' && answer.total.shortfall === 0 && answer.components.length > 0 && answer.components.every((c) => c.name === 'transport')) {
+    return { kind: 'pass', rulesDated, separate: ['transport'] };
   }
-
   return {
     kind: 'shortfall',
+    ...(unsure ? { transportUnsure: true as const } : {}),
     rulesDated,
     components: answer.components.map((c) => ({ name: c.name, minimum: c.minimum, paid: c.paid, shortfall: c.shortfall })),
     total: { minimum: answer.total.minimum, paid: answer.total.paid, shortfall: answer.total.shortfall },

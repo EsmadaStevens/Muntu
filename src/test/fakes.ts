@@ -47,6 +47,11 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
     workers: {
       list: vi.fn(w.list ?? (async () => ok<WorkerWithPay[]>([]))),
       add: vi.fn(w.add ?? (async () => ok({ id: 'w-new' }))),
+      update: vi.fn(
+        w.update ??
+          (async (id: string, edit: Parameters<AppApi['workers']['update']>[1]) =>
+            ok<WorkerWithPay>({ id, name: 'Mary Banda', startDate: '2026-03-01', isGuard: edit.role === 'Guard or watchperson', payChanges: [], ...edit })),
+      ),
     },
     advances: {
       list: vi.fn(adv.list ?? (async () => ok<AdvanceRow[]>([]))),

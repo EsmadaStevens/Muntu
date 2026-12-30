@@ -15,7 +15,7 @@ const pay = (effectiveMonth: string, basicNgwee: number, extra: Partial<StoredPa
   effectiveMonth, basicNgwee, transportNgwee: 0, housingNgwee: 0, mealsNgwee: 0, otherAllowanceNgwee: 0, ...extra,
 });
 const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
-  id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2025-03-10', napsaRegistered: null, isGuard: false,
+  id: 'w1', name: 'Mary Banda', role: 'Cook', workerType: 'regular', startDate: '2025-03-10', napsaRegistered: null, isGuard: false, livesBeyond3kmNoTransport: 'unsure',
   payChanges: [pay('2025-03-01', 130000, { transportNgwee: 20000 })], ...patch,
 });
 const opts = { rules: zmRules, requirements: zmRequirements, guards: zmRateGuards };

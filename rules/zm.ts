@@ -16,10 +16,11 @@ const MIN_WAGE_SOURCE = 'https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legi
 const HOLIDAYS_ACT_SOURCE = 'https://www.parliament.gov.zm/sites/default/files/documents/acts/Public%20Holidays%20Act.pdf';
 
 /**
- * SI No. 49 of 2023: for a domestic worker, basic pay of at least K1,100.00 and a total of at least
- * K1,300.00 a month (K200.00 of it is transport), not counting an amount paid in lieu of rations. In
- * operation from 1 January 2024. The engine compares `basic` and the total. If basic pay is higher and
- * covers the transport part, nothing is short, and the live check adds a caution note (`zmSeparateAllowances`).
+ * SI No. 49 of 2023, paragraph 4(1): for a domestic worker, basic pay of at least K1,100.00 a month, not counting an amount
+ * paid in lieu of rations. In operation from 1 January 2024. The rule has the basic minimum only. Paragraph 6 makes the K200.00
+ * transport allowance due only when the worker lives more than 3 km from work and the employer provides no transport, so the
+ * app adds the transport minimum to this rule only when the worker's answer is "yes" (`zmSeparateAllowances` holds the K200.00).
+ * The old K1,300.00 total no longer applies. The hourly rate (K5.29) is data only, for later short-term jobs.
  */
 const minimumWage: StatutoryRule[] = [
   {
@@ -27,7 +28,6 @@ const minimumWage: StatutoryRule[] = [
     name: 'Domestic worker minimum wage',
     kind: 'minimumWage',
     components: [{ name: 'basic', minimum: ngwee(110000) }],
-    fixedAmount: ngwee(130000),
     appliesTo: HOUSEHOLD_REGULAR,
     effectiveFrom: '2024-01-01',
     sourceUrl: MIN_WAGE_SOURCE,

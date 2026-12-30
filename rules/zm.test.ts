@@ -84,10 +84,10 @@ describe('rules/zm.ts and zm.sources.md', () => {
     expect(zmRateGuards.some((g) => (g.effectiveFrom ?? '') >= '2025-01-01' && (g.effectiveTo ?? '9999') <= '2026-12-31')).toBe(false);
   });
 
-  it('the minimum wage is basic at least K1,100 and a total of at least K1,300 (transport is not a separate minimum)', () => {
+  it('the minimum wage rule is basic at least K1,100 only: the K1,300 total no longer applies, and the K200 transport is added by the app only when the worker lives beyond 3 km with no transport (SI 49 para 6)', () => {
     const rule = zmRules.find((r) => r.kind === 'minimumWage')!;
     expect(rule.components?.map((c) => [c.name, c.minimum])).toEqual([['basic', 110000]]);
-    expect(rule.fixedAmount).toBe(130000);
+    expect(rule.fixedAmount).toBeUndefined();
     expect(zmSeparateAllowances).toEqual([{ component: 'transport', ngwee: 20000 }]);
   });
   it('requires NAPSA, NHIMA, Workers\' Compensation and holiday pay as well as the minimum wage', () => {

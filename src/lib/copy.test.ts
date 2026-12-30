@@ -47,6 +47,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'workerList.editLinkFor': [['Mary Banda']],
+  'editWorker.heading': [['Mary Banda']],
   'law.register.portalLink': [['NAPSA']],
   'law.register.workerCardLinkFor': [['Mary Banda']],
   'law.entryTitle': [['Employment Code Act, 2019', '75', 'Over time'], ['Statutory Instrument No. 49 of 2023', 'para 4', 'Wages']],
@@ -164,7 +166,7 @@ describe('copy', () => {
   it('writes every kwacha amount as K1,300.00', () => {
     let seen = 0;
     // A sentence the owner wrote word for word keeps his wording, so it is not held to the K1,300.00 style.
-    const EXACT = new Set<string>([copy.minimumWageCheck.transportSeparateNote]);
+    const EXACT = new Set<string>([copy.minimumWageCheck.transportSeparateNote, copy.minimumWageCheck.transportUnsureNote]);
     for (const { path, text } of sentences) {
       if (EXACT.has(text)) continue;
       const stripped = text.replace(/K\d{1,3}(,\d{3})*\.\d{2}\b/g, () => {

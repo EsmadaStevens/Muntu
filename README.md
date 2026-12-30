@@ -108,7 +108,7 @@ Created by the migrations from `20261221100000` on. Money is whole ngwee. Row le
 | Table | What it holds | What a user can write |
 |---|---|---|
 | `employers.display_name` | The household's name, shown on payslips (optional, 60 characters). | insert and update |
-| `workers.is_guard` | "Guard or watchperson". Holiday pay for a guard uses 240 hours (s.75(4)(b)), which the engine cannot hold, so it says "rate not verified". | insert and update (through `add_worker_v2`) |
+| `workers.is_guard` | True when the role is "Guard or watchperson" (chosen from the role list; there is no tick box). Holiday pay for a guard uses 240 hours (s.75(4)(b)), which the engine cannot hold, so it says "rate not verified". | insert and update (through `add_worker_v2`) |
 | `advances` | Money given before pay day: amount, date, note, `acknowledged_on` (the employer's record that the worker confirmed), `repay_per_month_ngwee` (the agreed monthly repayment; empty means the whole advance), `cancelled_at`. | insert (amount, date, note, repayment); update the confirmation (once), the repayment and the cancel time. No delete. |
 | `pay_runs` | One row per worker and month: a draft (the inputs) or final (the inputs, the stored result, copies of the rules used, `rule_ids_used`, the frozen household, worker name and role). | a draft's input columns only. Never `status`, the result, the rules, the frozen names or `advances_taken_in`. |
 | `payslip_shares` | A link: only the SHA-256 hash of the token, an expiry (30 days) and `revoked_at`. | insert (pay run and hash, for a final run only); update `revoked_at` once. |

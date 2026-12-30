@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { FIELD_ORDER, OTHER_ROLE, validateAddWorker, type AddWorkerValues, type FieldKey } from '@/lib/addWorker';
+import { FIELD_ORDER, GUARD_ROLE, OTHER_ROLE, validateAddWorker, type AddWorkerValues, type FieldKey } from '@/lib/addWorker';
 import { copy } from '@/lib/copy';
 import { MONTH_NAMES, parseIsoDate } from '@/lib/dates';
 import { parseKwacha } from '@/lib/kwacha';
@@ -68,7 +68,6 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
     meals: '',
     other: '',
     napsa: 'unsure',
-    isGuard: false,
   });
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -156,6 +155,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
           </select>
         )}
       </Field>
+      {values.role === GUARD_ROLE ? <p className="field-hint">{copy.addWorker.guardNote}</p> : null}
       {values.role === OTHER_ROLE ? (
         <Field id="otherRole" label={F.otherRole} error={errors.otherRole}>
           {(aria) => (
@@ -248,13 +248,6 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
 
       <MinimumWageCheck view={view} />
 
-      <label className="choice">
-        <input type="checkbox" name="isGuard" checked={values.isGuard} onChange={(e) => set('isGuard', e.target.checked)} aria-describedby="isGuard-hint" />
-        {F.isGuard}
-      </label>
-      <p className="field-hint" id="isGuard-hint">
-        {copy.addWorker.isGuardHint}
-      </p>
 
       <fieldset>
         <legend>{F.napsa}</legend>

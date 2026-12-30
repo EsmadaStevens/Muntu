@@ -20,7 +20,6 @@ const valid: AddWorkerValues = {
   meals: '',
   other: '',
   napsa: 'unsure',
-  isGuard: false,
 };
 
 const run = (patch: Partial<AddWorkerValues> = {}, today = TODAY) => validateAddWorker({ ...valid, ...patch }, today);

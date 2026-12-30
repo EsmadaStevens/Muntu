@@ -217,19 +217,29 @@ describe('validation', () => {
 });
 
 describe('guard or watchperson', () => {
-  const box = () => screen.getByRole('checkbox', { name: F.isGuard }) as HTMLInputElement;
-  it('is an unticked tick box with a hint that holiday pay is not yet supported', () => {
-    setup();
-    expect(box().checked).toBe(false);
-    expect(screen.getByText(copy.addWorker.isGuardHint)).toBeTruthy();
-    expect(box().getAttribute('aria-describedby')).toBe('isGuard-hint');
+  it('has no tick box; the role list has the option, and the 240-hour note shows only when it is chosen', async () => {
+    const { user } = setup();
+    expect(screen.queryByRole('checkbox', { name: /guard/i })).toBeNull();
+    expect(screen.queryByText(copy.addWorker.guardNote)).toBeNull();
+    await user.selectOptions(field(F.role), copy.addWorker.guardRole);
+    expect(screen.getByText(copy.addWorker.guardNote)).toBeTruthy();
+    await user.selectOptions(field(F.role), 'Cook');
+    expect(screen.queryByText(copy.addWorker.guardNote)).toBeNull();
   });
-  it('sends p_is_guard true when ticked', async () => {
+  it('sends p_is_guard true for the guard role', async () => {
     const { api, user } = setup();
     await fillValid(user);
-    await user.click(box());
+    await user.selectOptions(field(F.role), copy.addWorker.guardRole);
     await user.click(save());
-    expect(api.workers.add).toHaveBeenCalledWith(expect.objectContaining({ p_is_guard: true }));
+    expect(api.workers.add).toHaveBeenCalledWith(expect.objectContaining({ p_role: copy.addWorker.guardRole, p_is_guard: true }));
+  });
+  it('sends p_is_guard false for any other role, including a typed one', async () => {
+    const { api, user } = setup();
+    await fillValid(user);
+    await user.selectOptions(field(F.role), copy.addWorker.otherRoleOption);
+    await user.type(field(F.otherRole), 'Guard');
+    await user.click(save());
+    expect(api.workers.add).toHaveBeenCalledWith(expect.objectContaining({ p_role: 'Guard', p_is_guard: false }));
   });
 });
 

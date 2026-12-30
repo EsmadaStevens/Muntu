@@ -490,9 +490,18 @@ describe('the live minimum-wage check', () => {
     it('"Yes" needs K200 transport: a shortfall at basic K1,100 with none, a caution at a total of K1,300 with none, a clean pass with K200', async () => {
       const { user } = setup({ rules: zmRules, separateAllowances: zmSeparateAllowances });
       await answer(user, copy.addWorker.transportOptions.yes);
-      await user.type(field(F.basic), '1100');
+      await user.type(field(F.basic), '1200');
       expect(has('check-error')).toBe(true);
-      expect(status().textContent).toContain('Transport');
+      // One line with the real amounts, not the transport and total lines.
+      expect(within(status()).getByText('K100.00 short. With K200.00 transport due (SI 49 para 6), pay should total at least K1,300.00.')).toBeTruthy();
+      expect(within(status()).queryByText(/^Transport allowance:/)).toBeNull();
+      expect(within(status()).queryByText(/^Total:/)).toBeNull();
+      // Basic under K1,100: the per-part lines come back.
+      await user.clear(field(F.basic));
+      await user.type(field(F.basic), '1000');
+      expect(within(status()).getByText('Basic pay: K100.00 short')).toBeTruthy();
+      expect(within(status()).getByText('Transport allowance: K200.00 short')).toBeTruthy();
+      expect(within(status()).queryByText(/pay should total at least/)).toBeNull();
       await user.clear(field(F.basic));
       await user.type(field(F.basic), '1300');
       expect(has('check-pass')).toBe(true);

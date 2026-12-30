@@ -544,6 +544,8 @@ export const copy = {
       `Calculated using the rules dated ${formatDate(rulesDatedIso)}, the total meets the minimum, but some parts of the pay are below their own minimum.`,
     shortComponent: (label: string, shortNgwee: number) => `${label}: ${money(shortNgwee)} short`,
     total: (shortNgwee: number) => `Total: ${money(shortNgwee)} short`,
+    transportDueShort: (shortNgwee: number, transportNgwee: number, totalMinimumNgwee: number) =>
+      `${money(shortNgwee)} short. With ${money(transportNgwee)} transport due (SI 49 para 6), pay should total at least ${money(totalMinimumNgwee)}.`,
     componentLabels: {
       basic: 'Basic pay',
       transport: 'Transport allowance',

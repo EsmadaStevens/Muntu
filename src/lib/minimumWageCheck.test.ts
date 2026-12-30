@@ -265,6 +265,17 @@ describe('transport (SI 49 paragraph 6): required only when the worker lives bey
       expect(v).toMatchObject({ kind: 'shortfall', components: [{ name: 'transport', minimum: 20000, paid: 10000, shortfall: 10000 }], total: { minimum: 130000, paid: 120000, shortfall: 10000 } });
       expect(check('yes', { basic: 110000 })).toMatchObject({ kind: 'shortfall', components: [{ name: 'transport', shortfall: 20000 }] });
     });
+    it('marks the one-line case: basic met, only transport short, total under K1,300', () => {
+      expect(check('yes', { basic: 110000 })).toMatchObject({ kind: 'shortfall', transportDue: { allowance: 20000 }, total: { minimum: 130000, shortfall: 20000 } });
+      expect(check('yes', { basic: 120000 })).toMatchObject({ kind: 'shortfall', transportDue: { allowance: 20000 }, total: { shortfall: 10000 } });
+      expect(check('yes', { basic: 110000, transport: 10000 })).toMatchObject({ transportDue: { allowance: 20000 }, total: { shortfall: 10000 } });
+    });
+    it('keeps the per-part lines when basic itself is under K1,100', () => {
+      expect(check('yes', { basic: 100000 })).not.toHaveProperty('transportDue');
+      expect(check('yes', { basic: 100000, transport: 20000 })).not.toHaveProperty('transportDue');
+      expect(check('no', { basic: 100000 })).not.toHaveProperty('transportDue');
+      expect(check('unsure', { basic: 100000 })).not.toHaveProperty('transportDue');
+    });
     it('is a basic shortfall under K1,100, even when the total is enough', () => {
       const v = check('yes', { basic: 100000, transport: 40000 });
       expect(v).toMatchObject({ kind: 'shortfall', components: [{ name: 'basic', shortfall: 10000 }], total: { shortfall: 0 } });

@@ -83,6 +83,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'minimumWageCheck.shortfallParts': [['2026-12-01']],
   'minimumWageCheck.shortComponent': [['Basic pay', 5000], ['Transport allowance', 5]],
   'minimumWageCheck.total': [[5000], [0]],
+  'minimumWageCheck.transportDueShort': [[10000, 20000, 130000], [20000, 20000, 130000]],
 };
 
 /** Every sentence in `copy`: strings as they are, and each function's output for its samples. */

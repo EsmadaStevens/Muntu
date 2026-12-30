@@ -48,12 +48,16 @@ function Body({ view }: { view: CheckView }) {
               ? copy.minimumWageCheck.shortfall(view.rulesDated, view.total.shortfall)
               : copy.minimumWageCheck.shortfallParts(view.rulesDated)}
           </p>
+          {view.transportDue ? (
+            <p>{copy.minimumWageCheck.transportDueShort(view.total.shortfall, view.transportDue.allowance, view.total.minimum)}</p>
+          ) : (
           <ul>
             {view.components.map((c) => (
               <li key={c.name}>{copy.minimumWageCheck.shortComponent(labelFor(c.name), c.shortfall)}</li>
             ))}
             {view.total.shortfall > 0 ? <li>{copy.minimumWageCheck.total(view.total.shortfall)}</li> : null}
           </ul>
+          )}
           {view.transportUnsure ? <p className="check-note">{copy.minimumWageCheck.transportUnsureNote}</p> : null}
         </div>
       );

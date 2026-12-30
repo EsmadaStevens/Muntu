@@ -54,6 +54,11 @@ export type CheckView =
       components: ShortComponent[];
       total: { minimum: number; paid: number; shortfall: number };
       transportUnsure?: true;
+      /**
+       * The answer is yes, basic meets its minimum and only the transport is short, with the total under its minimum. The view shows
+       * one line (what is short, and what the pay should total with the transport due) instead of the transport and total lines.
+       */
+      transportDue?: { allowance: number };
     };
 
 export interface CheckDeps {
@@ -112,9 +117,12 @@ export function describeMinimumWageCheck(input: CheckInput, deps: CheckDeps = { 
   if (answer0 === 'yes' && answer.total.shortfall === 0 && answer.components.length > 0 && answer.components.every((c) => c.name === 'transport')) {
     return { kind: 'pass', rulesDated, separate: ['transport'] };
   }
+  const onlyTransportShort =
+    answer0 === 'yes' && allowance !== undefined && answer.total.shortfall > 0 && answer.components.length > 0 && answer.components.every((c) => c.name === 'transport');
   return {
     kind: 'shortfall',
     ...(unsure ? { transportUnsure: true as const } : {}),
+    ...(onlyTransportShort ? { transportDue: { allowance: allowance! } } : {}),
     rulesDated,
     components: answer.components.map((c) => ({ name: c.name, minimum: c.minimum, paid: c.paid, shortfall: c.shortfall })),
     total: { minimum: answer.total.minimum, paid: answer.total.paid, shortfall: answer.total.shortfall },

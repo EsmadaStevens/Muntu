@@ -1,5 +1,5 @@
 ﻿# Requirements: law-guide
-Status: **draft, waiting for approval**. No AI. No new tables, migrations or server code. If a task needs one, I stop and ask first.
+Status: **approved** (2026-12-10), with the answers recorded under "Decisions". No AI. No new tables, migrations or server code. If a task needs one, I stop and ask first.
 
 ## What it is
 A light, read-only guide to the law that applies to a household that employs a domestic worker. It shows the **text of the law** word for word, and, only when the owner has approved it, a short Muntu summary. One of its pages is "How to register" (NAPSA and NHIMA).
@@ -7,7 +7,7 @@ A light, read-only guide to the law that applies to a household that employs a d
 ## Sources
 - Employment Code Act, 2019 (Act No. 3 of 2019). Text layer present (79 pages), so the text can be extracted.
 - Employment Code (Domestic Workers) (Minimum Wages and Conditions of Employment) Order, 2023, SI No. 49 of 2023. **A 2-page scan with no text layer** (checked 2026-12-10). Extraction needs OCR or a typed copy; see "Open points".
-- The PDFs go in `law/pdfs/` (not in the repository yet) and their text in `law/sources/*.txt`.
+- The PDFs are in `law/pdfs/` and their text in `law/sources/*.txt`. Each file's SHA-256 and source address are recorded in `rules/zm.sources.md`. The Act copy is from hcwpolicylab.org (a third-party copy of the Act, as already noted there), SI 49 from zambialaws.com.
 
 ## Requirements
 **R1. Exact text.**
@@ -30,7 +30,7 @@ A light, read-only guide to the law that applies to a household that employs a d
 2. One page per section.
 3. Common questions: "How much leave?", "Can I deduct for a broken plate?", "How much notice?", "Do I pay more on a public holiday?". Each points to its section.
 4. Every page carries the sentence: "This is the text of the law. Muntu's summary is not legal advice."
-5. Light: no table, no server call after the first load; works offline after the first load (see "Open points").
+5. Light: no table and no server call after the first load. Offline use is **not** built now; it is on the later polish list.
 
 **R5. How to register.** A page for NAPSA and NHIMA with four parts: the employer's steps, the worker's steps, official portal links, and the typical time ("usually up to 7 days").
 1. Steps and times are **placeholders marked draft**, under the same approval rule as R3. Until approved, the page shows "Not yet available" for them and shows only the portal links.
@@ -47,8 +47,8 @@ A light, read-only guide to the law that applies to a household that employs a d
 ## Not in scope
 AI answers, a chat, saving or sending anything, other countries, laws beyond the two sources, and legal advice.
 
-## Open points (I need your answer before task 1)
-1. **SI 49 is a scan.** Choose: (a) you type or paste the text for the passages we use; (b) I OCR it with a tool, and you check the result against the page. I suggest (b) with your check.
-2. **Reading the Act's PDF** needs a tool. I suggest `pdfjs-dist` as a dev dependency used only by a script, never shipped. OK?
-3. **Offline** needs a small service worker (the app has none). I suggest it caches only `/law` pages. OK, or skip offline for now?
-4. **Is `/law` public or signed-in only?** The text is public law with no household data. I suggest public, with no sign-in needed.
+## Decisions (owner, 2026-12-10)
+1. SI 49 is OCRed into `law/sources/si-49-2023.txt`, marked "OCR, to be checked by Esmada". The owner checks it against the scan. The word-for-word test runs against that file.
+2. `pdfjs-dist` is a dev dependency, used only by the extraction script.
+3. The downloads from the links in `rules/zm.sources.md` are used and committed.
+4. `/law` is public (no sign-in). No service worker for now; offline goes on the later polish list.

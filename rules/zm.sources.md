@@ -131,3 +131,13 @@ From the owner's verification on 2026-12-21. The NAPSA and NHIMA items were conf
 - No time off instead of holiday pay: section 75 says "shall pay".
 
 - Deductions and advances (decided 2026-12-25, Employment Code s.68 and s.69): the Code sets no cap on total deductions or on monthly advance recovery. An advance is recovered "on the terms agreed" (s.68(1)(c)), so each advance can carry an agreed monthly repayment (empty means the whole advance, as far as pay allows), and the pay run takes the smaller of that and what is outstanding. The zero-pay floor (deductions never take pay below zero) stays as our own safeguard. An advance can be cancelled only while the worker has not confirmed it and nothing has been deducted.
+
+## Law texts used by the law guide (law/pdfs, law/sources)
+Downloaded 2026-12-10 from the addresses already listed above. The PDFs are committed in law/pdfs/; their text is in law/sources/. The word-for-word test for the law guide runs against the text files.
+| File | SHA-256 | Source address | Text file | How the text was made |
+| --- | --- | --- | --- | --- |
+| law/pdfs/employment-code-act-2019.pdf | `2f6e404c8b1208ab50cfb2eac56f84864c70fab313fe1005c573733558333e3a` | <https://www.hcwpolicylab.org/wp-content/uploads/2024/04/2019_Zambia_Employment-code-act.pdf> (a third-party copy of the Act, not a government copy) | law/sources/employment-code-2019.txt | 
+ode scripts/extract-law.mjs (pdfjs-dist, text layer). Page heads and feet and the side headings in the margin are left out. |
+| law/pdfs/si-49-2023.pdf | `e11abe2ada38249e3e41a94caec107e4c24c272185284b69ef59d3e8b511b79d` | <https://www.zambialaws.com/PDF/Bulletin/Subsidiary-Legislation/2023/049.pdf> | law/sources/si-49-2023.txt | Windows OCR of the two page images (a scan with no text layer). **OCR, to be checked by Esmada** against the scan. It still has OCR errors (for example "thc", "shau", "ofa"). |
+
+**Paragraph numbers in SI 49 (found while reading the OCR text, not yet changed above):** the order's own numbering is 4(1) for the minimum wage (K5.29 an hour or K1,100.00 a month, not counting rations), 5 for separation benefits, 6 for the K200.00 transport allowance and 1(2) for the start date (1 January 2024). The minimum wage row above cites "paragraph 5 (amount)"; the scan says paragraph **4(1)**. To be confirmed by the owner when checking the scan.

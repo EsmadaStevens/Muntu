@@ -1,5 +1,5 @@
 ﻿# Design: law-guide
-Status: **draft, waiting for approval**.
+Status: **approved** (2026-12-10).
 
 ## Data
 `src/law/entries.ts` (one typed array, no database):
@@ -24,7 +24,7 @@ interface Question { text: string; entryId: string }
 - `entryById`, `questionTarget`.
 
 ## Sources and the check
-- `law/pdfs/` holds the PDFs; `scripts/extract-law.mjs` writes `law/sources/*.txt` (Act: text layer; SI 49: OCR or typed, per open point 1). The script is run by hand, not in the build.
+- `law/pdfs/` holds the PDFs; `scripts/extract-law.mjs` writes `law/sources/*.txt` (Act: text layer through `pdfjs-dist`; SI 49: OCR, with the first line of the file marked "OCR, to be checked by Esmada"). The script is run by hand, not in the build.
 - `src/law/entries.test.ts` normalises whitespace in the source text and in each entry and requires `source.includes(entry.text)`. It also checks: ids are unique, every question points to a real entry, every source link is HTTPS, every approved summary has both approval fields, and no draft summary is ever returned by `shownSummary`.
 
 ## Pages
@@ -32,7 +32,7 @@ interface Question { text: string; entryId: string }
 - `/law/[id]`: heading, act and section, the exact text in a quote block, the summary only if approved, source link, the not-legal-advice sentence.
 - `/law/register`: How to register. Draft parts show "Not yet available".
 - Same shell, tokens and print rules as the other pages. 44 px targets.
-- Offline: a small service worker (`public/law-sw.js`) registered only on `/law`, caching `/law` pages and their assets on first visit. Skipped if you say no to open point 3.
+- `/law` is public: no sign-in, no household data. No service worker; offline use is on the later polish list.
 
 ## Links
 - `LawLink` component: `<Link href="/law/act-2019-s75">`. Used on the pay run holiday-pay line (s.75), the advance form (s.68), the arrears page (to `/law/register#napsa`), and the worker card when `napsaRegistered !== true` (to `/law/register`).

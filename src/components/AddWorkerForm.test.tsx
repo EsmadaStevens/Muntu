@@ -529,3 +529,19 @@ describe('the live minimum-wage check', () => {
     expect(api.workers.add).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the How to register link under the NAPSA question', () => {
+  it('shows for "No" and "Not sure", hides for "Yes", and follows the answer as it changes', async () => {
+    const { user } = setup();
+    
+    const napsa = screen.getByRole('group', { name: copy.addWorker.fields.napsa });
+    const link = () => within(napsa).queryByRole('link', { name: copy.law.register.workerCardLink });
+    const pick = (name: string) => user.click(within(napsa).getByRole('radio', { name }));
+    await pick(copy.addWorker.napsaOptions.unsure);
+    expect(link()!.getAttribute('href')).toBe('/law/register#napsa');
+    await pick(copy.addWorker.napsaOptions.yes);
+    expect(link()).toBeNull();
+    await pick(copy.addWorker.napsaOptions.no);
+    expect(link()!.getAttribute('href')).toBe('/law/register#napsa');
+  });
+});

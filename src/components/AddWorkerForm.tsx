@@ -10,6 +10,7 @@ import { ErrorSummary } from './ErrorSummary';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
 import { MinimumWageCheck } from './MinimumWageCheck';
+import { NapsaRegisterLink } from './NapsaRegisterLink';
 import { useApi, useClock, useRules, useSeparateAllowances } from './Providers';
 
 /** The id of the element that gets focus and the error text for each field. */
@@ -270,6 +271,7 @@ export function AddWorkerForm({ onSaved }: AddWorkerFormProps) {
           </label>
         ))}
         <p className="field-hint">{copy.addWorker.napsaHelp}</p>
+        <NapsaRegisterLink answer={values.napsa} />
       </fieldset>
 
       {saveError ? <p className="error" role="alert">{saveError}</p> : null}

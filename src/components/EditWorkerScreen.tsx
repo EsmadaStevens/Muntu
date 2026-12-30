@@ -8,6 +8,7 @@ import { validateEditWorker, valuesFromWorker, type EditWorkerValues } from '@/l
 import { GUARD_ROLE } from '@/lib/guardRole';
 import { Field } from './Field';
 import { LoadState } from './LoadState';
+import { NapsaRegisterLink } from './NapsaRegisterLink';
 import { useApi } from './Providers';
 import { useLoad } from './useLoad';
 
@@ -120,6 +121,7 @@ function EditForm({ worker }: { worker: WorkerWithPay }) {
           </label>
         ))}
         <p className="field-hint">{A.napsaHelp}</p>
+        <NapsaRegisterLink answer={values.napsa} />
       </fieldset>
       <fieldset>
         <legend>{A.fields.livesFar}</legend>

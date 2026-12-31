@@ -10,6 +10,8 @@ import { KwachaField } from './KwachaField';
 
 const A = copy.arrears;
 
+export type PaidMode = 'none' | 'all' | 'some';
+
 export interface ArrearsFormProps {
   values: ArrearsValues;
   onValues: (values: ArrearsValues) => void;
@@ -19,6 +21,11 @@ export interface ArrearsFormProps {
   range: { from: string; to: string } | null;
   paid: ReadonlySet<string>;
   onPaid: (paid: Set<string>) => void;
+  /** None (default), All, or Some months: only Some months shows the tick table. */
+  paidMode: PaidMode;
+  onPaidMode: (mode: PaidMode) => void;
+  /** This year: its group of the tick table starts open, the others closed. */
+  currentYear: number;
   /** The years that can be chosen. */
   years: number[];
 }
@@ -72,7 +79,7 @@ function MonthYear({ id, label, year, month, years, error, onYear, onMonth }: {
 }
 
 /** The range, the pay periods and the "already paid" ticks. It checks nothing itself: the screen does, and passes the errors in. */
-export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, years }: ArrearsFormProps) {
+export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, paidMode, onPaidMode, currentYear, years }: ArrearsFormProps) {
   // Pay periods that arrive filled in (from the worker's pay) show as one line. Periods the user adds or edits stay open.
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set(values.periods.flatMap((p, i) => (p.basic.trim() !== '' && !p.assumed ? [i] : []))));
   const set = (patch: Partial<ArrearsValues>) => onValues({ ...values, ...patch });
@@ -170,56 +177,89 @@ export function ArrearsForm({ values, onValues, errors, range, paid, onPaid, yea
 
       {months.length > 0 ? (
         <section>
-          <h2>{A.paid.heading}</h2>
-          <p className="field-hint">{A.paid.hint}</p>
-          <div className="row">
-            <button type="button" className="secondary" onClick={() => onPaid(new Set())}>
-              {A.paid.none}
-            </button>
-            <button type="button" className="secondary" onClick={() => onPaid(new Set(months.flatMap(monthKeys)))}>
-              {A.paid.everything}
-            </button>
-          </div>
-          <table className="paid-table" aria-label={A.paid.tableCaption}>
-            <thead>
-              <tr>
-                <th scope="col">{A.paid.monthColumn}</th>
-                {SCHEMES.map((scheme: SchemeKey) => (
-                  <th scope="col" key={scheme}>
-                    {A.schemes[scheme]}
-                  </th>
-                ))}
-                <th scope="col">{A.paid.all}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((month) => (
-                <tr key={month}>
-                  <th scope="row">{formatMonth(month)}</th>
-                  {SCHEMES.map((scheme: SchemeKey) => (
-                    <td key={scheme}>
-                      <input type="checkbox" checked={paid.has(paidKey(month, scheme))} onChange={(e) => toggle(paidKey(month, scheme), e.target.checked)} aria-label={A.paid.tick(month, A.schemes[scheme])} />
-                    </td>
-                  ))}
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={monthKeys(month).every((k) => paid.has(k))}
-                      aria-label={A.paid.tickAllFor(month)}
-                      onChange={(e) => {
-                        const next = new Set(paid);
-                        for (const k of monthKeys(month)) {
-                          if (e.target.checked) next.add(k);
-                          else next.delete(k);
-                        }
-                        onPaid(next);
-                      }}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <fieldset>
+            <legend>{A.paid.question}</legend>
+            {(['none', 'all', 'some'] as const).map((m) => (
+              <label className="choice" key={m}>
+                <input type="radio" name="paidMode" value={m} checked={paidMode === m} onChange={() => onPaidMode(m)} />
+                {A.paid.modes[m]}
+              </label>
+            ))}
+          </fieldset>
+          {paidMode === 'some' ? (
+            <div>
+              <h2>{A.paid.heading}</h2>
+              <p className="field-hint">{A.paid.hint}</p>
+              {[...new Set(months.map((m) => Number(m.slice(0, 4))))].map((year) => {
+                const inYear = months.filter((m) => Number(m.slice(0, 4)) === year);
+                const keys = inYear.flatMap(monthKeys);
+                const ticked = keys.filter((k) => paid.has(k)).length;
+                const openYear = months.some((m) => Number(m.slice(0, 4)) === currentYear) ? currentYear : Number(months[months.length - 1]!.slice(0, 4));
+                return (
+                  <div className="paid-year" key={year}>
+                    <label className="choice">
+                      <input
+                        type="checkbox"
+                        checked={ticked === keys.length}
+                        onChange={(e) => {
+                          const next = new Set(paid);
+                          for (const k of keys) {
+                            if (e.target.checked) next.add(k);
+                            else next.delete(k);
+                          }
+                          onPaid(next);
+                        }}
+                      />
+                      {A.paid.tickYear(year)}
+                    </label>
+                    <details className="paid-year-details" open={year === openYear}>
+                      <summary>{A.paid.yearSummary(year, ticked, keys.length)}</summary>
+                      <table className="paid-table" aria-label={`${A.paid.tableCaption}, ${year}`}>
+                        <thead>
+                          <tr>
+                            <th scope="col">{A.paid.monthColumn}</th>
+                            {SCHEMES.map((scheme: SchemeKey) => (
+                              <th scope="col" key={scheme}>
+                                {A.schemes[scheme]}
+                              </th>
+                            ))}
+                            <th scope="col">{A.paid.all}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {inYear.map((month) => (
+                            <tr key={month}>
+                              <th scope="row">{formatMonth(month)}</th>
+                              {SCHEMES.map((scheme: SchemeKey) => (
+                                <td key={scheme}>
+                                  <input type="checkbox" checked={paid.has(paidKey(month, scheme))} onChange={(e) => toggle(paidKey(month, scheme), e.target.checked)} aria-label={A.paid.tick(month, A.schemes[scheme])} />
+                                </td>
+                              ))}
+                              <td>
+                                <input
+                                  type="checkbox"
+                                  checked={monthKeys(month).every((k) => paid.has(k))}
+                                  aria-label={A.paid.tickAllFor(month)}
+                                  onChange={(e) => {
+                                    const next = new Set(paid);
+                                    for (const k of monthKeys(month)) {
+                                      if (e.target.checked) next.add(k);
+                                      else next.delete(k);
+                                    }
+                                    onPaid(next);
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

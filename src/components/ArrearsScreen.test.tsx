@@ -226,6 +226,7 @@ describe('the short version', () => {
   it('merges fully paid months into one line', async () => {
     setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     for (const m of ['2025-04-01', '2025-05-01', '2025-06-01']) fireEvent.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor(m) }));
     await waitFor(() => expect(screen.getAllByText(copy.arrears.paidRun('2025-04-01', '2025-06-01')).length).toBeGreaterThan(0));
     expect(screen.getByText(copy.arrears.summary.markedPaid(3, 0))).toBeTruthy();
@@ -243,6 +244,7 @@ describe('the short version', () => {
   it('ticks all three schemes for a month from the All box, and clears them again', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     const all = screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor('2025-05-01') }) as HTMLInputElement;
     await user.click(all);
     for (const s of ['NAPSA', 'NHIMA', "Workers' Compensation"]) expect((screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2025-05-01', s) }) as HTMLInputElement).checked).toBe(true);
@@ -252,18 +254,58 @@ describe('the short version', () => {
 });
 
 describe('already paid', () => {
+  it('asks first, with None chosen, and shows the tick table only for Some months', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    const q = screen.getByRole('group', { name: copy.arrears.paid.question });
+    expect((within(q).getByRole('radio', { name: copy.arrears.paid.modes.none }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('table', { name: /Contributions already paid/ })).toBeNull();
+    fireEvent.click(within(q).getByRole('radio', { name: copy.arrears.paid.modes.some }));
+    expect(screen.getAllByRole('table', { name: /Contributions already paid/ })).toHaveLength(2);
+    fireEvent.click(within(q).getByRole('radio', { name: copy.arrears.paid.modes.all }));
+    expect(screen.queryByRole('table', { name: /Contributions already paid/ })).toBeNull();
+    await screen.findByText(copy.arrears.summary.allPaid);
+  });
+
+  it('groups the months by year, each with its own whole-year box, and only this year open', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
+    const years = [...document.querySelectorAll('details.paid-year-details')] as HTMLDetailsElement[];
+    expect(years.map((d) => d.querySelector('summary')!.textContent)).toEqual(['2025: 0 of 30 ticked', '2026: 0 of 33 ticked']);
+    expect(years.map((d) => d.open)).toEqual([false, true]);
+    fireEvent.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickYear(2025) }));
+    await screen.findByText('11 months included');
+    expect(years[0]!.querySelector('summary')!.textContent).toBe('2025: 30 of 30 ticked');
+    fireEvent.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickYear(2025) }));
+    await screen.findByText('21 months included');
+  });
+
+  it('keeps the ticks when switching away and back to Some months, but uses none of them under None', async () => {
+    setup();
+    await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
+    fireEvent.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor('2026-11-01') }));
+    await screen.findByText('20 months included');
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.none }));
+    await screen.findByText('21 months included');
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
+    await screen.findByText('20 months included');
+  });
+
   it('has the new heading and starts with every box unticked', async () => {
     setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     expect(screen.getByRole('heading', { name: 'Already paid? (tick only what was paid)' })).toBeTruthy();
-    const table = screen.getByRole('table', { name: copy.arrears.paid.tableCaption });
+    const table = screen.getByRole('table', { name: `${copy.arrears.paid.tableCaption}, 2026` });
     for (const box of within(table).getAllByRole('checkbox')) expect((box as HTMLInputElement).checked).toBe(false);
   });
 
   it('does not remember ticks from an earlier visit', async () => {
     const first = setup();
     await screen.findByText(/^Estimated exposure: /);
-    await first.user.click(screen.getByRole('button', { name: copy.arrears.paid.everything }));
+    await first.user.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.all }));
     await screen.findByText(copy.arrears.summary.allPaid);
     document.body.innerHTML = '';
     setup();
@@ -274,7 +316,8 @@ describe('already paid', () => {
   it('has three ticks and an All tick for every month, in one table with a row per month', async () => {
     setup(worker({ startDate: '2026-09-01', payChanges: [pay('2026-09-01', 130000)] }));
     await screen.findByText(/^Estimated exposure: /);
-    expect(within(screen.getByRole('table', { name: copy.arrears.paid.tableCaption })).getAllByRole('row')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
+    expect(within(screen.getByRole('table', { name: `${copy.arrears.paid.tableCaption}, 2026` })).getAllByRole('row')).toHaveLength(4);
     for (const month of ['2026-09-01', '2026-10-01', '2026-11-01']) {
       for (const scheme of ['NAPSA', 'NHIMA', "Workers' Compensation"]) expect(screen.getByRole('checkbox', { name: copy.arrears.paid.tick(month, scheme) })).toBeTruthy();
       expect(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor(month) })).toBeTruthy();
@@ -284,6 +327,7 @@ describe('already paid', () => {
   it('a ticked scheme is left out of that month, and the rest still count', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2025-04-01', 'NAPSA') }));
     const paid = new Set([paidKey('2025-04-01', 'napsa')]);
     await waitFor(() => expect(headline()).toBe(`Estimated exposure: ${kwacha(direct({ paid }).summary.total)}`));
@@ -296,10 +340,11 @@ describe('already paid', () => {
   it('"Tick all for this month" leaves that month out, and "None were paid" clears it', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tickAllFor('2025-05-01') }));
     await screen.findByText('20 months included');
     expect(screen.getByText(copy.arrears.summary.markedPaid(1, 0))).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: copy.arrears.paid.none }));
+    await user.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.none }));
     await screen.findByText('21 months included');
     expect(screen.queryByText(copy.arrears.summary.markedPaid(1, 0))).toBeNull();
   });
@@ -307,7 +352,7 @@ describe('already paid', () => {
   it('"Mark everything as paid" says there is nothing to estimate, instead of K0.00', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
-    await user.click(screen.getByRole('button', { name: copy.arrears.paid.everything }));
+    await user.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.all }));
     await screen.findByText(copy.arrears.summary.allPaid);
     expect(screen.queryByText(/^Estimated exposure: /)).toBeNull();
     expect(bodyText()).not.toContain('K0.00');
@@ -318,6 +363,7 @@ describe('already paid', () => {
   it('drops a tick for a month that is no longer in the range', async () => {
     const { user } = setup();
     await screen.findByText(/^Estimated exposure: /);
+    fireEvent.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.some }));
     await user.click(screen.getByRole('checkbox', { name: copy.arrears.paid.tick('2026-11-01', 'NAPSA') }));
     await screen.findByText(copy.arrears.summary.markedPaid(0, 1));
     fireEvent.change(select('toMonth'), { target: { value: '10' } });
@@ -342,7 +388,7 @@ describe('where it comes from, and what it does not do', () => {
   it('reads the worker only, and saves and sends nothing', async () => {
     const { api, user } = setup();
     await screen.findByText(/^Estimated exposure: /);
-    await user.click(screen.getByRole('button', { name: copy.arrears.paid.everything }));
+    await user.click(screen.getByRole('radio', { name: copy.arrears.paid.modes.all }));
     await user.click(screen.getByRole('button', { name: copy.arrears.addPeriod }));
     expect(api.workers.list).toHaveBeenCalledTimes(1);
     for (const group of [api.advances, api.payRuns, api.shares] as Record<string, ReturnType<typeof vi.fn>>[]) {

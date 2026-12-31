@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
 import type { ApiResult, WorkerWithPay } from '@/lib/api';
 import { estimateForWorker } from '@/lib/arrearsEstimate';
-import { EARLIEST_MONTH, keepInRange, validateArrears, valuesFromWorker, type ArrearsValues } from '@/lib/arrearsInput';
+import { EARLIEST_MONTH, everyKey, keepInRange, validateArrears, valuesFromWorker, type ArrearsValues } from '@/lib/arrearsInput';
 import { copy } from '@/lib/copy';
-import { ArrearsForm } from './ArrearsForm';
+import { ArrearsForm, type PaidMode } from './ArrearsForm';
 import { ArrearsReport } from './ArrearsReport';
 import { LawLink } from './LawLink';
 import { LoadState } from './LoadState';
@@ -45,6 +45,8 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
   const start = useMemo(() => valuesFromWorker(worker, thisMonth), [worker, thisMonth]);
   const [values, setValuesState] = useState<ArrearsValues | null>(start);
   const [paid, setPaidState] = useState<Set<string>>(new Set());
+  // "Were any contributions already paid?" None (the default), All, or Some months (the tick table).
+  const [paidMode, setPaidModeState] = useState<PaidMode>('none');
   // Nothing is flagged until the user changes something.
   const [touched, setTouched] = useState(false);
   const [startNote, setStartNote] = useState<string | null>(null);
@@ -61,6 +63,10 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
     setStartNote(null);
     setValuesState(v);
   };
+  const setPaidMode = (m: PaidMode) => {
+    setTouched(true);
+    setPaidModeState(m);
+  };
   const setPaid = (p: Set<string>) => {
     setTouched(true);
     setPaidState(p);
@@ -76,13 +82,13 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
             from: checked.from,
             to: checked.to,
             periods: checked.periods,
-            paid: keepInRange(paid, checked.from, checked.to),
+            paid: paidMode === 'none' ? new Set<string>() : paidMode === 'all' ? new Set(everyKey(checked.from, checked.to)) : keepInRange(paid, checked.from, checked.to),
             rules,
             requirements,
             guards,
           })
         : null,
-    [checked, paid, worker.workerType, rules, requirements, guards],
+    [checked, paid, paidMode, worker.workerType, rules, requirements, guards],
   );
 
   const thisYear = Number(thisMonth.slice(0, 4));
@@ -108,7 +114,7 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
         <p>{A.intro}</p>
         <LawLink to="napsa" />
         {startNote ? <p role="status">{A.startsFrom(startNote, worker.name)}</p> : null}
-        <ArrearsForm values={values} onValues={setValues} errors={errors} range={range} paid={paid} onPaid={setPaid} years={years} />
+        <ArrearsForm values={values} onValues={setValues} errors={errors} range={range} paid={paid} onPaid={setPaid} paidMode={paidMode} onPaidMode={setPaidMode} currentYear={thisYear} years={years} />
         {touched && checked && !checked.ok ? (
           <div role="alert" className="summary">
             <p>

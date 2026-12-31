@@ -47,6 +47,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'arrears.paid.tickYear': [[2025]],
+  'arrears.paid.yearSummary': [[2025, 0, 36], [2026, 3, 33]],
   'workerList.napsa.deadline': [['Mary Banda']],
   'shell.demoBanner': [['2026-12-31T12:05:00Z'], ['2027-01-01T21:59:00.123Z']],
   'workerList.editLinkFor': [['Mary Banda']],

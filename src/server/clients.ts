@@ -6,6 +6,9 @@
 //   adminClient():     acts as the server-only role (`service_role`), signed with the environment's AWS
 //                      credentials. It BYPASSES row level security, so every use must name exactly the row
 //                      it needs, after the caller has been proved with `userClient`.
+//   authAdmin():       the auth service's admin API, as the server-only role. Used only to make and remove the sign-in
+//                      users of sample households.
+import { createServerAdmin } from '@aws-amplifygen3/auth-js/server';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 
@@ -23,4 +26,8 @@ export function userClient(accessToken: string) {
 
 export function adminClient() {
   return createClient(backendUrl(), { awsCredentialsProvider: fromNodeProviderChain() });
+}
+
+export function authAdmin() {
+  return createServerAdmin({ baseUrl: `${backendUrl().replace(/\/$/, '')}/auth`, awsCredentialsProvider: fromNodeProviderChain() });
 }

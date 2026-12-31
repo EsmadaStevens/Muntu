@@ -43,6 +43,21 @@ try {
   // client keeps its session in localStorage on its own, so a server cannot hand a session to the browser.
   console.log(`NOTE the sign-in returned ${typeof token === 'string' ? 'a token' : 'no token'} to the server`);
 
+  // Findings, not checks: does the backend itself let a signed-in user change the email or the password?
+  const auth = client.auth;
+  if (typeof auth.changeEmail === 'function') {
+    const r = await auth.changeEmail({ newEmail: `demo-${randomBytes(8).toString('hex')}@demo.muntu.invalid` });
+    const who = await admin.getUser({ userId });
+    const now = who.data?.user?.email ?? who.data?.email;
+    console.log(`NOTE changeEmail: ${r.error ? `refused (${r.error.status ?? ''})` : 'accepted'}; the stored address ${now === email ? 'did not change' : 'changed'}`);
+  } else console.log('NOTE changeEmail: not offered by the client');
+  if (typeof auth.changePassword === 'function') {
+    const r = await auth.changePassword({ currentPassword: password, newPassword: randomBytes(24).toString('base64url') });
+    console.log(`NOTE changePassword with the current password: ${r.error ? `refused (${r.error.status ?? ''})` : 'accepted'}`);
+    const r2 = await auth.changePassword({ currentPassword: 'wrong-password-123', newPassword: randomBytes(24).toString('base64url') });
+    console.log(`NOTE changePassword without the current password: ${r2.error ? 'refused' : 'accepted'}`);
+  } else console.log('NOTE changePassword: not offered by the client');
+
   const own = await client.from('employers').select('id');
   step('the new user reads its own (empty) household list under RLS', !own.error && Array.isArray(own.data) && own.data.length === 0, own.error ? String(own.error.message) : '');
 } catch (e) {

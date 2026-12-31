@@ -2,6 +2,7 @@
 // Plain English, short sentences, kwacha as K1,300.00. Nothing here says a figure is guaranteed,
 // compliant, legal, approved or correct, and nothing says Muntu files with or is approved by
 // NAPSA, NHIMA, ZRA, the Workers' Compensation Fund or the Ministry of Labour.
+import { lusakaClock } from './clock';
 import { MONTH_NAMES, formatDate, formatMonth } from './dates';
 import { formatKwacha, type KwachaError } from './kwacha';
 
@@ -64,6 +65,16 @@ export const copy = {
     navWorkers: 'Workers',
     navAddWorker: 'Add a worker',
     signedInAs: (email: string) => `Signed in as ${email}`,
+    demoBanner: (expiresAtIso: string) => `Sample household. Made-up data. Deleted at ${lusakaClock(expiresAtIso).time} on ${lusakaClock(expiresAtIso).day} ${MONTH_NAMES[lusakaClock(expiresAtIso).month - 1]}.`,
+  },
+  /** "Try a sample household" on the sign-in page. */
+  demo: {
+    button: 'Try a sample household',
+    hint: 'Made-up data in a household of your own. It is deleted after 24 hours. No account needed.',
+    working: 'Making a sample household...',
+    failed: 'We could not make a sample household. Please try again.',
+    tooMany: 'Too many sample households were made just now. Please try again later.',
+    unavailable: 'Sample households are not available right now.',
   },
 
   common: {

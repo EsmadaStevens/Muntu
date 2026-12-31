@@ -9,6 +9,8 @@ import { isWellFormedToken } from '@/lib/shareToken';
 export interface FoundShare {
   expiresAt: string;
   revokedAt: string | null;
+  /** When the household is a sample: when it is deleted. A link of a sample household stops then. */
+  sampleExpiresAt?: string | null;
   payRun: {
     month: string;
     status: 'draft' | 'final';
@@ -42,6 +44,7 @@ export async function lookupPayslip(token: unknown, deps: LookupDeps): Promise<L
   if (found === null) return { kind: 'unavailable', reason: 'not-found' };
   if (found.revokedAt !== null) return { kind: 'unavailable', reason: 'revoked' };
   if (Date.parse(found.expiresAt) <= deps.nowMs()) return { kind: 'unavailable', reason: 'expired' };
+  if (found.sampleExpiresAt && Date.parse(found.sampleExpiresAt) <= deps.nowMs()) return { kind: 'unavailable', reason: 'expired' };
   const p = found.payRun;
   if (p.status !== 'final' || p.result === null || p.rulesUsed === null || p.workerName === null || p.workerRole === null) {
     return { kind: 'unavailable', reason: 'not-final' };

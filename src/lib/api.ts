@@ -152,6 +152,10 @@ export interface AppApi {
     signUp(email: string, password: string): Promise<ApiResult<{ email: string }>>;
     signOut(): Promise<void>;
   };
+  /** "Try a sample household": asks this site's own server to make one. The details are for signing in at once, never to keep. */
+  demo: {
+    create(): Promise<ApiResult<{ email: string; password: string }>>;
+  };
   household: {
     /** `null` when the user has no household yet. */
     get(): Promise<ApiResult<Household | null>>;
@@ -467,7 +471,7 @@ const NGWEE_FIELDS = [
 /**
  * The backend can be the client, or a function that returns it. A function lets a page build the API while it renders on the server without touching the client, which only exists in the browser.
  */
-export function createAppApi(source: BackendLike | (() => BackendLike), options: { finalise?: FinaliseAction; now?: () => Date } = {}): AppApi {
+export function createAppApi(source: BackendLike | (() => BackendLike), options: { finalise?: FinaliseAction; now?: () => Date; fetch?: typeof fetch } = {}): AppApi {
   const be = (): BackendLike => (typeof source === 'function' ? source() : source);
   /** Runs one request. A thrown error is a network problem; a database error is mapped; a bad row is a failure. */
   async function run<T>(request: () => PromiseLike<Resp>, read: (data: unknown) => T): Promise<ApiResult<T>> {
@@ -551,6 +555,21 @@ export function createAppApi(source: BackendLike | (() => BackendLike), options:
       },
     },
 
+    demo: {
+      async create() {
+        const fetcher = options.fetch ?? globalThis.fetch;
+        try {
+          const r = await fetcher('/api/demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', cache: 'no-store', credentials: 'same-origin' });
+          const body = (await r.json().catch(() => null)) as { email?: unknown; password?: unknown; message?: unknown } | null;
+          if (r.status === 201 && typeof body?.email === 'string' && typeof body.password === 'string') return { ok: true, data: { email: body.email, password: body.password } };
+          if (r.status === 429) return fail({ kind: 'refused', message: copy.demo.tooMany });
+          if (r.status === 503) return fail({ kind: 'refused', message: copy.demo.unavailable });
+          return fail({ kind: 'failed', message: copy.demo.failed });
+        } catch {
+          return fail({ kind: 'network', message: copy.errors.network });
+        }
+      },
+    },
     household: {
       get: getHousehold,
       async create(displayName) {

@@ -47,6 +47,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'shell.demoBanner': [['2026-12-31T12:05:00Z'], ['2027-01-01T21:59:00.123Z']],
   'workerList.editLinkFor': [['Mary Banda']],
   'editWorker.heading': [['Mary Banda']],
   'law.register.portalLink': [['NAPSA']],

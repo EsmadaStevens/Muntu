@@ -7,12 +7,14 @@ import { copy } from '@/lib/copy';
 export interface AppShellProps {
   email: string;
   isDemo: boolean;
+  /** When a sample household is deleted. */
+  expiresAt?: string | null;
   onSignOut: () => void;
   children: ReactNode;
 }
 
 /** The header, navigation and sign-out button around every signed-in page. */
-export function AppShell({ email, isDemo, onSignOut, children }: AppShellProps) {
+export function AppShell({ email, isDemo, expiresAt = null, onSignOut, children }: AppShellProps) {
   return (
     <div className="page">
       <header className="shell-header">
@@ -22,7 +24,13 @@ export function AppShell({ email, isDemo, onSignOut, children }: AppShellProps) 
           {copy.shell.signOut}
         </button>
       </header>
-      <p className="muted no-print">{copy.shell.signedInAs(email)}</p>
+      {isDemo && expiresAt ? (
+        <p className="demo-banner no-print" role="note">
+          {copy.shell.demoBanner(expiresAt)}
+        </p>
+      ) : (
+        <p className="muted no-print">{copy.shell.signedInAs(email)}</p>
+      )}
       <nav aria-label="Main">
         <ul className="nav">
           <li>

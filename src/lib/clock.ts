@@ -38,3 +38,9 @@ export function fixedClock(date: string): Clock {
   if (!isIsoDate(date)) throw new RangeError(`"${date}" is not a date in the form YYYY-MM-DD.`);
   return { today: () => date, thisMonth: () => firstOfMonth(date), nowMs: () => Date.parse(`${date}T12:00:00Z`) };
 }
+
+/** A time stamp read as Lusaka time (UTC+2, no daylight saving): `14:05`, the day of the month and the month (1 to 12). */
+export function lusakaClock(iso: string): { time: string; day: number; month: number } {
+  const d = new Date(Date.parse(iso) + 7_200_000);
+  return { time: `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`, day: d.getUTCDate(), month: d.getUTCMonth() + 1 };
+}

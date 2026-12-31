@@ -43,7 +43,7 @@ export function useHouseholdMaybe(): HouseholdContextValue | null {
  * No record is read until the visitor is signed in. On sign-out the page below is unmounted, so
  * everything it held in memory is dropped.
  */
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({ children, offerDemo = false }: { children: ReactNode; offerDemo?: boolean }) {
   const api = useApi();
   const [state, setState] = useState<GateState>({ kind: 'checking' });
   const alive = useRef(true);
@@ -94,7 +94,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <main className="page">
           <h1>{copy.appName}</h1>
           <p>{copy.gate.tagline}</p>
-          <SignInForm onSignedIn={(email) => void loadHousehold(email)} />
+          <SignInForm onSignedIn={(email) => void loadHousehold(email)} offerDemo={offerDemo} />
         </main>
       );
     case 'loadingHousehold':
@@ -126,7 +126,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             updateHousehold: (household) => setState({ kind: 'ready', email: state.email, household }),
           }}
         >
-          <AppShell email={state.email} isDemo={state.household.isDemo} onSignOut={() => void signOut()}>
+          <AppShell email={state.email} isDemo={state.household.isDemo} expiresAt={state.household.expiresAt} onSignOut={() => void signOut()}>
             {children}
           </AppShell>
         </HouseholdContext.Provider>

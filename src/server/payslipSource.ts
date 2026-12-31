@@ -3,9 +3,9 @@ import { systemNow } from '@/lib/clock';
 import { adminClient } from './clients';
 import type { FoundShare, LookupDeps } from './payslipLookup';
 
-/** Exactly what the payslip shows. No ids, no worker id, nothing about the household beyond its frozen name. */
+/** Exactly what the payslip shows, and whether the household is a sample (and when it ends). No ids, no worker id. */
 export const PUBLIC_SELECT =
-  'expires_at,revoked_at,pay_runs(month,status,result,rules_used,employer_name,worker_name,worker_role,payment_reference)';
+  'expires_at,revoked_at,pay_runs(month,status,result,rules_used,employer_name,worker_name,worker_role,payment_reference,workers(employers(is_demo,expires_at)))';
 
 interface Resp {
   data?: unknown;
@@ -25,8 +25,12 @@ export const realPayslipDeps: LookupDeps = {
     const row = data as { expires_at: string; revoked_at: string | null; pay_runs: Record<string, unknown> | Record<string, unknown>[] | null };
     const run = Array.isArray(row.pay_runs) ? row.pay_runs[0] : row.pay_runs;
     if (!run) return null;
+    const workers = Array.isArray(run.workers) ? run.workers[0] : run.workers;
+    const employer = workers && typeof workers === 'object' ? (workers as { employers?: unknown }).employers : null;
+    const emp = (Array.isArray(employer) ? employer[0] : employer) as { is_demo?: unknown; expires_at?: unknown } | null | undefined;
     const found: FoundShare = {
       expiresAt: row.expires_at,
+      sampleExpiresAt: emp && emp.is_demo === true && typeof emp.expires_at === 'string' ? emp.expires_at : null,
       revokedAt: row.revoked_at,
       payRun: {
         month: String(run.month),

@@ -2,13 +2,14 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { copy } from '@/lib/copy';
+import { DemoButton } from './DemoButton';
 import { Field } from './Field';
 import { useApi } from './Providers';
 
 type Mode = 'sign-in' | 'sign-up';
 
 /** Sign in, or create an account and sign in. Messages are plain sentences from `copy.ts`. */
-export function SignInForm({ onSignedIn }: { onSignedIn: (email: string) => void }) {
+export function SignInForm({ onSignedIn, offerDemo = false }: { onSignedIn: (email: string) => void; offerDemo?: boolean }) {
   const api = useApi();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
@@ -39,6 +40,7 @@ export function SignInForm({ onSignedIn }: { onSignedIn: (email: string) => void
 
   const signingUp = mode === 'sign-up';
   return (
+    <div>
     <form onSubmit={onSubmit}>
       <h2>{signingUp ? copy.signIn.signUpHeading : copy.signIn.signInHeading}</h2>
       <Field id="email" label={copy.signIn.email}>
@@ -81,5 +83,7 @@ export function SignInForm({ onSignedIn }: { onSignedIn: (email: string) => void
         </button>
       </div>
     </form>
+      {offerDemo ? <DemoButton onSignedIn={onSignedIn} /> : null}
+    </div>
   );
 }

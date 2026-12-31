@@ -197,8 +197,8 @@ describe('the log', () => {
 
 describe('the source', () => {
   const text = (file: string) => readFileSync(join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  it('reads only the listed columns, with no id, worker id or household data', () => {
-    expect(PUBLIC_SELECT).toBe('expires_at,revoked_at,pay_runs(month,status,result,rules_used,employer_name,worker_name,worker_role,payment_reference)');
+  it('reads only the listed columns, with no id or worker id; of the household only whether it is a sample and when it ends', () => {
+    expect(PUBLIC_SELECT).toBe('expires_at,revoked_at,pay_runs(month,status,result,rules_used,employer_name,worker_name,worker_role,payment_reference,workers(employers(is_demo,expires_at)))');
     expect(PUBLIC_SELECT).not.toMatch(/\bid\b|worker_id|owner_id|employer_id|token/);
   });
   it('finds a row by the token hash only, never by an id from the URL, a query string or a header', () => {

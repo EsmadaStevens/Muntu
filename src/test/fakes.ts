@@ -14,6 +14,7 @@ export const failure = <T,>(message: string, kind: 'network' | 'signedOut' | 're
 
 export interface FakeApiOverrides {
   auth?: Partial<AppApi['auth']>;
+  demo?: Partial<AppApi['demo']>;
   household?: Partial<AppApi['household']>;
   workers?: Partial<AppApi['workers']>;
   advances?: Partial<AppApi['advances']>;
@@ -26,6 +27,7 @@ const ADVANCE: AdvanceRow = { id: 'a1', workerId: 'w1', amountNgwee: 50000, date
 
 export function fakeApi(overrides: FakeApiOverrides = {}) {
   const a = overrides.auth ?? {};
+  const dm = overrides.demo ?? {};
   const h = overrides.household ?? {};
   const w = overrides.workers ?? {};
   const adv = overrides.advances ?? {};
@@ -38,6 +40,9 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
       signIn: vi.fn(a.signIn ?? (async (email: string) => ok({ email }))),
       signUp: vi.fn(a.signUp ?? (async (email: string) => ok({ email }))),
       signOut: vi.fn(a.signOut ?? (async () => undefined)),
+    },
+    demo: {
+      create: vi.fn(dm.create ?? (async () => ok({ email: 'demo-0123456789abcdef0123456789abcdef@demo.muntu.invalid', password: 'p'.repeat(43) }))),
     },
     household: {
       get: vi.fn(h.get ?? (async () => ok<Household | null>(HOUSEHOLD))),

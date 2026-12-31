@@ -35,7 +35,8 @@ export function LawIndex({ entries, questions }: { entries: readonly LawEntry[];
           <ul className="law-list">{results.map(line)}</ul>
         </section>
       ) : (
-        <div>
+        <div className="law-layout">
+          <div className="law-side">
           <section>
             <h2>{L.questionsHeading}</h2>
             <ul className="law-list">
@@ -52,9 +53,24 @@ export function LawIndex({ entries, questions }: { entries: readonly LawEntry[];
           <p>
             <Link href="/law/register">{L.register.indexLink}</Link>
           </p>
-          <section>
+          </div>
+          <section className="law-main">
             <h2>{L.sectionsHeading}</h2>
-            <ul className="law-list">{entries.map(line)}</ul>
+            {(['employment-code-2019', 'si-49-2023'] as const).map((act) => {
+              const inAct = entries.filter((e) => e.act === act);
+              return inAct.length === 0 ? null : (
+                <div key={act}>
+                  <h3>{L.groups[act]}</h3>
+                  <ul className="law-list">
+                    {inAct.map((e) => (
+                      <li key={e.id}>
+                        <Link href={`/law/${e.id}`}>{L.entryLabel(e.section, e.heading)}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </section>
         </div>
       )}

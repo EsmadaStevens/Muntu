@@ -1042,3 +1042,13 @@ button.link {
 .older-months > summary {
   margin-bottom: var(--space-3);
 }
+
+/* The law: from 900 px, the questions and How to register on the left, the sections on the right. */
+@media (min-width: 900px) {
+  .law-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+}

@@ -626,7 +626,11 @@ export const copy = {
     backToLaw: 'Back to the law',
     notFound: 'We could not find that section.',
     actNames: { 'employment-code-2019': 'Employment Code Act, 2019', 'si-49-2023': 'Statutory Instrument No. 49 of 2023' },
-    entryTitle: (act: string, section: string, heading: string) => `${act}, ${section.startsWith('para') ? '' : 'section '}${section}: ${heading}`,
+    entryTitle: (act: string, section: string, heading: string) =>
+      `${act}, ${section.startsWith('para ') ? `paragraph ${section.slice(5)}` : `section ${section}`}: ${heading}`,
+    /** A line in the grouped list: "Section 36: Annual leave" or "Paragraph 4: Wages". */
+    entryLabel: (section: string, heading: string) => `${section.startsWith('para ') ? `Paragraph ${section.slice(5)}` : `Section ${section}`}: ${heading}`,
+    groups: { 'employment-code-2019': 'Employment Code Act, 2019', 'si-49-2023': 'Domestic Workers Order (SI 49 of 2023)' },
     /** The links from other screens into the law guide. */
     links: {
       holidayPay: 'What the law says about holiday pay (s.75)',

@@ -87,7 +87,7 @@ describe('one section', () => {
 
   it('says a Statutory Instrument paragraph without the word "section"', () => {
     const si: LawEntry = { ...s75, act: 'si-49-2023', section: 'para 4', heading: 'Wages' };
-    expect(text(renderToStaticMarkup(<LawEntryView entry={si} />))).toContain('Statutory Instrument No. 49 of 2023, para 4: Wages');
+    expect(text(renderToStaticMarkup(<LawEntryView entry={si} />))).toContain('Statutory Instrument No. 49 of 2023, paragraph 4: Wages');
   });
 });
 
@@ -139,9 +139,14 @@ describe('where the links in the app go', () => {
 });
 
 describe('the section list names an SI 49 paragraph as a paragraph', () => {
-  it('says "SI 49 paragraph 6", not "Section para 6"', () => {
+  it('groups the sections by law, with "Paragraph 6", not "Section para 6", and puts the questions beside them', () => {
     render(<LawIndex entries={LAW_ENTRIES} questions={LAW_QUESTIONS} />);
-    expect(screen.getByRole('link', { name: 'SI 49 paragraph 6: Transport allowance' }).getAttribute('href')).toBe('/law/si-49-2023-p6');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Employment Code Act, 2019', 'Domestic Workers Order (SI 49 of 2023)']);
+    const si = screen.getByRole('heading', { name: 'Domestic Workers Order (SI 49 of 2023)' }).parentElement as HTMLElement;
+    expect(within(si).getAllByRole('link').map((a) => a.textContent)).toEqual(['Paragraph 4: Wages', 'Paragraph 5: Separation package', 'Paragraph 6: Transport allowance']);
+    expect(screen.getByRole('link', { name: 'Paragraph 6: Transport allowance' }).getAttribute('href')).toBe('/law/si-49-2023-p6');
+    expect(document.querySelector('.law-side')!.textContent).toContain(copy.law.questionsHeading);
+    expect(document.querySelector('.law-main')!.textContent).toContain(copy.law.sectionsHeading);
     expect(screen.queryByText(/Section para/)).toBeNull();
   });
 });

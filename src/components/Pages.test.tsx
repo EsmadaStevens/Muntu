@@ -75,11 +75,12 @@ describe('Dashboard', () => {
     expect(await screen.findByText('Run pay for Mary Banda for November 2026')).toBeTruthy();
   });
 
-  it('keeps the household name, Add a worker and the list link, and shows no notice about rates', async () => {
+  it('keeps Add a worker, has no list link or worker-count line, and shows no notice about rates', async () => {
     dash([worker()]);
     await screen.findByText(copy.dashboard.tiles.workers);
     expect(screen.getByRole('link', { name: copy.dashboard.addWorker }).getAttribute('href')).toBe('/workers/new');
-    expect(screen.getByRole('link', { name: copy.dashboard.seeWorkers }).getAttribute('href')).toBe('/workers');
+    expect(screen.queryByRole('link', { name: copy.dashboard.seeWorkers })).toBeNull();
+    expect(screen.queryByText(copy.dashboard.workerCount(1))).toBeNull();
     expect(document.body.textContent).not.toMatch(/not been checked by a person/);
   });
 

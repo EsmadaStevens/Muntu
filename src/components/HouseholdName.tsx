@@ -57,7 +57,7 @@ export function HouseholdName() {
         {household.displayName ? <span>{copy.householdName.show(household.displayName)} </span> : null}
         <button
           type="button"
-          className="secondary"
+          className="link small-link"
           onClick={() => {
             setText(household.displayName ?? '');
             setEditing(true);

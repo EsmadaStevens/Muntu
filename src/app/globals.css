@@ -1065,3 +1065,10 @@ button.link {
     align-items: start;
   }
 }
+
+/* A small text link that is a button, for example "Change the household name" next to the name. */
+.small-link {
+  margin-left: var(--space-1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

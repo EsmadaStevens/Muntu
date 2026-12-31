@@ -199,3 +199,11 @@ describe('on the dashboard', () => {
     expect(words).not.toMatch(/official|verified|registered|approved/i);
   });
 });
+
+describe('the change link', () => {
+  it('is a small link-style button next to the name, not a full button', async () => {
+    renderWithProviders(<AuthGate><Dashboard /></AuthGate>, { api: fakeApi({ household: { get: async () => ok({ ...HOUSEHOLD, displayName: 'Zimba household' }) } }) });
+    const change = await screen.findByRole('button', { name: copy.householdName.change });
+    expect(change.className).toBe('link small-link');
+  });
+});

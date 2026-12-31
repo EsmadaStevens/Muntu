@@ -61,7 +61,6 @@ function Ready({ data, thisMonth }: { data: DashboardData; thisMonth: string }) 
         <div className="tile card">
           <p className="tile-label">{D.tiles.workers}</p>
           <p className="tile-value">{data.workers.length}</p>
-          <p className="muted">{D.workerCount(data.workers.length)}</p>
         </div>
         <div className="tile card">
           <p className="tile-label">{D.tiles.payTotal}</p>
@@ -89,12 +88,9 @@ function Ready({ data, thisMonth }: { data: DashboardData; thisMonth: string }) 
           </ul>
         )}
       </section>
-      <p className="row">
+      <p>
         <Link className="button" href="/workers/new">
           {D.addWorker}
-        </Link>
-        <Link className="button secondary" href="/workers">
-          {D.seeWorkers}
         </Link>
       </p>
     </div>

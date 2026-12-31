@@ -643,7 +643,8 @@ export const copy = {
       workerCardLinkFor: (name: string) => `How to register ${name} with NAPSA`,
       indexLink: 'How to register with NAPSA and NHIMA',
     },
-    questionTarget: (section: string, focus?: string) => `Section ${section}${focus ?? ''}`,
+    questionTarget: (section: string, focus?: string) =>
+      section.startsWith('para ') ? `SI 49 paragraph ${section.slice(5)}${focus ?? ''}` : `Section ${section}${focus ?? ''}`,
   },
   /** Plain sentences for failures. No code, status or database text ever appears. */
   errors: {

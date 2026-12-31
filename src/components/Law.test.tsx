@@ -137,3 +137,11 @@ describe('where the links in the app go', () => {
     expect(LAW_LINKS.napsa).toBe('/law/register#napsa');
   });
 });
+
+describe('the section list names an SI 49 paragraph as a paragraph', () => {
+  it('says "SI 49 paragraph 6", not "Section para 6"', () => {
+    render(<LawIndex entries={LAW_ENTRIES} questions={LAW_QUESTIONS} />);
+    expect(screen.getByRole('link', { name: 'SI 49 paragraph 6: Transport allowance' }).getAttribute('href')).toBe('/law/si-49-2023-p6');
+    expect(screen.queryByText(/Section para/)).toBeNull();
+  });
+});

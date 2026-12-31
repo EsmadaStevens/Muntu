@@ -1,5 +1,10 @@
 ﻿# Design: demo-household
-Status: **draft, waiting for approval**.
+Status: **approved** (2026-12-30), with these changes from the build:
+- **Signing in (option 1):** `POST /api/demo` (a route handler, so the Origin, the method and the headers are checked in one place) answers once with the address and password; the browser signs in with the existing sign-in and drops them. The task 1 probe showed a server cannot hand a session to the browser.
+- **demo_accounts:** a second server-only table lists the sign-in users made for a sample, with their end time. The cleanup deletes only users listed there (not by email domain), so a real user can never be removed and a changed email changes nothing.
+- **Cleanup daily**, not hourly.
+- **Payslips** say "Sample household (made-up data)" through the household's name, which every payslip already carries (screen, print and the public page); the worker names end in "Sample".
+- **Links:** a trigger caps a link of a sample household at the household's end, and the public route also refuses a link once its sample household has ended.
 
 ## Flow
 1. The sign-in page shows "Try a sample household" (only when the server says the feature is configured).

@@ -127,7 +127,7 @@ function MonthPicker({ worker, thisMonth, month, onChange }: { worker: WorkerWit
   const months = useMemo(() => monthChoices(worker.startDate, thisMonth, year), [worker.startDate, thisMonth, year]);
   return (
     <fieldset>
-      <legend>{copy.payRunPage.month}</legend>
+      <legend className="visually-hidden">{copy.payRunPage.month}</legend>
       <div className="row">
         <div className="field">
           <label htmlFor="monthMonth">{copy.payRunPage.monthMonth}</label>

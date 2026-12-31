@@ -86,6 +86,10 @@ describe('the month and the worker', () => {
     const months = within(screen.getByLabelText(copy.payRunPage.monthMonth)).getAllByRole('option').map((o) => o.textContent);
     expect(months).toEqual(MONTH_NAMES.slice(2, 12));
     expect((screen.getByLabelText(copy.payRunPage.monthMonth) as HTMLSelectElement).value).toBe('12');
+    // One visible "Month" label: the group's name is for screen readers only.
+    const legend = screen.getByLabelText(copy.payRunPage.monthMonth).closest('fieldset')!.querySelector('legend')!;
+    expect(legend.className).toContain('visually-hidden');
+    expect(legend.textContent).not.toBe(copy.payRunPage.monthMonth);
   });
 
   it('says so when there is no worker yet', async () => {

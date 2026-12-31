@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -10,6 +10,8 @@ import type { LawEntry } from '@/lib/law';
 import { LawEntryView } from './LawEntryView';
 import { LawIndex } from './LawIndex';
 import { LawShell } from './LawShell';
+import { fakeApi, ok } from '@/test/fakes';
+import { renderWithProviders } from '@/test/render';
 
 const L = copy.law;
 const s75 = LAW_ENTRIES.find((e) => e.id === 'act-2019-s75')!;
@@ -91,7 +93,7 @@ describe('one section', () => {
 
 describe('the build of the law pages', () => {
   it('uses no sign-in, no household, no API and no client marker in the server-rendered parts', () => {
-    for (const f of ['LawEntryView.tsx', 'LawShell.tsx']) {
+    for (const f of ['LawEntryView.tsx']) {
       const code = readFileSync(join(__dirname, f), 'utf8').replace(/\/\/.*$/gm, '');
       expect(code, f).not.toMatch(/'use client'|\buse[A-Z]\w*\(|AuthGate|useApi|supabase/);
     }
@@ -102,10 +104,27 @@ describe('the build of the law pages', () => {
       expect(code, f).not.toMatch(/AuthGate|useApi|fetch\(|supabase/);
     }
   });
-  it('has a frame with the home and law links', () => {
-    const html = renderToStaticMarkup(<LawShell>x</LawShell>);
-    expect(html).toContain('href="/law"');
-    expect(html).toContain('href="/"');
+  it('signed out, the frame shows Muntu, The law and a Sign in button, and reads nothing but the session', async () => {
+    const api = fakeApi({ auth: { getSession: async () => ok(null) } });
+    renderWithProviders(<LawShell>x</LawShell>, { api });
+    const signIn = await screen.findByRole('link', { name: copy.shell.signIn });
+    expect(signIn.getAttribute('href')).toBe('/');
+    expect(signIn.className).toContain('button');
+    const nav = screen.getByRole('navigation');
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([copy.shell.navLaw]);
+    expect(api.household.get).not.toHaveBeenCalled();
+    expect(api.workers.list).not.toHaveBeenCalled();
+  });
+  it('signed in, the frame is the same top bar as the rest of the app, with Sign out', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    renderWithProviders(<LawShell>x</LawShell>, { api });
+    const out = await screen.findByRole('button', { name: copy.shell.signOut });
+    const nav = screen.getByRole('navigation');
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([copy.shell.navHome, copy.shell.navWorkers, copy.shell.navLaw]);
+    await user.click(out);
+    expect(api.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('link', { name: copy.shell.signIn })).toBeTruthy();
   });
 });
 

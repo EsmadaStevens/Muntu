@@ -1,28 +1,40 @@
-﻿import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { copy } from '@/lib/copy';
+'use client';
 
-/** The frame of the public law pages: no sign-in, no household data, nothing read from the server. */
+import { useEffect, useState, type ReactNode } from 'react';
+import { TopBar, type TopBarUser } from './TopBar';
+import { useApi } from './Providers';
+
+/**
+ * The frame of the law pages. The pages themselves are public and read nothing; the frame only asks whether someone is
+ * signed in, so it can show the same top bar as the rest of the app (or Sign in when nobody is).
+ */
 export function LawShell({ children }: { children: ReactNode }) {
+  const api = useApi();
+  const [user, setUser] = useState<TopBarUser | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    const signOut = async () => {
+      await api.auth.signOut();
+      if (alive) setUser(null);
+    };
+    void (async () => {
+      const session = await api.auth.getSession();
+      if (!alive) return;
+      if (!session.ok || session.data === null) {
+        setUser(null);
+        return;
+      }
+      const household = await api.household.get();
+      if (!alive) return;
+      setUser({ isDemo: household.ok && household.data !== null && household.data.isDemo, onSignOut: () => void signOut() });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [api]);
   return (
     <div className="page">
-      <header className="shell-header">
-        <strong>{copy.appName}</strong>
-      </header>
-      <nav aria-label="Main">
-        <ul className="nav">
-          <li>
-            <Link className="nav-link" href="/">
-              {copy.shell.navHome}
-            </Link>
-          </li>
-          <li>
-            <Link className="nav-link" href="/law">
-              {copy.shell.navLaw}
-            </Link>
-          </li>
-        </ul>
-      </nav>
+      <TopBar user={user} />
       <main>{children}</main>
     </div>
   );

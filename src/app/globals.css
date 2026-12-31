@@ -822,3 +822,16 @@ button.link {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}

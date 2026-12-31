@@ -60,6 +60,7 @@ export const copy = {
   shell: {
     navLaw: 'The law',
     signOut: 'Sign out',
+    signIn: 'Sign in',
     sampleHousehold: 'Sample household',
     navHome: 'Home',
     navWorkers: 'Workers',
@@ -465,7 +466,7 @@ export const copy = {
     worker: 'Worker',
     chooseWorker: 'Choose a worker',
     noWorkers: 'You have not added a worker yet. Add a worker first.',
-    month: 'Month',
+    month: 'Month and year of this pay run',
     monthMonth: 'Month',
     monthYear: 'Year',
     loadError: 'We could not load this pay run. Please try again.',

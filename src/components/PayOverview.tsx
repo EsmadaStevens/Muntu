@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { useCallback } from 'react';
 import type { ApiResult, PayRunListItem, WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
-import { payMonths } from '@/lib/payOverview';
+import { payMonths, type PayMonth } from '@/lib/payOverview';
+
+/** This month and the two before it are shown; older months sit behind "Show older months". */
+export const RECENT_MONTHS = 3;
 import { LoadState } from './LoadState';
 import { useApi, useClock } from './Providers';
 import { StatusBadge } from './StatusBadge';
@@ -39,8 +42,9 @@ export function PayOverview() {
             </p>
           ) : (
             <div>
-              {payMonths(result.data.workers, result.data.runs, thisMonth).map((m) => (
-                <section className="card" key={m.month}>
+              {(() => {
+                const months = payMonths(result.data.workers, result.data.runs, thisMonth);
+                const month = (m: PayMonth) => (<section className="card" key={m.month}>
                   <h2>{P.monthHeading(m.month)}</h2>
                   <ul className="pay-list">
                     {m.rows.map((r) => (
@@ -65,8 +69,19 @@ export function PayOverview() {
                       </li>
                     ))}
                   </ul>
-                </section>
-              ))}
+                </section>);
+                return (
+                  <>
+                    {months.slice(0, RECENT_MONTHS).map(month)}
+                    {months.length > RECENT_MONTHS ? (
+                      <details className="older-months">
+                        <summary>{P.older}</summary>
+                        {months.slice(RECENT_MONTHS).map(month)}
+                      </details>
+                    ) : null}
+                  </>
+                );
+              })()}
             </div>
           )
         ) : null}

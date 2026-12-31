@@ -471,6 +471,7 @@ button.secondary:hover:not(:disabled) {
   margin: 0 0 var(--space-3);
 }
 
+.older-months > summary,
 .rules-details summary,
 .estimate-details summary {
   display: flex;
@@ -1036,4 +1037,8 @@ button.link {
   .split-aside {
     display: none;
   }
+}
+
+.older-months > summary {
+  margin-bottom: var(--space-3);
 }

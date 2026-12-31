@@ -484,6 +484,7 @@ export const copy = {
     open: 'Open the payslip',
     openFor: (name: string, monthIso: string) => `Open the payslip of ${name} for ${formatMonth(monthIso)}`,
     run: 'Run pay',
+    older: 'Show older months',
     runFor: (name: string, monthIso: string) => `Run pay for ${name} for ${formatMonth(monthIso)}`,
   },
   payRunPage: {

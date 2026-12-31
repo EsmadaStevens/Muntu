@@ -56,3 +56,22 @@ describe('the Pay page', () => {
     expect(MAX_PAY_MONTHS).toBe(24);
   });
 });
+
+describe('older months', () => {
+  it('shows this month and the two before it, and puts older months behind a closed "Show older months"', async () => {
+    show([worker({ startDate: '2026-07-10' })], []);
+    await screen.findByRole('heading', { name: 'December 2026' });
+    const details = document.querySelector('details.older-months') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText(copy.payPage.older).tagName).toBe('SUMMARY');
+    const outside = [...document.querySelectorAll('h2')].filter((h) => !details.contains(h)).map((h) => h.textContent);
+    expect(outside).toEqual(['December 2026', 'November 2026', 'October 2026']);
+    expect([...details.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['September 2026', 'August 2026', 'July 2026']);
+  });
+  it('has no older months to show when the worker started within the three', async () => {
+    show([worker({ startDate: '2026-11-20' })], []);
+    await screen.findByRole('heading', { name: 'December 2026' });
+    expect(document.querySelector('details.older-months')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['December 2026', 'November 2026']);
+  });
+});

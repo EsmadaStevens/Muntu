@@ -69,8 +69,8 @@ describe('rules/zm.ts and zm.sources.md', () => {
     const url = (year: string) => zmRules.find((r) => r.id === `zm-napsa-ee-${year}-01`)!.sourceUrl;
     expect(url('2025')).toBe('https://www.napsa.co.zm/news/details?id=df81c3bb-5416-4a43-b521-73923e0ccf93');
     expect(url('2026')).toBe('https://www.napsa.co.zm/self-service/calculators');
-    expect(url('2024')).toBe('https://napsa.co.zm/faq/Domestic%20Workers');
-    expect(url('2027')).toBe('https://napsa.co.zm/faq/Domestic%20Workers');
+    expect(url('2024')).toBe('https://www.napsa.co.zm/?p=7223');
+    expect(url('2027')).toBe('https://www.napsa.co.zm/?p=7223');
   });
 
   it('where the NAPSA ceiling is not known (2024, and 2027 on) a guard withholds the rule above a gross pay; the old K37,000 guard is gone', () => {

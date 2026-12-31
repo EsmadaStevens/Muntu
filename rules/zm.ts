@@ -35,7 +35,7 @@ const minimumWage: StatutoryRule[] = [
   },
 ];
 
-const NAPSA_FAQ_SOURCE = 'https://napsa.co.zm/faq/Domestic%20Workers';
+const NAPSA_FAQ_SOURCE = 'https://www.napsa.co.zm/?p=7223';
 const NAPSA_2025_SOURCE = 'https://www.napsa.co.zm/news/details?id=df81c3bb-5416-4a43-b521-73923e0ccf93';
 const NAPSA_2026_SOURCE = 'https://www.napsa.co.zm/self-service/calculators';
 

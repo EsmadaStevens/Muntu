@@ -352,3 +352,14 @@ describe('the payslip stylesheet', () => {
     expect(screenPart).not.toMatch(/#[0-9a-f]{3,8}\b|\bblack\b|\bwhite\b/i);
   });
 });
+describe('money rows', () => {
+  it('keep the amount on the same row as its label: the row does not wrap, the label may, the amount never does', () => {
+    const line = rules.find((r) => r.selector === '.line')!;
+    expect(line.body).toMatch(/flex-wrap:\s*nowrap/);
+    expect(rules.find((r) => r.selector === '.line dt' && /flex:\s*1 1 auto/.test(r.body))!.body).toMatch(/min-width:\s*0/);
+    const dd = rules.filter((r) => r.selector === '.line dd').map((r) => r.body).join(' ');
+    expect(dd).toMatch(/flex:\s*none/);
+    expect(dd).toMatch(/text-align:\s*right/);
+    expect(PAYSLIP_CSS).toMatch(/\.line dd \{[^}]*flex: none/);
+  });
+});

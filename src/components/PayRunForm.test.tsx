@@ -207,6 +207,7 @@ describe('the preview', () => {
     });
     await ready();
     expect(screen.getByText(copy.payRunPage.advanceItem(50000, '2026-12-05', 10000))).toBeTruthy();
+    expect(copy.payRunPage.advanceItem(30000, '2026-11-02', 20000) + ' ' + copy.payRunPage.advanceRepay(10000)).toBe('Advance of K300.00 given 2 November 2026. K200.00 outstanding. Agreed repayment: K100.00 a month.');
     expect(screen.queryByRole('checkbox', { name: /advance/i })).toBeNull();
     expect(lineValue(copy.payResult.advanceOutstanding(1))).toBe('K100.00');
     expect(lineValue(copy.payResult.advanceDeducted(1))).toBe('K100.00');

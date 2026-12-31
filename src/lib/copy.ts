@@ -527,7 +527,7 @@ export const copy = {
     advancesHeading: "Advances taken from this month's pay",
     advancesNone: 'No advance is outstanding.',
     advanceItem: (amountNgwee: number, dateIso: string, outstandingNgwee: number) =>
-      `Advance of ${money(amountNgwee)} given ${formatDate(dateIso)}: ${money(outstandingNgwee)} outstanding`,
+      `Advance of ${money(amountNgwee)} given ${formatDate(dateIso)}. ${money(outstandingNgwee)} outstanding.`,
     advanceRepay: (repayNgwee: number) => `Agreed repayment: ${money(repayNgwee)} a month.`,
     advancesHint: 'These come in automatically. The most that can be taken is what is outstanding.',
     previewHeading: 'Figures for this month',

@@ -221,7 +221,7 @@ export const copy = {
    * "penalty" and "assessment", and only in its set phrases (see `arrearsProblems` in src/test/wording.ts).
    */
   arrears: {
-    linkText: 'Check past contributions',
+    linkText: 'Past contributions',
     linkFor: (name: string) => `Check past contributions for ${name}`,
     heading: (name: string) => `Past contributions: ${name}`,
     intro:

@@ -74,30 +74,30 @@ export function WorkerList() {
             <section>
               {[...result.data].sort(byName).map((w) => (
                 <article className="card" key={w.id}>
-                  <h3>{w.name}</h3>
-                  <p>{w.role}</p>
-                  <p>{copy.workerList.workerType[w.workerType]}</p>
+                  <div className="worker-head">
+                    <h3>{w.name}</h3>
+                    <p className="worker-meta muted">
+                      <span>{w.role}</span> · <span>{copy.workerList.workerType[w.workerType]}</span> · <span>{copy.workerList.startedOn(w.startDate)}</span>
+                    </p>
+                  </div>
+                  <p className="worker-pay">{payLine(w, month)}</p>
+                  <NapsaStatus worker={w} />
                   {w.workerType === 'shortTerm' ? <p>{copy.workerList.shortTermNote}</p> : null}
                   {w.isGuard ? <p>{copy.workerList.guard}</p> : null}
-                  <p>{copy.workerList.startedOn(w.startDate)}</p>
-                  <p>{payLine(w, month)}</p>
-                  <NapsaStatus worker={w} />
-                  <p className="row">
-                    <Link className="button secondary" href={`/workers/${w.id}/advances`} aria-label={copy.workerList.advancesLinkFor(w.name)}>
-                      {copy.workerList.advancesLink}
-                    </Link>
+                  <div className="worker-actions">
                     <Link className="button" href={`/pay-runs/new?worker=${w.id}`} aria-label={copy.workerList.runPayLinkFor(w.name)}>
                       {copy.workerList.runPayLink}
                     </Link>
-                  </p>
-                  <p className="row">
-                    <Link className="button secondary" href={`/workers/${w.id}/arrears`} aria-label={copy.arrears.linkFor(w.name)}>
+                    <Link className="button secondary small" href={`/workers/${w.id}/advances`} aria-label={copy.workerList.advancesLinkFor(w.name)}>
+                      {copy.workerList.advancesLink}
+                    </Link>
+                    <Link className="button secondary small" href={`/workers/${w.id}/arrears`} aria-label={copy.arrears.linkFor(w.name)}>
                       {copy.arrears.linkText}
                     </Link>
-                    <Link className="button secondary" href={`/workers/${w.id}/edit`} aria-label={copy.workerList.editLinkFor(w.name)}>
+                    <Link className="button secondary small" href={`/workers/${w.id}/edit`} aria-label={copy.workerList.editLinkFor(w.name)}>
                       {copy.workerList.editLink}
                     </Link>
-                  </p>
+                  </div>
                 </article>
               ))}
               <p>

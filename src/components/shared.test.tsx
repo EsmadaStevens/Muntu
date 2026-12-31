@@ -168,7 +168,10 @@ describe('AppShell', () => {
     const nav = screen.getByRole('navigation');
     expect(within(nav).getByRole('link', { name: copy.shell.navHome }).getAttribute('href')).toBe('/');
     expect(within(nav).getByRole('link', { name: copy.shell.navWorkers }).getAttribute('href')).toBe('/workers');
-    expect(within(nav).getByRole('link', { name: copy.shell.navAddWorker }).getAttribute('href')).toBe('/workers/new');
+    expect(within(nav).getByRole('link', { name: copy.shell.navLaw }).getAttribute('href')).toBe('/law');
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    // Sign out sits in the same bar as the tabs.
+    expect(screen.getByRole('button', { name: copy.shell.signOut }).closest('header')).toBe(nav.closest('header'));
     expect(screen.getByText(copy.shell.signedInAs('mary@example.org'))).toBeTruthy();
     expect(screen.getByText('page')).toBeTruthy();
   });

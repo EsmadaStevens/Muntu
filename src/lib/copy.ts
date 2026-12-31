@@ -115,6 +115,8 @@ export const copy = {
     payInForce: (totalNgwee: number, appliesFromIso: string) =>
       `Pay: ${money(totalNgwee)} a month (applies from ${formatMonth(appliesFromIso)})`,
     payStartsLater: (startsOnIso: string) => `Pay starts ${formatMonth(startsOnIso)}`,
+    payAmount: (totalNgwee: number) => `${money(totalNgwee)} a month`,
+    payFrom: (appliesFromIso: string) => `Applies from ${formatMonth(appliesFromIso)}`,
     noPay: 'No pay recorded yet',
     napsa: {
       yes: 'Registered with NAPSA (you told us)',

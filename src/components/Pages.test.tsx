@@ -97,7 +97,11 @@ describe('WorkerList', () => {
     expect(inside.getByText('Cook')).toBeTruthy();
     expect(inside.getByText(copy.workerList.workerType.regular)).toBeTruthy();
     expect(inside.getByText('Started 1 March 2026')).toBeTruthy();
-    expect(inside.getByText('Pay: K1,350.50 a month (applies from March 2026)')).toBeTruthy();
+    expect(inside.getByText('K1,350.50 a month')).toBeTruthy();
+    expect(inside.getByText('Applies from March 2026')).toBeTruthy();
+    expect(inside.getByText('K1,350.50 a month').className).toBe('worker-pay');
+    expect(card!.querySelector('.avatar')!.textContent).toBe('MB');
+    expect(card!.querySelector('.avatar')!.getAttribute('aria-hidden')).toBe('true');
     expect(inside.getByText(copy.workerList.napsa.yes)).toBeTruthy();
   });
   it('gives each worker an Advances link and a Run pay link, named for the worker', async () => {
@@ -159,7 +163,8 @@ describe('WorkerList', () => {
   it('uses the latest pay change on or before this month (December 2026)', async () => {
     const w = worker({ payChanges: [pay('2026-03-01', 130000), pay('2026-11-01', 150000), pay('2027-02-01', 200000)] });
     renderWithProviders(<WorkerList />, { api: apiWith([w]) });
-    expect(await screen.findByText('Pay: K1,500.00 a month (applies from November 2026)')).toBeTruthy();
+    expect(await screen.findByText('K1,500.00 a month')).toBeTruthy();
+    expect(screen.getByText('Applies from November 2026')).toBeTruthy();
   });
   it('says "Pay starts <month>" when every change starts later', async () => {
     const w = worker({ payChanges: [pay('2027-03-01', 130000)] });

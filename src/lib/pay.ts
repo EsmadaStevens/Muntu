@@ -24,3 +24,9 @@ export function payInForce<T extends { effectiveMonth: string }>(changes: readon
   if (best !== null) return { kind: 'inForce', change: best };
   return { kind: 'startsLater', startsOn: earliest.effectiveMonth };
 }
+
+/** Basic pay plus allowances of one pay change, in whole ngwee, or `null` when the total is too large to add up exactly. */
+export function monthlyTotal(p: { basicNgwee: number; transportNgwee: number; housingNgwee: number; mealsNgwee: number; otherAllowanceNgwee: number }): number | null {
+  const total = p.basicNgwee + p.transportNgwee + p.housingNgwee + p.mealsNgwee + p.otherAllowanceNgwee;
+  return Number.isSafeInteger(total) ? total : null;
+}

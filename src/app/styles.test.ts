@@ -163,10 +163,14 @@ describe('globals.css', () => {
     expect(css).not.toMatch(/outline\s*:\s*(none|0)\b/);
   });
 
-  it('has no horizontal scroll rule and a single column layout from 320 px', () => {
+  it('has no horizontal scroll rule, one column on phones, and wide layouts only from 900 px', () => {
     expect(css).not.toMatch(/overflow-x\s*:\s*scroll/);
     expect(css).toMatch(/\.page\s*\{[^}]*max-width/);
-    expect(css).not.toMatch(/min-width\s*:\s*(3[3-9]\d|[4-9]\d\d)px/);
+    // Only screens 900 px and wider get two columns.
+    const widths = [...css.matchAll(/@media \(min-width:\s*(\d+)px\)/g)].map((m) => m[1]);
+    expect(widths.length).toBeGreaterThan(0);
+    for (const w of widths) expect(w).toBe('900');
+    expect(css).not.toMatch(/\(min-width\s*:\s*(3[3-9]\d|[4-8]\d\d)px\)/);
   });
 });
 

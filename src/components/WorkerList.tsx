@@ -2,28 +2,33 @@
 
 import Link from 'next/link';
 import { useCallback } from 'react';
-import type { StoredPay, WorkerWithPay } from '@/lib/api';
+import type { WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
-import { payInForce } from '@/lib/pay';
+import { monthlyTotal, payInForce } from '@/lib/pay';
 import { LoadState } from './LoadState';
 import { StatusBadge } from './StatusBadge';
 import { useApi, useClock } from './Providers';
 import { useLoad } from './useLoad';
 
-/** Basic pay plus allowances, in whole ngwee, or `null` when the total is too large to add up exactly. */
-function totalPay(p: StoredPay): number | null {
-  const total = p.basicNgwee + p.transportNgwee + p.housingNgwee + p.mealsNgwee + p.otherAllowanceNgwee;
-  return Number.isSafeInteger(total) ? total : null;
-}
-
-function payLine(w: WorkerWithPay, month: string): string {
+/** The pay in force this month: the amount as the largest text, and when it applies from. */
+function PayFigure({ w, month }: { w: WorkerWithPay; month: string }) {
   const found = payInForce(w.payChanges, month);
-  if (found.kind === 'startsLater') return copy.workerList.payStartsLater(found.startsOn);
-  if (found.kind === 'none') return copy.workerList.noPay;
-  const total = totalPay(found.change);
-  return total === null ? copy.workerList.noPay : copy.workerList.payInForce(total, found.change.effectiveMonth);
+  if (found.kind === 'startsLater') return <p className="worker-pay-note">{copy.workerList.payStartsLater(found.startsOn)}</p>;
+  const total = found.kind === 'inForce' ? monthlyTotal(found.change) : null;
+  if (found.kind === 'none' || total === null) return <p className="worker-pay-note">{copy.workerList.noPay}</p>;
+  return (
+    <div className="worker-pay-block">
+      <p className="worker-pay">{copy.workerList.payAmount(total)}</p>
+      <p className="worker-pay-note muted">{copy.workerList.payFrom(found.change.effectiveMonth)}</p>
+    </div>
+  );
 }
-
+/** Up to two capital letters from the name, for the round picture. */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((x) => x !== '');
+  const letters = (words.length > 1 ? [words[0]!, words[words.length - 1]!] : words).map((x) => Array.from(x)[0]!.toUpperCase());
+  return letters.join('');
+}
 /** The NAPSA line: what the employer told us, or, for "no" and "not sure", a caution with the duty and the way to register. */
 function NapsaStatus({ worker }: { worker: WorkerWithPay }) {
   const N = copy.workerList.napsa;
@@ -73,16 +78,22 @@ export function WorkerList() {
             </section>
           ) : (
             <section>
+              <div className="worker-grid">
               {[...result.data].sort(byName).map((w) => (
                 <article className="card" key={w.id}>
                   <div className="worker-head">
+                    <span className="avatar" aria-hidden="true">
+                      {initials(w.name)}
+                    </span>
+                    <div className="worker-title">
+                      <h3>{w.name}</h3>
+                      <p className="worker-meta muted">
+                        <span>{w.role}</span> · <span>{copy.workerList.workerType[w.workerType]}</span> · <span>{copy.workerList.startedOn(w.startDate)}</span>
+                      </p>
+                    </div>
                     <StatusBadge kind={w.napsaRegistered === true ? 'registered' : 'actionNeeded'} />
-                    <h3>{w.name}</h3>
-                    <p className="worker-meta muted">
-                      <span>{w.role}</span> · <span>{copy.workerList.workerType[w.workerType]}</span> · <span>{copy.workerList.startedOn(w.startDate)}</span>
-                    </p>
                   </div>
-                  <p className="worker-pay">{payLine(w, month)}</p>
+                  <PayFigure w={w} month={month} />
                   <NapsaStatus worker={w} />
                   {w.workerType === 'shortTerm' ? <p>{copy.workerList.shortTermNote}</p> : null}
                   {w.isGuard ? <p>{copy.workerList.guard}</p> : null}
@@ -102,6 +113,7 @@ export function WorkerList() {
                   </div>
                 </article>
               ))}
+              </div>
               <p>
                 <Link className="button" href="/workers/new">
                   {copy.dashboard.addWorker}

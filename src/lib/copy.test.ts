@@ -12,6 +12,8 @@ const SAMPLES: Record<string, unknown[][]> = {
   'workerList.startedOn': [['2027-01-01'], ['2024-02-29']],
   'workerList.payInForce': [[130000, '2026-06-01'], [5, '2026-12-01'], [123456789, '2027-01-01']],
   'workerList.payStartsLater': [['2027-03-01']],
+  'workerList.payAmount': [[110000], [5]],
+  'workerList.payFrom': [['2025-10-01']],
   kwachaError: (['empty', 'letters', 'negative', 'tooManyDecimals', 'badCommas', 'tooLarge'] as KwachaError[]).flatMap(
     (r) => [[r, 'Basic pay'], [r, 'Transport allowance']],
   ),

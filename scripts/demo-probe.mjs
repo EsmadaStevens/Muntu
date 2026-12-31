@@ -47,9 +47,9 @@ try {
   const auth = client.auth;
   if (typeof auth.changeEmail === 'function') {
     const r = await auth.changeEmail({ newEmail: `demo-${randomBytes(8).toString('hex')}@demo.muntu.invalid` });
-    const who = await admin.getUser({ userId });
-    const now = who.data?.user?.email ?? who.data?.email;
-    console.log(`NOTE changeEmail: ${r.error ? `refused (${r.error.status ?? ''})` : 'accepted'}; the stored address ${now === email ? 'did not change' : 'changed'}`);
+    const rows = JSON.parse((await aws(['db', 'query', `select email from auth."user" where id = '${String(userId).replace(/[^A-Za-z0-9_-]/g, '')}'`, '--env', 'preview', '--output', 'json'])).trim() || '[]');
+    const now = rows[0]?.email;
+    console.log(`NOTE changeEmail: ${r.error ? `refused (${r.error.status ?? ''})` : 'accepted'}; the stored address ${now === undefined ? 'could not be read' : now === email ? 'did not change' : 'changed'}`);
   } else console.log('NOTE changeEmail: not offered by the client');
   if (typeof auth.changePassword === 'function') {
     const r = await auth.changePassword({ currentPassword: password, newPassword: randomBytes(24).toString('base64url') });

@@ -1000,3 +1000,40 @@ button.link {
   color: var(--color-muted);
   font-weight: 600;
 }
+
+/* Wide screens: the form on the left, a panel with the figures that stays in view on the right. Phones: one column, no panel. */
+.split-aside {
+  display: none;
+}
+
+.figure-big {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.figure-wage {
+  margin: var(--space-3) 0 0;
+}
+
+@media (min-width: 900px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .split-aside {
+    display: block;
+    position: sticky;
+    top: var(--space-3);
+  }
+}
+
+@media print {
+  .split {
+    display: block;
+  }
+  .split-aside {
+    display: none;
+  }
+}

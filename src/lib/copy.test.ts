@@ -52,6 +52,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'payRunPage.figures.wageShort': [[10000]],
   'payPage.monthHeading': [['2026-11-01']],
   'payPage.openFor': [['Mary Banda', '2026-11-01']],
   'payPage.runFor': [['Mary Banda', '2026-11-01']],

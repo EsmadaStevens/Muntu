@@ -6,9 +6,11 @@ import type { ApiResult, WorkerWithPay } from '@/lib/api';
 import { estimateForWorker } from '@/lib/arrearsEstimate';
 import { EARLIEST_MONTH, everyKey, keepInRange, validateArrears, valuesFromWorker, type ArrearsValues } from '@/lib/arrearsInput';
 import { copy } from '@/lib/copy';
+import { formatKwacha } from '@/lib/kwacha';
 import { ArrearsForm, type PaidMode } from './ArrearsForm';
 import { ArrearsReport } from './ArrearsReport';
 import { LawLink } from './LawLink';
+import { useWide } from './useWide';
 import { LoadState } from './LoadState';
 import { useApi, useClock, useGuards, useRequirements, useRules } from './Providers';
 import { useLoad } from './useLoad';
@@ -41,6 +43,7 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
   const rules = useRules();
   const requirements = useRequirements();
   const guards = useGuards();
+  const wide = useWide();
   const thisMonth = clock.thisMonth();
   const start = useMemo(() => valuesFromWorker(worker, thisMonth), [worker, thisMonth]);
   const [values, setValuesState] = useState<ArrearsValues | null>(start);
@@ -107,8 +110,11 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
   }
 
   const errors = touched && checked && !checked.ok ? checked.errors : {};
+  // The side summary exists only on a wide screen; phones keep the one column with the summary in the report.
+  const panel = wide && view && checked?.ok;
   return (
-    <div>
+    <div className="split">
+    <div className="split-main">
       <h1 className="no-print">{A.heading(worker.name)}</h1>
       <div className="no-print">
         <p>{A.intro}</p>
@@ -141,6 +147,35 @@ function Estimate({ worker }: { worker: WorkerWithPay }) {
       <p className="no-print">
         <Link href="/workers">{A.back}</Link>
       </p>
+    </div>
+      {panel ? (
+        <aside className="split-aside no-print">
+          <section className="figures card" aria-label={A.summary.heading}>
+            <h2>{A.summary.heading}</h2>
+            {view.summary.allPaid ? (
+              <p>{A.summary.allPaid}</p>
+            ) : (
+              <>
+                <p className="figure-big">{A.summary.headline(view.summary.total)}</p>
+                <p>{A.summary.monthsIncluded(view.summary.monthsIncluded)}</p>
+                <dl className="lines">
+                  <div className="line">
+                    <dt>{A.summary.employeeTotal}</dt>
+                    <dd>{formatKwacha(view.summary.employeeTotal)}</dd>
+                  </div>
+                  <div className="line">
+                    <dt>{A.summary.employerTotal}</dt>
+                    <dd>{formatKwacha(view.summary.employerTotal)}</dd>
+                  </div>
+                </dl>
+              </>
+            )}
+            <button type="button" className="secondary" onClick={() => window.print()}>
+              {A.print}
+            </button>
+          </section>
+        </aside>
+      ) : null}
     </div>
   );
 }

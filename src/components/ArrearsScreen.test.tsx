@@ -429,3 +429,14 @@ describe('the link to the law', () => {
     expect(link.closest('p')!.className).toContain('no-print');
   });
 });
+
+describe('on a wide screen', () => {
+  it('shows the summary in a side panel, and not on a phone', async () => {
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    setup();
+    const panel = await screen.findByRole('region', { name: copy.arrears.summary.heading });
+    expect(panel.closest('aside')!.className).toContain('split-aside');
+    expect(within(panel).getByRole('button', { name: copy.arrears.print })).toBeTruthy();
+    expect(panel.textContent).toMatch(/Estimated exposure: K/);
+  });
+});

@@ -488,6 +488,15 @@ export const copy = {
   },
   payRunPage: {
     heading: 'Run pay',
+    figures: {
+      heading: 'This month',
+      deductions: 'Taken from pay',
+      waiting: 'The figures show when the pay is filled in.',
+      wageLabel: 'Minimum wage:',
+      wagePass: 'at or above the minimum',
+      wageShort: (shortNgwee: number) => `${money(shortNgwee)} short`,
+      wageEmpty: 'enter the pay to see the check',
+    },
     worker: 'Worker',
     chooseWorker: 'Choose a worker',
     change: 'Change',

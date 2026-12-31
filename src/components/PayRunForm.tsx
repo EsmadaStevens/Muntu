@@ -16,6 +16,8 @@ import { Field } from './Field';
 import { KwachaField } from './KwachaField';
 import { LawLink } from './LawLink';
 import { MinimumWageCheck } from './MinimumWageCheck';
+import { FiguresPanel } from './FiguresPanel';
+import { useWide } from './useWide';
 import { PayRunPreview, type PreviewState } from './PayRunPreview';
 import { useApi, useClock, useGuards, useRequirements, useRules, useSeparateAllowances } from './Providers';
 
@@ -228,8 +230,10 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
   }
 
   const P = copy.payRun.fields;
+  const wide = useWide();
   return (
-    <form onSubmit={saveDraft} noValidate>
+    <div className="split">
+    <form className="split-main" onSubmit={saveDraft} noValidate>
       {worker.workerType === 'shortTerm' ? <p role="note">{copy.workerList.shortTermNote}</p> : null}
       <ErrorSummary errors={summary} />
       {!start.hasPay ? <p role="note">{copy.payRunPage.noPayInForce}</p> : null}
@@ -388,5 +392,11 @@ export function PayRunForm({ worker, month, advances, finalRuns, draft, onFinali
         </div>
       )}
     </form>
+      {wide ? (
+        <aside className="split-aside">
+          <FiguresPanel preview={preview} wage={wageView} />
+        </aside>
+      ) : null}
+    </div>
   );
 }

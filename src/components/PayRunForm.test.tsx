@@ -606,3 +606,25 @@ describe('opened from a worker', () => {
     expect(document.querySelector('.fixed-worker')).toBeNull();
   });
 });
+
+describe('on a wide screen', () => {
+  const wide = () => {
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+  };
+  it('puts the figures in a side panel: net pay, taken from pay, employer cost and the minimum-wage result', async () => {
+    wide();
+    setup();
+    await ready();
+    const panel = screen.getByRole('region', { name: copy.payRunPage.figures.heading });
+    expect(panel.closest('aside')!.className).toBe('split-aside');
+    expect(within(panel).getByText(copy.payResult.net)).toBeTruthy();
+    expect(within(panel).getByText(copy.payRunPage.figures.deductions)).toBeTruthy();
+    expect(within(panel).getByText(copy.payResult.employerTotalCost)).toBeTruthy();
+    expect(within(panel).getByText(copy.payRunPage.figures.wageLabel)).toBeTruthy();
+  });
+  it('has no side panel on a phone', async () => {
+    setup();
+    await ready();
+    expect(screen.queryByRole('region', { name: copy.payRunPage.figures.heading })).toBeNull();
+  });
+});

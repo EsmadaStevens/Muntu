@@ -121,6 +121,15 @@ export interface PayRunRow {
   finalisedAt: string | null;
 }
 
+/** One pay run in the household's list: which worker and month, draft or final, and whether a figure said "rate not verified". */
+export interface PayRunListItem {
+  id: string;
+  workerId: string;
+  /** `YYYY-MM-01`. */
+  month: string;
+  status: 'draft' | 'final';
+  rateNotVerified: boolean;
+}
 export interface FinalRunSummary {
   month: string;
   result: { advances: { id: string; deducted: number }[] };
@@ -173,6 +182,8 @@ export interface AppApi {
   advances: {
     /** Every advance of one worker, oldest first. */
     list(workerId: string): Promise<ApiResult<AdvanceRow[]>>;
+    /** Every advance in the household, oldest first. */
+    listAll(): Promise<ApiResult<AdvanceRow[]>>;
     create(input: NewAdvance): Promise<ApiResult<AdvanceRow>>;
     /** Records the date the worker confirmed receipt. It can be set once. */
     acknowledge(id: string, date: string): Promise<ApiResult<AdvanceRow>>;
@@ -187,6 +198,8 @@ export interface AppApi {
     getById(id: string): Promise<ApiResult<PayRunRow | null>>;
     /** Every final run of one worker: the month and what each advance had deducted. Used for what is outstanding. */
     listFinalForWorker(workerId: string): Promise<ApiResult<FinalRunSummary[]>>;
+    /** Every pay run in the household, newest month first. */
+    listAll(): Promise<ApiResult<PayRunListItem[]>>;
     /** Makes a draft (id null) or changes one. Only the input columns are ever sent. */
     saveDraft(input: { id: string | null; workerId: string; inputs: PayRunInputs }): Promise<ApiResult<{ id: string }>>;
     deleteDraft(id: string): Promise<ApiResult<null>>;
@@ -412,6 +425,13 @@ function readPayRun(value: unknown): PayRunRow {
   };
 }
 
+/** The list columns: the ids, the month and status, and only the "rate not verified" part of the result. */
+export const PAY_RUN_LIST_COLUMNS = 'id,worker_id,month,status,rate_not_verified:result->rateNotVerified';
+function readPayRunListItem(value: unknown): PayRunListItem {
+  const r = record(value);
+  if (r.status !== 'draft' && r.status !== 'final') throw new BadRow();
+  return { id: str(r.id), workerId: str(r.worker_id), month: str(r.month), status: r.status, rateNotVerified: Array.isArray(r.rate_not_verified) && r.rate_not_verified.length > 0 };
+}
 function readFinalSummary(value: unknown): FinalRunSummary {
   const r = record(value);
   const result = record(r.result);
@@ -632,6 +652,11 @@ export function createAppApi(source: BackendLike | (() => BackendLike), options:
           () => be().from('advances').select(ADVANCE_COLUMNS).eq('worker_id', workerId).order('date_given', { ascending: true }),
           (data) => rows(data, readAdvance),
         ),
+      listAll: () =>
+        run(
+          () => be().from('advances').select(ADVANCE_COLUMNS).order('date_given', { ascending: true }),
+          (data) => rows(data, readAdvance),
+        ),
       async create(input) {
         if (!wholeNgwee(input.amountNgwee) || input.amountNgwee < 1) return fail({ kind: 'refused', message: copy.errors.refused });
         if (input.repayPerMonthNgwee !== undefined && input.repayPerMonthNgwee !== null && (!wholeNgwee(input.repayPerMonthNgwee) || input.repayPerMonthNgwee < 1)) {
@@ -669,6 +694,11 @@ export function createAppApi(source: BackendLike | (() => BackendLike), options:
         run(
           () => be().from('pay_runs').select(FINAL_RUN_COLUMNS).eq('worker_id', workerId).eq('status', 'final').order('month', { ascending: true }),
           (data) => rows(data, readFinalSummary),
+        ),
+      listAll: () =>
+        run(
+          () => be().from('pay_runs').select(PAY_RUN_LIST_COLUMNS).order('month', { ascending: false }),
+          (data) => rows(data, readPayRunListItem),
         ),
       async saveDraft({ id, workerId, inputs }) {
         const amounts = [inputs.basicNgwee, ...inputs.otherPay.map((p) => p.amountNgwee), ...inputs.otherDeductions.map((d) => d.amountNgwee)];

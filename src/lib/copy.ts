@@ -94,6 +94,14 @@ export const copy = {
   dashboard: {
     heading: 'Your household',
     workerCount: (n: number) => (n === 1 ? '1 worker' : `${n} workers`),
+    tiles: { workers: 'Workers', payTotal: 'Monthly pay total', actions: 'Actions needed' },
+    payTotalNote: 'Pay in force this month, all workers',
+    payTotalUnknown: 'Not calculated',
+    todoHeading: 'To do',
+    todoNone: 'Nothing to do right now.',
+    todoNapsa: (name: string) => `Register ${name} with NAPSA`,
+    todoAdvance: (name: string, amountNgwee: number, dateIso: string) => `Ask ${name} to confirm the ${money(amountNgwee)} advance of ${formatDate(dateIso)}`,
+    todoPayRun: (name: string, monthIso: string) => `Run pay for ${name} for ${formatMonth(monthIso)}`,
     addWorker: 'Add a worker',
     seeWorkers: 'See my workers',
     emptyPrompt: 'You have not added a worker yet. Add your first worker to get started.',
@@ -103,8 +111,6 @@ export const copy = {
   /** Added to a holiday pay line that says rate not verified because the worker is marked as a guard or watchperson. */
   holidayGuardNote: 's.75(4)(b) uses 240 hours; not yet supported.',
 
-  unverifiedRatesNotice:
-    "Some rates in this app have not been checked by a person yet. Figures that depend on them say 'rate not verified'.",
 
   workerList: {
     heading: 'Your workers',

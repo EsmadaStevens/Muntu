@@ -110,14 +110,14 @@ describe('every screen in every state', () => {
     sweep('gate error');
   });
 
-  it('dashboard: empty, full, error, loading, with and without the notice', async () => {
+  it('dashboard: empty, full, error, loading', async () => {
     const empty = renderWithProviders(<Dashboard />, { api: fakeApi(), rules: zmRules });
     await screen.findByText(copy.dashboard.emptyPrompt);
     sweep('dashboard empty');
     empty.unmount();
 
     const full = renderWithProviders(<Dashboard />, { api: fakeApi({ workers: { list: async () => ok(WORKERS) } }), rules: zmRules });
-    await screen.findByText(copy.dashboard.workerCount(2));
+    await screen.findByText(copy.dashboard.tiles.workers);
     sweep('dashboard full');
     full.unmount();
 

@@ -2,7 +2,7 @@ import type { StatutoryRule } from '@muntu/engine';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { WorkerWithPay } from '@/lib/api';
+import type { WorkerWithPay, AdvanceRow, PayRunListItem } from '@/lib/api';
 import { copy } from '@/lib/copy';
 import { failure, fakeApi, ok } from '@/test/fakes';
 import { renderWithProviders } from '@/test/render';
@@ -34,31 +34,60 @@ const worker = (patch: Partial<WorkerWithPay> = {}): WorkerWithPay => ({
 const apiWith = (workers: WorkerWithPay[]) => fakeApi({ workers: { list: async () => ok(workers) } });
 
 describe('Dashboard', () => {
-  it('shows the worker count, the add button, the list link and the notice', async () => {
-    renderWithProviders(<Dashboard />, { api: apiWith([worker(), worker({ id: 'w2', name: 'Joe' })]), rules: [] });
-    expect(await screen.findByText(copy.dashboard.workerCount(2))).toBeTruthy();
+  // The test clock says 16 December 2026, so last month is November 2026.
+  const advance = (patch: Partial<AdvanceRow> = {}): AdvanceRow => ({
+    id: 'a1', workerId: 'w1', amountNgwee: 30000, dateGiven: '2026-12-05', note: '', acknowledgedOn: null, repayPerMonthNgwee: null, cancelledAt: null, ...patch,
+  });
+  const run = (patch: Partial<PayRunListItem> = {}): PayRunListItem => ({ id: 'p1', workerId: 'w1', month: '2026-11-01', status: 'final', rateNotVerified: false, ...patch });
+  const dash = (workers: WorkerWithPay[], advances: AdvanceRow[] = [], runs: PayRunListItem[] = []) =>
+    renderWithProviders(<Dashboard />, { api: fakeApi({ workers: { list: async () => ok(workers) }, advances: { listAll: async () => ok(advances) }, payRuns: { listAll: async () => ok(runs) } }) });
+  const tile = (label: string) => (screen.getByText(label).closest('.tile') as HTMLElement);
+
+  it('shows three tiles: the worker count, the monthly pay total and the number of actions', async () => {
+    dash([worker({ napsaRegistered: true }), worker({ id: 'w2', name: 'Joe', napsaRegistered: true, payChanges: [pay('2026-03-01', 110000, { transportNgwee: 20000 })] })], [], [run(), run({ id: 'p2', workerId: 'w2' })]);
+    await screen.findByText(copy.dashboard.tiles.workers);
+    expect(within(tile(copy.dashboard.tiles.workers)).getByText('2')).toBeTruthy();
+    expect(within(tile(copy.dashboard.tiles.payTotal)).getByText('K2,600.00')).toBeTruthy();
+    expect(within(tile(copy.dashboard.tiles.actions)).getByText('0')).toBeTruthy();
+    expect(screen.getByText(copy.dashboard.todoNone)).toBeTruthy();
+  });
+
+  it('builds the To do list from the records, each item with its link and an Action needed badge', async () => {
+    dash([worker({ napsaRegistered: null })], [advance(), advance({ id: 'a2', acknowledgedOn: '2026-12-06' }), advance({ id: 'a3', cancelledAt: '2026-12-07T00:00:00Z' })], []);
+    const list = (await screen.findByText(copy.dashboard.todoHeading)).closest('section') as HTMLElement;
+    const links = within(list).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Register Mary Banda with NAPSA', '/law/register#napsa'],
+      ['Ask Mary Banda to confirm the K300.00 advance of 5 December 2026', '/workers/w1/advances'],
+      ['Run pay for Mary Banda for November 2026', '/pay-runs/new?worker=w1&month=2026-11'],
+    ]);
+    expect(within(list).getAllByText(copy.badges.actionNeeded)).toHaveLength(3);
+    expect(within(tile(copy.dashboard.tiles.actions)).getByText('3')).toBeTruthy();
+  });
+
+  it('asks for no pay run for a worker who started after last month, or who has a final one', async () => {
+    dash([worker({ napsaRegistered: true }), worker({ id: 'w2', name: 'Joe', napsaRegistered: true, startDate: '2026-12-01' })], [], [run({ status: 'final' })]);
+    await screen.findByText(copy.dashboard.todoNone);
+  });
+
+  it('a draft is not a pay run done', async () => {
+    dash([worker({ napsaRegistered: true })], [], [run({ status: 'draft' })]);
+    expect(await screen.findByText('Run pay for Mary Banda for November 2026')).toBeTruthy();
+  });
+
+  it('keeps the household name, Add a worker and the list link, and shows no notice about rates', async () => {
+    dash([worker()]);
+    await screen.findByText(copy.dashboard.tiles.workers);
     expect(screen.getByRole('link', { name: copy.dashboard.addWorker }).getAttribute('href')).toBe('/workers/new');
     expect(screen.getByRole('link', { name: copy.dashboard.seeWorkers }).getAttribute('href')).toBe('/workers');
-    expect(screen.getByText(copy.unverifiedRatesNotice)).toBeTruthy();
-    expect(screen.queryByText(copy.dashboard.emptyPrompt)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/not been checked by a person/);
   });
-  it('says "1 worker" for one', async () => {
-    renderWithProviders(<Dashboard />, { api: apiWith([worker()]) });
-    expect(await screen.findByText('1 worker')).toBeTruthy();
-  });
+
   it('shows the first-worker prompt when there are none', async () => {
-    renderWithProviders(<Dashboard />, { api: apiWith([]) });
+    dash([]);
     expect(await screen.findByText(copy.dashboard.emptyPrompt)).toBeTruthy();
-    expect(screen.getByRole('link', { name: copy.dashboard.addWorker })).toBeTruthy();
   });
-  it('shows no wage, contribution, arrears or penalty figure, even for a worker with pay', async () => {
-    renderWithProviders(<Dashboard />, { api: apiWith([worker({ payChanges: [pay('2026-03-01', 130000, { transportNgwee: 5000 })] })]) });
-    await screen.findByText(copy.dashboard.workerCount(1));
-    const text = document.body.textContent ?? '';
-    expect(text).not.toMatch(/K\s?\d/);
-    expect(text).not.toMatch(/\d{1,3}(,\d{3})*\.\d{2}/);
-    expect(text).not.toMatch(/contribution|arrears|penalt|wage of|you owe/i);
-  });
+
   it('shows loading, then an error with Try again that retries', async () => {
     let n = 0;
     const api = fakeApi({
@@ -73,18 +102,7 @@ describe('Dashboard', () => {
     expect(screen.getByRole('status').textContent).toBe(copy.common.loading);
     expect((await screen.findByRole('alert')).textContent).toBe(copy.errors.network);
     await userEvent.setup().click(screen.getByRole('button', { name: copy.common.tryAgain }));
-    expect(await screen.findByText('1 worker')).toBeTruthy();
-  });
-  it('hides the notice when every rule in force is verified', async () => {
-    const rules: StatutoryRule[] = [
-      {
-        id: 'r', name: 'x', kind: 'publicHoliday', date: '2026-12-25', appliesTo: { employerTypes: ['household'], workerTypes: ['regular'] },
-        effectiveFrom: '2026-12-01', effectiveTo: '2026-12-31', sourceUrl: 'https://example.org/x', verified: true, verifiedAt: '2026-12-01', verifiedBy: 'A',
-      },
-    ];
-    renderWithProviders(<Dashboard />, { api: apiWith([]), rules });
-    await screen.findByText(copy.dashboard.emptyPrompt);
-    expect(screen.queryByText(copy.unverifiedRatesNotice)).toBeNull();
+    expect(await screen.findByText(copy.dashboard.tiles.workers)).toBeTruthy();
   });
 });
 

@@ -12,7 +12,6 @@ import { ErrorSummary } from './ErrorSummary';
 import { Field } from './Field';
 import { KwachaField } from './KwachaField';
 import { LoadState } from './LoadState';
-import { UnverifiedRatesNotice, hasUnverifiedRates } from './UnverifiedRatesNotice';
 import { fakeApi } from '@/test/fakes';
 
 const wage = (patch: Partial<StatutoryRule> = {}): StatutoryRule => ({
@@ -128,33 +127,6 @@ describe('LoadState', () => {
   });
 });
 
-describe('UnverifiedRatesNotice', () => {
-  it('shows while a rule in force this month is unverified', () => {
-    renderWithProviders(<UnverifiedRatesNotice />, { rules: [wage()] });
-    expect(screen.getByText(copy.unverifiedRatesNotice)).toBeTruthy();
-  });
-  it('shows for an empty list, because nothing is verified', () => {
-    renderWithProviders(<UnverifiedRatesNotice />, { rules: [] });
-    expect(screen.getByText(copy.unverifiedRatesNotice)).toBeTruthy();
-  });
-  it('is hidden when every rule in force is verified', () => {
-    renderWithProviders(<UnverifiedRatesNotice />, { rules: [wage(verified)] });
-    expect(screen.queryByText(copy.unverifiedRatesNotice)).toBeNull();
-  });
-  it('ignores an unverified rule that is not in force this month', () => {
-    const later = wage({ id: 'later', effectiveFrom: '2027-01-01', effectiveTo: '2027-12-31' });
-    renderWithProviders(<UnverifiedRatesNotice />, { rules: [wage(verified), later] });
-    expect(screen.queryByText(copy.unverifiedRatesNotice)).toBeNull();
-  });
-  it('hasUnverifiedRates reads the month', () => {
-    const r = wage({ effectiveFrom: '2026-12-01', effectiveTo: '2026-12-31' });
-    expect(hasUnverifiedRates([r], '2026-12-01')).toBe(true);
-    expect(hasUnverifiedRates([r], '2027-01-01')).toBe(true);
-    expect(hasUnverifiedRates([wage(verified)], '2026-06-01')).toBe(false);
-    expect(hasUnverifiedRates([wage(verified), wage({ id: 'x' })], '2026-06-01')).toBe(true);
-    expect(hasUnverifiedRates([], '2026-06-01')).toBe(true);
-  });
-});
 
 describe('AppShell', () => {
   const shell = (isDemo: boolean, onSignOut = () => {}) =>

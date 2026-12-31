@@ -1,7 +1,7 @@
 // A fake AppApi for component tests. Every method is a spy with a sensible default, and a test
 // replaces only what it cares about. A replacement is wrapped in a spy too, so calls can be counted.
 import { vi } from 'vitest';
-import type { AdvanceRow, AppApi, ApiResult, FinalRunSummary, Household, PayRunRow, ShareRow, WorkerWithPay } from '@/lib/api';
+import type { AdvanceRow, AppApi, ApiResult, FinalRunSummary, Household, PayRunRow, ShareRow, WorkerWithPay, PayRunListItem } from '@/lib/api';
 
 export const HOUSEHOLD: Household = { id: 'h1', employerType: 'household', isDemo: false, expiresAt: null, displayName: null };
 
@@ -60,6 +60,7 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
     },
     advances: {
       list: vi.fn(adv.list ?? (async () => ok<AdvanceRow[]>([]))),
+      listAll: vi.fn(adv.listAll ?? (async () => ok<AdvanceRow[]>([]))),
       create: vi.fn(adv.create ?? (async (input: Parameters<AppApi['advances']['create']>[0]) => ok<AdvanceRow>({ ...ADVANCE, ...input, repayPerMonthNgwee: input.repayPerMonthNgwee ?? null, acknowledgedOn: null }))),
       acknowledge: vi.fn(adv.acknowledge ?? (async (id: string, date: string) => ok<AdvanceRow>({ ...ADVANCE, id, acknowledgedOn: date }))),
       setRepayment: vi.fn(adv.setRepayment ?? (async (id: string, repay: number | null) => ok<AdvanceRow>({ ...ADVANCE, id, repayPerMonthNgwee: repay }))),
@@ -69,6 +70,7 @@ export function fakeApi(overrides: FakeApiOverrides = {}) {
       get: vi.fn(pr.get ?? (async () => ok<PayRunRow | null>(null))),
       getById: vi.fn(pr.getById ?? (async () => ok<PayRunRow | null>(null))),
       listFinalForWorker: vi.fn(pr.listFinalForWorker ?? (async () => ok<FinalRunSummary[]>([]))),
+      listAll: vi.fn(pr.listAll ?? (async () => ok<PayRunListItem[]>([]))),
       saveDraft: vi.fn(pr.saveDraft ?? (async () => ok({ id: 'p-new' }))),
       deleteDraft: vi.fn(pr.deleteDraft ?? (async () => ok<null>(null))),
       finalise: vi.fn(

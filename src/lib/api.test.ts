@@ -720,3 +720,24 @@ describe('auth.token', () => {
     expect(await createAppApi(backend).auth.token()).toEqual({ ok: true, data: 'jwt-1' });
   });
 });
+
+describe('the household-wide lists', () => {
+  it('reads every advance, oldest first, with no household filter (row level security decides)', async () => {
+    const { backend, calls } = fakeBackend({ 'advances.select': [ok([])] });
+    expect(await createAppApi(backend).advances.listAll()).toEqual({ ok: true, data: [] });
+    expect(calls[0]).toEqual({ op: 'advances.select', args: ['id,worker_id,amount_ngwee,date_given,note,acknowledged_on,repay_per_month_ngwee,cancelled_at'] });
+    expect(calls.some((c) => c.op.endsWith('.eq'))).toBe(false);
+  });
+  it('reads every pay run newest first, with only the "rate not verified" part of the result', async () => {
+    const { backend, calls } = fakeBackend({
+      'pay_runs.select': [ok([{ id: 'p1', worker_id: 'w1', month: '2026-11-01', status: 'final', rate_not_verified: [{ kind: 'holidayPay' }] }, { id: 'p2', worker_id: 'w1', month: '2026-10-01', status: 'draft', rate_not_verified: null }])],
+    });
+    const r = await createAppApi(backend).payRuns.listAll();
+    expect(r).toEqual({ ok: true, data: [
+      { id: 'p1', workerId: 'w1', month: '2026-11-01', status: 'final', rateNotVerified: true },
+      { id: 'p2', workerId: 'w1', month: '2026-10-01', status: 'draft', rateNotVerified: false },
+    ] });
+    expect(calls[0]!.args[0]).toBe('id,worker_id,month,status,rate_not_verified:result->rateNotVerified');
+    expect(calls.find((c) => c.op === 'pay_runs.order')?.args).toEqual(['month', { ascending: false }]);
+  });
+});

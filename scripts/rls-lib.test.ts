@@ -260,6 +260,7 @@ describe('the new checks', () => {
     for (const id of wanted) expect(ids, id).toContain(id);
     expect(wanted.map((id) => ids.indexOf(id))).toEqual([...wanted.map((id) => ids.indexOf(id))].sort((a, b) => a - b));
     expect(ids.indexOf('public-route')).toBeLessThan(ids.indexOf('cascades'));
+    expect(ids.indexOf('demo-households')).toBe(ids.indexOf('cascades') - 1);
     expect(ids.indexOf('add-worker-atomic')).toBeLessThan(ids.indexOf('advances-rls'));
     expect(ids[ids.length - 1]).toBe('lint');
     expect(new Set(ids).size).toBe(ids.length);

@@ -64,6 +64,7 @@ export const CHECKS = [
   { id: 'advance-terms-and-cancel', title: 'Advance terms: A sets, changes and cancels while nothing is deducted; after a deduction, a change or a cancel is refused; a confirmed or cancelled advance cannot be cancelled or changed; B can do none of it' },
   { id: 'share-limit-and-revoke', title: 'Share links: five active at most, final pay runs only, revoked once and never undone, B sees none' },
   { id: 'public-route', title: 'The deployed payslip route: a good link opens, and a wrong, expired, revoked or malformed link give the same 404, all with no-store, noindex and no-referrer' },
+  { id: 'demo-households', title: 'Sample households: the two tables and both functions are server-only; a sample household is private, ends after 24 hours, caps its links, and goes with its user' },
   { id: 'cascades', title: 'Deleting a worker removes its pay changes, and deleting an employer removes its workers, pay changes, advances, final pay runs and share links' },
   { id: 'user-delete-cascade', title: "Deleting a sign-in user removes that user's employer, workers and pay changes" },
   { id: 'lint', title: 'db lint reports no error-level finding' },
@@ -294,6 +295,29 @@ const LIST = (names) => names.map((n) => `'${n}'`).join(', ');
  * Operator SQL. Each statement is fixed text. The only values put into it are UUIDs and test
  * emails that were checked first, so no string from a user or from the network can reach the SQL.
  */
+/** A sign-in user id from the auth service: letters, digits, _ and -, 8 to 64 long. Anything else is refused before it reaches SQL. */
+export function assertUserId(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(v)) throw new RlsCheckError('Refusing to build SQL: that is not a user id.');
+  return v;
+}
+/** Operator SQL for the sample-household check. */
+export const demoSql = {
+  tables: ['demo_slots', 'demo_accounts'],
+  rlsFlags: () => "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relname in ('demo_slots', 'demo_accounts') order by relname",
+  userGrants: () =>
+    "select table_name, privilege_type, grantee from information_schema.role_table_grants where table_schema = 'public' and table_name in ('demo_slots', 'demo_accounts') and grantee in ('anon', 'authenticated', 'PUBLIC') " +
+    "union all select table_name, privilege_type, grantee from information_schema.column_privileges where table_schema = 'public' and table_name in ('demo_slots', 'demo_accounts') and grantee in ('anon', 'authenticated', 'PUBLIC')",
+  create: (userId) => `select public.create_demo_household('${assertUserId(userId)}', current_date) as seed`,
+  leftovers: (userId, employerId) => {
+    const u = assertUserId(userId);
+    const e = assertUuid(employerId, 'employer id');
+    return (
+      `select (select count(*) from public.demo_accounts where user_id = '${u}') as accounts, ` +
+      `(select count(*) from public.employers where id = '${e}') as employers, ` +
+      `(select count(*) from public.workers where employer_id = '${e}') as workers`
+    );
+  },
+};
 export const operatorSql = {
   rlsFlags: () =>
     `select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relname in (${LIST(TABLES)}) order by relname`,

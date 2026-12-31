@@ -17,6 +17,7 @@ import {
   assertCanRun,
   ROUTE_HEADERS,
   cspProblems,
+  demoSql,
   DEFAULT_PREVIEW_SITE,
   assertConfirmed,
   hashToken,
@@ -475,6 +476,7 @@ async function main() {
     // 11h: the deployed route, on the preview site.
     await check('public-route', async () => {
       const site = process.env.RLS_PREVIEW_SITE || DEFAULT_PREVIEW_SITE;
+      ctx.site = site;
       const rows = await operator(payRunSql.finalise(ctx.wA, '2026-06-01'));
       const runId = rows[0]?.id;
       must(runId, 'The operator could not make a final pay run for the route check');
@@ -512,6 +514,55 @@ async function main() {
     });
 
     // 12: cascades, as the user.
+    // 11i: sample households.
+    await check('demo-households', async () => {
+      const hash = 'a'.repeat(64);
+      for (const [who, label] of [[A.client, 'A'], [ctx.anon, 'a signed-out request']]) {
+        refused(await who.rpc('claim_demo_slot', { p_ip_hash: hash }), `${label} calling claim_demo_slot`);
+        refused(await who.rpc('create_demo_household', { p_owner_id: ctx.userAId, p_today: '2026-12-31' }), `${label} calling create_demo_household`);
+        refused(await who.from('demo_slots').select('id'), `${label} reading demo_slots`);
+        refused(await who.from('demo_accounts').select('user_id'), `${label} reading demo_accounts`);
+        refused(await who.from('demo_slots').insert({ ip_hash: hash }), `${label} writing demo_slots`);
+      }
+      must((await operator(demoSql.userGrants())).length === 0, 'A user or anon has a grant on a sample-household table');
+      const flags = await operator(demoSql.rlsFlags());
+      must(flags.length === 2 && flags.every((r) => isTrue(r.relrowsecurity)), 'Row level security is not on for both sample-household tables');
+      // A sample household for a new user C, made the way the server makes it.
+      const C = await newUser('user C');
+      const cId = (await operator(operatorSql.userIdByEmail(C.email)))[0]?.id;
+      must(cId, 'Could not look up user C');
+      must((await operator(demoSql.create(cId))).length === 1, 'create_demo_household made nothing');
+      const emp = got(await C.client.from('employers').select('id,is_demo,expires_at,display_name'), 'C reading its household');
+      must(emp.length === 1 && isTrue(emp[0].is_demo) && emp[0].display_name === 'Sample household (made-up data)', 'C does not see one sample household');
+      const hours = (Date.parse(emp[0].expires_at) - Date.now()) / 3_600_000;
+      must(hours > 23.5 && hours <= 24.1, `The sample household ends in ${hours.toFixed(2)} hours, not 24`);
+      const workers = got(await C.client.from('workers').select('id,name'), 'C reading its workers');
+      must(workers.length === 2 && workers.every((w) => / Sample$/.test(w.name)), 'The sample workers are not the two made-up ones');
+      const advs = got(await C.client.from('advances').select('id,acknowledged_on'), 'C reading its advances');
+      must(advs.length === 2 && advs.filter((a) => a.acknowledged_on === null).length === 1, 'There is not one confirmed and one open advance');
+      must(got(await B.client.from('workers').select('id').in('id', workers.map((w) => w.id)), 'B reading the sample workers').length === 0, 'B can read the sample household');
+      refused(await C.client.from('employers').update({ is_demo: false }).eq('id', emp[0].id), 'C turning its sample household into a real one');
+      refused(await C.client.from('employers').update({ expires_at: null }).eq('id', emp[0].id), 'C removing the end of its sample household');
+      // A link never outlives the sample household, and stops when it ends.
+      const run = (await operator(payRunSql.finalise(workers[0].id, '2026-06-01')))[0]?.id;
+      must(run, 'The operator could not make a final pay run in the sample household');
+      const token = tokenFromBytes(randomBytes(32));
+      const share = got(await C.client.from('payslip_shares').insert({ pay_run_id: run, token_hash: hashToken(token) }).select('expires_at').single(), 'C making a link');
+      must(Date.parse(share.expires_at) <= Date.parse(emp[0].expires_at) + 1000, 'A link of a sample household outlives it');
+      const site = ctx.site;
+      must(site, 'The preview site is not known (the public-route check did not run)');
+      const open = await fetch(routeUrl(site, token), { redirect: 'manual' });
+      must(open.status === 200, `The link of a sample household answered ${open.status} before it ended`);
+      await operator(operatorSql.employerExpiry(emp[0].id, 'past'));
+      must(got(await C.client.from('workers').select('id'), 'C reading after the end').length === 0, 'C still reads its sample household after it ended');
+      const closed = await fetch(routeUrl(site, token), { redirect: 'manual' });
+      must(closed.status === 404, `The link of an ended sample household answered ${closed.status}`);
+      // Removing the user (what the daily cleanup does) removes the household and its demo_accounts row.
+      await awsRaw(['backend', 'user', 'delete', '--env', ENV, '--email', C.email, '--yes']);
+      ids.deletedEmails = [...(ids.deletedEmails ?? []), C.email];
+      const left = (await operator(demoSql.leftovers(cId, emp[0].id)))[0];
+      must(Number(left.accounts) + Number(left.employers) + Number(left.workers) === 0, 'Removing the sample user left rows behind');
+    });
     await check('cascades', async () => {
       const tmp = got(
         await rls('workers').insert({ employer_id: ids.empA, name: 'RLS temp worker', role: 'Cook', worker_type: 'regular', start_date: START }).select('id').single(),
@@ -574,7 +625,7 @@ async function main() {
     }
     for (const email of emails) {
       const isB = email === emails[1];
-      if (isB && ids.userBDeleted) {
+      if ((isB && ids.userBDeleted) || ids.deletedEmails?.includes(email)) {
         cleanup.push({ what: `user ${email}`, ok: true, detail: 'already deleted by the user-delete check' });
         continue;
       }

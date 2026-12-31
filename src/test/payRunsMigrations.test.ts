@@ -395,7 +395,7 @@ describe('advance terms and cancelling (Employment Code s.68(1)(c))', () => {
   it('exists and sorts after every earlier migration', () => {
     expect(termsFile).toBeDefined();
     // Migrations added later (the transport answer) sort after it; every other one sorts before it.
-    const later = ['_add_worker_lives_beyond_3km.sql'];
+    const later = ['_add_worker_lives_beyond_3km.sql', '_demo_households.sql'];
     for (const m of all.filter((x) => x !== termsFile && !later.some((s) => x.name.endsWith(s)))) expect(termsFile.name > m.name, m.name).toBe(true);
   });
   it('adds two columns and one check, and drops, retypes or deletes nothing', () => {
@@ -451,7 +451,7 @@ describe('workers.lives_beyond_3km_no_transport and add_worker_v3 (SI 49 paragra
   const stmts = statements(sql).map(normalize);
   it('exists and sorts after every other migration', () => {
     expect(transportFile).toBeDefined();
-    for (const m of all.filter((x) => x !== transportFile)) expect(transportFile.name > m.name, m.name).toBe(true);
+    for (const m of all.filter((x) => x !== transportFile && !x.name.endsWith('_demo_households.sql'))) expect(transportFile.name > m.name, m.name).toBe(true);
   });
   it('adds one column: text, not null, default unsure, only yes, no or unsure; nothing is dropped, retyped or deleted', () => {
     expect(stmts.some((s) => s.startsWith("alter table public.workers add column lives_beyond_3km_no_transport text not null default 'unsure'"))).toBe(true);
@@ -479,5 +479,65 @@ describe('workers.lives_beyond_3km_no_transport and add_worker_v3 (SI 49 paragra
     expect(text).toMatch(/insert into public\.workers \(employer_id, name, role, worker_type, start_date, napsa_registered, is_guard, lives_beyond_3km_no_transport\)/);
     expect(text).not.toMatch(/function public\.add_worker(_v2)?\(/);
     for (const name of ['_add_worker_function.sql', '_add_worker_is_guard.sql']) expect(all.find((m) => m.name.endsWith(name))!.sql).not.toContain('lives_beyond_3km');
+  });
+});
+
+describe('sample households (demo-household): service role only', () => {
+  const demoFile = file('_demo_households.sql')!;
+  const sql = demoFile?.sql ?? '';
+  const text = normalize(sql);
+  const stmts = statements(sql).map(normalize);
+  it('exists, sorts last, and passes the general and function checks', () => {
+    expect(demoFile).toBeDefined();
+    for (const m of all.filter((x) => x !== demoFile)) expect(demoFile.name > m.name, m.name).toBe(true);
+    expect(checkSql(sql)).toEqual([]);
+    expect(checkFunctions(sql)).toEqual([]);
+  });
+  it('adds two tables with row level security, and no grant and no policy for any user', () => {
+    expect(parseTables(sql).map((t) => t.name).sort()).toEqual(['demo_accounts', 'demo_slots']);
+    expect(stmts).toContain('alter table public.demo_slots enable row level security');
+    expect(stmts).toContain('alter table public.demo_accounts enable row level security');
+    expect(parseGrants(sql)).toEqual([]);
+    expect(parsePolicies(sql)).toEqual([]);
+  });
+  it('stores only a hash of the network address, never the address', () => {
+    expect(parseTables(sql).find((t) => t.name === 'demo_slots')!.columns).toEqual(['id', 'ip_hash', 'created_at']);
+    expect(text).toContain("check (ip_hash ~ '^[0-9a-f]{64}$')");
+  });
+  it('ties each sample sign-in user to its row, removed with the user', () => {
+    expect(text).toContain('user_id text primary key references auth."user"(id) on delete cascade');
+  });
+  it('makes both functions callable by the server-only role alone', () => {
+    expect(parseFunctions(sql).map((f) => f.name).sort()).toEqual(['public.claim_demo_slot', 'public.create_demo_household', 'public.payslip_shares_demo_cap']);
+    for (const fn of ['claim_demo_slot(text)', 'create_demo_household(text, date)']) {
+      expect(stmts).toContain(`revoke execute on function public.${fn} from public, anon, authenticated`);
+      expect(stmts).toContain(`grant execute on function public.${fn} to service_role`);
+    }
+  });
+  it('rate limits at 3 an hour per address and 200 a day in all, under a lock', () => {
+    expect(text).toContain('lock table public.demo_slots in share row exclusive mode');
+    expect(text).toContain("s.ip_hash = p_ip_hash and s.created_at > now() - interval '1 hour'");
+    expect(text).toContain("s.created_at > now() - interval '24 hours'");
+    expect(text).toContain('if v_mine >= 3 or v_all >= 200 then');
+  });
+  it('makes a sample household that expires in 24 hours, with made-up names and every date relative to today', () => {
+    const body = parseFunctions(sql).find((f) => f.name === 'public.create_demo_household')!.body.toLowerCase();
+    expect(body).toContain("now() + interval '24 hours'");
+    expect(body).toContain("'sample household (made-up data)', true, v_expires");
+    expect(body).toContain("'mwila sample'");
+    expect(body).toContain("'chanda sample'");
+    // No fixed date: everything comes from p_today.
+    expect(body).not.toMatch(/'\d{4}-\d{2}-\d{2}'/);
+    expect(body).toMatch(/date_trunc\('month', p_today\)/);
+  });
+  it('has one advance the worker confirmed and one not yet confirmed', () => {
+    const body = normalize(parseFunctions(sql).find((f) => f.name === 'public.create_demo_household')!.body);
+    expect(body).toContain('insert into public.advances (worker_id, amount_ngwee, date_given, note, acknowledged_on, repay_per_month_ngwee)');
+    expect(body).toContain('insert into public.advances (worker_id, amount_ngwee, date_given, note, repay_per_month_ngwee)');
+    expect(body).toContain('insert into public.demo_accounts (user_id, expires_at) values (p_owner_id, v_expires)');
+  });
+  it('caps a payslip link of a sample household at the household\'s end', () => {
+    expect(stmts).toContain('create trigger payslip_shares_demo_cap before insert on public.payslip_shares for each row execute function public.payslip_shares_demo_cap()');
+    expect(text).toContain('if v_expires is not null and new.expires_at > v_expires then');
   });
 });

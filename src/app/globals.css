@@ -116,6 +116,10 @@ a {
   min-width: 0;
 }
 
+.shell-header > button {
+  margin-left: auto;
+}
+
 .signed-in {
   margin: 0 0 var(--space-3);
 }
@@ -136,7 +140,6 @@ a {
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
 }
 
 /* A tab: no underline; the page you are on has the primary colour and a bar under it. */
@@ -341,9 +344,21 @@ button.secondary:hover:not(:disabled) {
     flex-wrap: wrap;
     padding: var(--space-1) var(--space-2);
   }
+  .shell-brand {
+    font-size: 1rem;
+  }
+  .shell-brand .badge {
+    padding: 0 var(--space-1);
+    font-size: 0.8125rem;
+  }
   .shell-nav {
     order: 3;
     flex-basis: 100%;
+  }
+  /* On a narrow phone the tabs scroll sideways rather than wrap. */
+  .nav {
+    overflow-x: auto;
+    overflow-y: hidden;
   }
   .row > *,
   .worker-actions > * {

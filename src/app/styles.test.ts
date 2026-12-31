@@ -230,10 +230,11 @@ describe('contrast', () => {
 });
 
 describe('colour states', () => {
-  it('positive green is used by one selector only: .check-pass', () => {
+  // Green: a pass of the live check, and the two status pills that state a fact ("Registered", as the employer told us, and "Payslip ready").
+  it('positive green is used by .check-pass and .status-positive only', () => {
     const users = rules.filter((r) => r.selector !== ':root' && /var\(--color-positive/.test(r.body));
     expect(users.length).toBeGreaterThan(0);
-    for (const r of users) expect(r.selector).toBe('.check-pass');
+    for (const r of users) expect(['.check-pass', '.status-positive'], r.selector).toContain(r.selector);
   });
 
   it('caution and error have their own selectors, and neither uses green', () => {

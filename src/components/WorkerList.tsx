@@ -6,6 +6,7 @@ import type { StoredPay, WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
 import { payInForce } from '@/lib/pay';
 import { LoadState } from './LoadState';
+import { StatusBadge } from './StatusBadge';
 import { useApi, useClock } from './Providers';
 import { useLoad } from './useLoad';
 
@@ -75,6 +76,7 @@ export function WorkerList() {
               {[...result.data].sort(byName).map((w) => (
                 <article className="card" key={w.id}>
                   <div className="worker-head">
+                    <StatusBadge kind={w.napsaRegistered === true ? 'registered' : 'actionNeeded'} />
                     <h3>{w.name}</h3>
                     <p className="worker-meta muted">
                       <span>{w.role}</span> · <span>{copy.workerList.workerType[w.workerType]}</span> · <span>{copy.workerList.startedOn(w.startDate)}</span>

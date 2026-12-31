@@ -68,6 +68,14 @@ export const copy = {
     signedInAs: (email: string) => `Signed in as ${email}`,
     demoBanner: (expiresAtIso: string) => `Sample household. Made-up data. Deleted at ${lusakaClock(expiresAtIso).time} on ${lusakaClock(expiresAtIso).day} ${MONTH_NAMES[lusakaClock(expiresAtIso).month - 1]}.`,
   },
+  /** The small status pills. */
+  badges: {
+    registered: 'Registered',
+    actionNeeded: 'Action needed',
+    rateNotVerified: 'Rate not verified',
+    payslipReady: 'Payslip ready',
+    notRunYet: 'Not run yet',
+  },
   /** "Try a sample household" on the sign-in page. */
   demo: {
     button: 'Try a sample household',

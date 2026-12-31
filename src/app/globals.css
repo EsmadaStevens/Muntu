@@ -839,3 +839,35 @@ button.link {
   color: inherit;
   text-decoration: none;
 }
+
+/* Status pills: small, rounded, the status in words. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+
+.status-positive {
+  color: var(--color-positive);
+  background: var(--color-positive-bg);
+}
+
+.status-caution {
+  color: var(--color-caution);
+  background: var(--color-caution-bg);
+}
+
+.status-neutral {
+  color: var(--color-text);
+  background: var(--color-panel);
+}
+
+.worker-head > .status-badge {
+  float: right;
+  margin-left: var(--space-2);
+}

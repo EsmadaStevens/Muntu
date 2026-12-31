@@ -147,6 +147,14 @@ describe('WorkerList', () => {
     renderWithProviders(<WorkerList />, { api: apiWith([worker({ napsaRegistered: true })]) });
     expect(await screen.findByText('Registered with NAPSA (you told us)')).toBeTruthy();
     expect(document.querySelector('.caution-box')).toBeNull();
+    expect(document.querySelector('.worker-head .status-badge')!.textContent).toBe('Registered');
+  });
+  it('marks a worker whose NAPSA answer is no or not sure as Action needed, with the caution box under it', async () => {
+    renderWithProviders(<WorkerList />, { api: apiWith([worker({ napsaRegistered: null })]) });
+    const badge = (await screen.findByText(copy.badges.actionNeeded)) as HTMLElement;
+    expect(badge.className).toBe('status-badge status-caution');
+    const card = badge.closest('article')!;
+    expect(card.querySelector('.caution-box')).toBeTruthy();
   });
   it('uses the latest pay change on or before this month (December 2026)', async () => {
     const w = worker({ payChanges: [pay('2026-03-01', 130000), pay('2026-11-01', 150000), pay('2027-02-01', 200000)] });

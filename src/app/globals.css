@@ -365,9 +365,13 @@ button.secondary:hover:not(:disabled) {
     overflow-x: auto;
     overflow-y: hidden;
   }
-  .row > *,
-  .worker-actions > * {
+  .row > * {
     flex: 1 1 auto;
+  }
+  /* The four card actions as a 2 by 2 grid: no button on its own across the card. */
+  .worker-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
   form > button[type='submit'] {
     width: 100%;

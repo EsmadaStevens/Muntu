@@ -18,7 +18,9 @@ describe('the tabs', () => {
     ['/', copy.shell.navHome],
     ['/workers', copy.shell.navWorkers],
     ['/workers/w1/edit', copy.shell.navWorkers],
-    ['/pay-runs/p1', copy.shell.navWorkers],
+    ['/pay', copy.shell.navPay],
+    ['/pay-runs/p1', copy.shell.navPay],
+    ['/pay-runs/new', copy.shell.navPay],
     ['/law/act-2019-s75', copy.shell.navLaw],
   ])('on %s, marks %s as the page you are on, and only that one', (p, tab) => {
     path = p;

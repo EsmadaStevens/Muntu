@@ -59,6 +59,7 @@ export const copy = {
 
   shell: {
     navLaw: 'The law',
+    navPay: 'Pay',
     signOut: 'Sign out',
     signIn: 'Sign in',
     sampleHousehold: 'Sample household',
@@ -477,10 +478,20 @@ export const copy = {
     },
   },
 
+  payPage: {
+    heading: 'Pay',
+    monthHeading: (monthIso: string) => formatMonth(monthIso),
+    open: 'Open the payslip',
+    openFor: (name: string, monthIso: string) => `Open the payslip of ${name} for ${formatMonth(monthIso)}`,
+    run: 'Run pay',
+    runFor: (name: string, monthIso: string) => `Run pay for ${name} for ${formatMonth(monthIso)}`,
+  },
   payRunPage: {
     heading: 'Run pay',
     worker: 'Worker',
     chooseWorker: 'Choose a worker',
+    change: 'Change',
+    changeFor: (name: string) => `Change the worker (now ${name})`,
     noWorkers: 'You have not added a worker yet. Add a worker first.',
     month: 'Month and year of this pay run',
     monthMonth: 'Month',

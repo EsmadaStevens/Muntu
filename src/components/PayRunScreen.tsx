@@ -36,6 +36,8 @@ export function PayRunScreen({ workerId: initialWorker, month: initialMonth }: P
   const workers = useLoad(workersLoad);
 
   const [workerId, setWorkerId] = useState<string | null>(initialWorker);
+  // Opened from a worker: show that worker, not the list, until "Change" is chosen.
+  const [choosing, setChoosing] = useState(initialWorker === null);
   const [wanted, setWanted] = useState<string | null>(initialMonth === null ? null : initialMonth.length === 7 ? `${initialMonth}-01` : initialMonth);
 
   const list = workers.result.state === 'ready' ? workers.result.data : [];
@@ -67,6 +69,15 @@ export function PayRunScreen({ workerId: initialWorker, month: initialMonth }: P
           </p>
         ) : (
           <div>
+            {!choosing && worker ? (
+              <p className="fixed-worker">
+                <span className="fixed-worker-label">{copy.payRunPage.worker}</span>
+                <strong>{worker.name}</strong> <span className="muted">{worker.role}</span>{' '}
+                <button type="button" className="link" aria-label={copy.payRunPage.changeFor(worker.name)} onClick={() => setChoosing(true)}>
+                  {copy.payRunPage.change}
+                </button>
+              </p>
+            ) : (
             <Field id="worker" label={copy.payRunPage.worker}>
               {(aria) => (
                 <select
@@ -86,6 +97,7 @@ export function PayRunScreen({ workerId: initialWorker, month: initialMonth }: P
                 </select>
               )}
             </Field>
+            )}
             {worker && month ? <MonthPicker worker={worker} thisMonth={thisMonth} month={month} onChange={setWanted} /> : null}
             {worker && month ? (
               <LoadState state={data.result.state} message={data.result.state === 'error' ? data.result.message : undefined} onRetry={data.reload}>

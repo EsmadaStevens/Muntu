@@ -593,3 +593,16 @@ describe('the link to the law', () => {
     expect(screen.getByRole('link', { name: copy.law.links.holidayPay }).getAttribute('href')).toBe('/law/act-2019-s75');
   });
 });
+
+describe('opened from a worker', () => {
+  it('shows that worker as a fixed header with Change, not the list; Change brings the list back', async () => {
+    const { user } = setup();
+    await screen.findByLabelText(P.basic);
+    expect(screen.queryByLabelText(copy.payRunPage.worker)).toBeNull();
+    const header = document.querySelector('.fixed-worker') as HTMLElement;
+    expect(header.textContent).toContain('Mary Banda');
+    await user.click(screen.getByRole('button', { name: copy.payRunPage.changeFor('Mary Banda') }));
+    expect((screen.getByLabelText(copy.payRunPage.worker) as HTMLSelectElement).value).toBe('w1');
+    expect(document.querySelector('.fixed-worker')).toBeNull();
+  });
+});

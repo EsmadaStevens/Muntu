@@ -11,7 +11,8 @@ export interface TopBarUser {
 
 const SIGNED_IN_TABS = [
   { href: '/', label: copy.shell.navHome, match: (p: string) => p === '/' },
-  { href: '/workers', label: copy.shell.navWorkers, match: (p: string) => p.startsWith('/workers') || p.startsWith('/pay-runs') },
+  { href: '/workers', label: copy.shell.navWorkers, match: (p: string) => p.startsWith('/workers') },
+  { href: '/pay', label: copy.shell.navPay, match: (p: string) => p === '/pay' || p.startsWith('/pay/') || p.startsWith('/pay-runs') },
   { href: '/law', label: copy.shell.navLaw, match: (p: string) => p.startsWith('/law') },
 ] as const;
 const SIGNED_OUT_TABS = [{ href: '/law', label: copy.shell.navLaw, match: (p: string) => p.startsWith('/law') }] as const;

@@ -121,7 +121,7 @@ describe('the build of the law pages', () => {
     renderWithProviders(<LawShell>x</LawShell>, { api });
     const out = await screen.findByRole('button', { name: copy.shell.signOut });
     const nav = screen.getByRole('navigation');
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([copy.shell.navHome, copy.shell.navWorkers, copy.shell.navLaw]);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([copy.shell.navHome, copy.shell.navWorkers, copy.shell.navPay, copy.shell.navLaw]);
     await user.click(out);
     expect(api.auth.signOut).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('link', { name: copy.shell.signIn })).toBeTruthy();

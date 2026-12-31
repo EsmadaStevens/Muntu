@@ -7,4 +7,4 @@ Status: **approved** (2026-12-30). One commit each; `npm run build`, `npm run ty
 - [x] 3. `src/server/demo.ts`: rate limit, user, household, pay runs through the finalise path, sign in, full rollback on failure. Tests with fakes for every step and every failure (R1, R2, R4, R6).
 - [x] 4. Screens: the button and messages on the sign-in page, the banner with the deletion time, "Sample, made-up data" on demo payslips, and the public payslip refusing an expired demo. Wording scan (R3, R5).
 - [x] 5. Cleanup route made real, with its tests (only demo users under the reserved domain are deleted), and the hourly cron-job.org setup in the README (R3.4).
-- [ ] 6. README, hand-off, preview deploy and `test:rls` after your go-ahead.
+- [x] 6. README, hand-off, preview deploy and `test:rls` after your go-ahead.

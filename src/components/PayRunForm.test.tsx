@@ -152,6 +152,10 @@ describe('the preview', () => {
     expect(lineValue(copy.payResult.employerSharesTotal)).toBe('K75.00');
     expect(lineValue(copy.payResult.employerTotalCost)).toBe('K1,575.00');
     expect(screen.getAllByText(copy.payResult.rulesDated('Test pension', '2026-01-01')).length).toBeGreaterThan(0);
+    // The rules used sit behind a closed toggle.
+    const toggle = screen.getByText(copy.payResult.rulesToggle);
+    expect(toggle.tagName).toBe('SUMMARY');
+    expect((toggle.closest('details') as HTMLDetailsElement).open).toBe(false);
     expect(screen.queryByText(copy.payResult.rateNotVerified)).toBeNull();
     noBadWords();
   });

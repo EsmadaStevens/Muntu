@@ -39,6 +39,10 @@ describe('the summary comes first', () => {
   it('puts the summary before every month, and the months before the closing sentences', () => {
     expect(html.indexOf('Estimated exposure')).toBeLessThan(html.indexOf('<h3>March 2025</h3>'));
     expect(html.indexOf('<h3>May 2025</h3>')).toBeLessThan(html.indexOf('Rates used'));
+    // The rules sit behind a closed toggle on screen, and print in full.
+    expect(html).toContain('<details class="rules-details no-print"><summary>Show the rules used</summary>');
+    expect(html).not.toMatch(/<details class="rules-details[^"]*" open/);
+    expect(html).toContain('<section class="print-only"><h3>Rates used</h3>');
     expect(html.indexOf('Rates used')).toBeLessThan(html.indexOf('This is an estimate from the figures you entered'));
   });
   it('ends with the exact closing sentence', () => {
@@ -97,7 +101,7 @@ describe('what was ticked as paid', () => {
     expect(t).not.toContain('Estimated exposure');
     expect(t).not.toContain('K0.00');
     expect(html).not.toContain('<table');
-    expect(html).not.toContain('<details');
+    expect(html).not.toContain('<details class="no-print estimate-details"');
     expect(t).not.toContain('No month could be counted');
     expect(html).toContain('<p class="print-only">Months March 2025 to May 2025. 3 months marked as fully paid.</p>');
   });

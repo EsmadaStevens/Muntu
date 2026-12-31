@@ -159,14 +159,15 @@ export function ResultLines({ result, rulesUsed }: ResultLinesProps) {
       ) : null}
 
       {lines.length > 0 ? (
-        <section>
+        <details className="rules-details">
+          <summary>{copy.payResult.rulesToggle}</summary>
           <h3>{copy.payResult.rulesHeading}</h3>
           <ul>
             {lines.map((l) => (
               <li key={`${l.label}|${l.dateIso}`}>{copy.payResult.rulesDated(l.label, l.dateIso)}</li>
             ))}
           </ul>
-        </section>
+        </details>
       ) : null}
     </div>
   );

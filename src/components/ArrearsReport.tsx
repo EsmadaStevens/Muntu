@@ -198,10 +198,18 @@ export function ArrearsReport({ workerName, from, to, view }: ArrearsReportProps
       </table>
       </>}
 
-      <section>
+      {/* On screen the rules sit behind a closed toggle; on paper they print in full. */}
+      <details className="rules-details no-print">
+        <summary>{A.ratesToggle}</summary>
         <h3>{A.ratesHeading}</h3>
         <ul>
           {SCHEMES.flatMap((key) => view.ruleDates[key].map((d) => <li key={`${key}${d}`}>{A.rulesDated(schemeName(key), d)}</li>))}
+        </ul>
+      </details>
+      <section className="print-only">
+        <h3>{A.ratesHeading}</h3>
+        <ul>
+          {SCHEMES.flatMap((key) => view.ruleDates[key].map((d) => <li key={`p${key}${d}`}>{A.rulesDated(schemeName(key), d)}</li>))}
         </ul>
       </section>
       <p className="payslip-closing">{A.closing}</p>

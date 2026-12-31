@@ -299,6 +299,7 @@ export const copy = {
     },
     rangeLine: (fromIso: string, toIso: string) => `${formatMonth(fromIso)} to ${formatMonth(toIso)}`,
     ratesHeading: 'Rates used',
+    ratesToggle: 'Show the rules used',
     monthHeading: (monthIso: string) => formatMonth(monthIso),
     grossUsed: (ngwee: number) => `Pay used: ${money(ngwee)}`,
     rateNotVerified: 'Rate not verified',
@@ -448,6 +449,7 @@ export const copy = {
     rateNotVerifiedItem: (name: string, party: string | null, reason: 'missing' | 'unverified') =>
       `${name}${party === null ? '' : ` (${party} share)`}: ${reason === 'unverified' ? 'the rule has not been checked by a person yet' : 'no rule is held for this month'}`,
     rulesHeading: 'Rules used',
+    rulesToggle: 'Show the rules used',
     rulesDated: (name: string, dateIso: string) => `Calculated using the rules dated ${formatDate(dateIso)}: ${name}`,
     flags: {
       netPayFloorReached: 'Deductions were limited so that pay did not go below zero.',

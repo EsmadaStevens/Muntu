@@ -354,6 +354,7 @@ button.secondary:hover:not(:disabled) {
   margin: 0 0 var(--space-3);
 }
 
+.rules-details summary,
 .estimate-details summary {
   display: flex;
   align-items: center;
@@ -369,18 +370,22 @@ button.secondary:hover:not(:disabled) {
   cursor: pointer;
 }
 
+.rules-details summary::-webkit-details-marker,
 .estimate-details summary::-webkit-details-marker {
   display: none;
 }
 
+.rules-details summary::before,
 .estimate-details summary::before {
   content: '\25B8';
 }
 
+.rules-details[open] summary::before,
 .estimate-details[open] summary::before {
   content: '\25BE';
 }
 
+.rules-details[open] summary,
 .estimate-details[open] summary {
   margin-bottom: var(--space-3);
 }

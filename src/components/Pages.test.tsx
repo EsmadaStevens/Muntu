@@ -133,12 +133,20 @@ describe('WorkerList', () => {
     expect(within(joe as HTMLElement).queryByText(copy.workerList.guard)).toBeNull();
   });
   it.each([
-    [true, copy.workerList.napsa.yes],
-    [false, copy.workerList.napsa.no],
-    [null, copy.workerList.napsa.unsure],
-  ])('NAPSA %s is shown as %s, in the employer’s own words', async (value, text) => {
+    [false],
+    [null],
+  ])('NAPSA %s shows the caution: not yet registered, the one-month duty with the name, and the way to register', async (value) => {
     renderWithProviders(<WorkerList />, { api: apiWith([worker({ napsaRegistered: value })]) });
-    expect(await screen.findByText(text)).toBeTruthy();
+    const box = (await screen.findByText(copy.workerList.napsa.notYet)).closest('.caution-box') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('note');
+    expect(box.textContent).toBe('Not yet registered with NAPSA. The employer must register Mary Banda within one month of starting work. How to register →');
+    expect(within(box).getByRole('link').getAttribute('href')).toBe('/law/register#napsa');
+    expect(screen.queryByText(copy.workerList.napsa.yes)).toBeNull();
+  });
+  it('NAPSA yes says so in the employer\'s words, with no caution', async () => {
+    renderWithProviders(<WorkerList />, { api: apiWith([worker({ napsaRegistered: true })]) });
+    expect(await screen.findByText('Registered with NAPSA (you told us)')).toBeTruthy();
+    expect(document.querySelector('.caution-box')).toBeNull();
   });
   it('uses the latest pay change on or before this month (December 2026)', async () => {
     const w = worker({ payChanges: [pay('2026-03-01', 130000), pay('2026-11-01', 150000), pay('2027-02-01', 200000)] });

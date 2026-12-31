@@ -23,8 +23,21 @@ function payLine(w: WorkerWithPay, month: string): string {
   return total === null ? copy.workerList.noPay : copy.workerList.payInForce(total, found.change.effectiveMonth);
 }
 
-const napsaWords = (value: boolean | null) =>
-  value === true ? copy.workerList.napsa.yes : value === false ? copy.workerList.napsa.no : copy.workerList.napsa.unsure;
+/** The NAPSA line: what the employer told us, or, for "no" and "not sure", a caution with the duty and the way to register. */
+function NapsaStatus({ worker }: { worker: WorkerWithPay }) {
+  const N = copy.workerList.napsa;
+  if (worker.napsaRegistered === true) return <p className="status-line">{N.yes}</p>;
+  return (
+    <div className="caution-box" role="note">
+      <p>
+        <strong>{N.notYet}</strong> {N.deadline(worker.name)}{' '}
+        <Link href="/law/register#napsa" aria-label={copy.law.register.workerCardLinkFor(worker.name)}>
+          {N.howTo}
+        </Link>
+      </p>
+    </div>
+  );
+}
 
 const byName = (a: WorkerWithPay, b: WorkerWithPay) => {
   const x = a.name.toLowerCase();
@@ -68,14 +81,7 @@ export function WorkerList() {
                   {w.isGuard ? <p>{copy.workerList.guard}</p> : null}
                   <p>{copy.workerList.startedOn(w.startDate)}</p>
                   <p>{payLine(w, month)}</p>
-                  <p>{napsaWords(w.napsaRegistered)}</p>
-                  {w.napsaRegistered !== true ? (
-                    <p>
-                      <Link href="/law/register#napsa" aria-label={copy.law.register.workerCardLinkFor(w.name)}>
-                        {copy.law.register.workerCardLink}
-                      </Link>
-                    </p>
-                  ) : null}
+                  <NapsaStatus worker={w} />
                   <p className="row">
                     <Link className="button secondary" href={`/workers/${w.id}/advances`} aria-label={copy.workerList.advancesLinkFor(w.name)}>
                       {copy.workerList.advancesLink}

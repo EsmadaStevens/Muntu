@@ -47,6 +47,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'arrears.linkFor': [['Mary Banda']],
   'arrears.heading': [['Mary Banda']],
   'law.resultCount': [[0], [1], [5]],
+  'workerList.napsa.deadline': [['Mary Banda']],
   'shell.demoBanner': [['2026-12-31T12:05:00Z'], ['2027-01-01T21:59:00.123Z']],
   'workerList.editLinkFor': [['Mary Banda']],
   'editWorker.heading': [['Mary Banda']],
@@ -202,11 +203,10 @@ describe('copy', () => {
     expect(copy.minimumWageCheck.missing).toBe(
       'Rate not verified. The rules we hold have no minimum wage for this month or this kind of job, so we cannot say whether this pay is enough.',
     );
-    expect(copy.workerList.napsa).toEqual({
-      yes: 'NAPSA registration (employer says): registered',
-      no: 'NAPSA registration (employer says): not registered',
-      unsure: 'NAPSA registration (employer says): not sure',
-    });
+    expect(copy.workerList.napsa.yes).toBe('Registered with NAPSA (you told us)');
+    expect(`${copy.workerList.napsa.notYet} ${copy.workerList.napsa.deadline('Mary Banda')} ${copy.workerList.napsa.howTo}`).toBe(
+      'Not yet registered with NAPSA. The employer must register Mary Banda within one month of starting work. How to register →',
+    );
     expect(copy.shell.sampleHousehold).toBe('Sample household');
     expect(copy.addWorker.saving).toBe('Saving...');
     expect(copy.addWorker.shortTermNote).toBe('This may need review.');

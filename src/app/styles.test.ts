@@ -45,20 +45,21 @@ const colour = (name: string) => token(name).toLowerCase();
 describe('design tokens', () => {
   it('defines every colour with the agreed value', () => {
     const expected: Record<string, string> = {
-      '--color-primary': '#763a00',
+      '--color-primary': '#174b3a',
       '--color-on-primary': '#ffffff',
-      '--color-primary-hover': '#9a4d00',
-      '--color-page': '#faf9f5',
+      '--color-primary-hover': '#0f3a2c',
+      '--color-page': '#f7f4ec',
       '--color-card': '#ffffff',
-      '--color-panel': '#f4f4f0',
-      '--color-border': '#dac2b3',
-      '--color-text': '#1b1c1a',
-      '--color-muted': '#544338',
-      '--color-link': '#216293',
-      '--color-positive': '#1b6b3a',
-      '--color-positive-bg': '#e6f4ec',
-      '--color-caution': '#a65300',
-      '--color-caution-bg': '#fff3e0',
+      '--color-panel': '#efebe1',
+      '--color-border': '#e3ded1',
+      '--color-text': '#29352f',
+      '--color-muted': '#56625b',
+      '--color-link': '#1d5b86',
+      '--color-accent': '#c58a42',
+      '--color-positive': '#1b5e36',
+      '--color-positive-bg': '#e5eee7',
+      '--color-caution': '#7a4300',
+      '--color-caution-bg': '#fff0d9',
       '--color-error': '#ba1a1a',
       '--color-error-bg': '#ffdad6',
     };
@@ -189,6 +190,11 @@ describe('contrast', () => {
     ['--color-error', '--color-error-bg', 'error'],
     ['--color-error', '--color-page', 'error text on the page'],
     ['--color-error', '--color-card', 'error text on a card'],
+    ['--color-primary', '--color-page', 'secondary button text on the page'],
+    ['--color-primary', '--color-positive-bg', 'primary text on the positive surface'],
+    ['--color-text', '--color-caution-bg', 'text in a caution box'],
+    ['--color-text', '--color-positive-bg', 'text on the positive surface'],
+    ['--color-link', '--color-caution-bg', 'link in a caution box'],
   ];
 
   it.each(PAIRS)('%s on %s is at least 4.5:1 (%s)', (fg, bg) => {
@@ -208,12 +214,16 @@ describe('contrast', () => {
     }
   });
 
+  it('uses the accent for small highlights only: never as the colour of text', () => {
+    expect(contrast(colour('--color-accent'), colour('--color-card'))).toBeLessThan(4.5);
+    for (const r of rules) expect(r.body, r.selector).not.toMatch(/(^|[;\s])color\s*:\s*var\(--color-accent\)/);
+  });
   it('uses every pair the stylesheet declares: the colour tokens in rules are all covered by a pair above', () => {
     const covered = new Set(PAIRS.flatMap(([a, b]) => [a, b]));
     const used = new Set([...css.matchAll(/var\((--color-[a-z-]+)\)/g)].map((m) => m[1]!));
     // Edges are not text and are checked on their own above.
     for (const name of used) {
-      if (name === '--color-border' || name === '--color-border-control') continue;
+      if (name === '--color-border' || name === '--color-border-control' || name === '--color-accent') continue;
       expect(covered.has(name), `${name} is used but not in a contrast pair`).toBe(true);
     }
   });

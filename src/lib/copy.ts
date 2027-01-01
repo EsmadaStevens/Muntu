@@ -26,6 +26,24 @@ export const copy = {
     tagline: 'Employ your worker legally and fairly. Sign in to start.',
   },
 
+  /** The page a signed-out visitor sees first. */
+  landing: {
+    eyebrow: 'For households in Lusaka',
+    heading: 'Employ your worker legally and fairly.',
+    lead: "Muntu works out your worker's pay, NAPSA, NHIMA and Workers' Compensation from dated, sourced rates, makes the payslip, and shows you the law behind every figure.",
+    signInLink: 'Sign in',
+    featuresHeading: 'What Muntu does',
+    features: [
+      { title: 'Payslips in minutes', text: "Enter the month's pay. Muntu adds holiday pay, takes advances on the terms agreed, and makes a payslip you can print or send by WhatsApp." },
+      { title: 'See what may be unpaid', text: "Estimate NAPSA, NHIMA and Workers' Compensation contributions month by month, from the day your worker started." },
+      { title: 'The law, word for word', text: "Read the Employment Code and the domestic workers' order as written, linked from every rule Muntu uses." },
+      { title: 'Private by design', text: 'No NRC, phone or bank numbers. Payslip links expire and can be turned off at any time.' },
+    ],
+    stepsHeading: 'How it works',
+    steps: ['Add your worker and their pay.', "Run the month's pay and check the figures.", 'Print the payslip or share it by WhatsApp.'],
+    footer: "Muntu's summaries are not legal advice. Each payslip shows the rates it used.",
+  },
+
   signIn: {
     signInHeading: 'Sign in',
     signUpHeading: 'Create an account',
@@ -67,7 +85,9 @@ export const copy = {
     navWorkers: 'Workers',
     navAddWorker: 'Add a worker',
     signedInAs: (email: string) => `Signed in as ${email}`,
-    demoBanner: (expiresAtIso: string) => `Sample household. Made-up data. Deleted at ${lusakaClock(expiresAtIso).time} on ${lusakaClock(expiresAtIso).day} ${MONTH_NAMES[lusakaClock(expiresAtIso).month - 1]}.`,
+    demoBanner: (expiresAtIso: string) => `Sample household · deleted at ${lusakaClock(expiresAtIso).time} on ${lusakaClock(expiresAtIso).day} ${MONTH_NAMES[lusakaClock(expiresAtIso).month - 1]}.`,
+    menu: 'Menu',
+    closeMenu: 'Close menu',
   },
   /** The small status pills. */
   badges: {
@@ -80,7 +100,7 @@ export const copy = {
   /** "Try a sample household" on the sign-in page. */
   demo: {
     button: 'Try a sample household',
-    hint: 'Made-up data in a household of your own. It is deleted after 24 hours. No account needed.',
+    hint: 'A sample household of your own, deleted after 24 hours. No account needed.',
     working: 'Making a sample household...',
     failed: 'We could not make a sample household. Please try again.',
     tooMany: 'Too many sample households were made just now. Please try again later.',
@@ -96,6 +116,7 @@ export const copy = {
     heading: 'Your household',
     workerCount: (n: number) => (n === 1 ? '1 worker' : `${n} workers`),
     tiles: { workers: 'Workers', payTotal: 'Monthly pay total', actions: 'Actions needed' },
+    openTile: (label: string) => `Open: ${label}`,
     payTotalNote: 'Pay in force this month, all workers',
     payTotalUnknown: 'Not calculated',
     todoHeading: 'To do',
@@ -647,6 +668,7 @@ export const copy = {
       workerCardLink: 'How to register with NAPSA',
       workerCardLinkFor: (name: string) => `How to register ${name} with NAPSA`,
       indexLink: 'How to register with NAPSA and NHIMA',
+      notAdvice: "Muntu's guidance is not legal advice.",
     },
     questionTarget: (section: string, focus?: string) =>
       section.startsWith('para ') ? `SI 49 paragraph ${section.slice(5)}${focus ?? ''}` : `Section ${section}${focus ?? ''}`,

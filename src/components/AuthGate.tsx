@@ -7,7 +7,7 @@ import { AppShell } from './AppShell';
 import { LoadState } from './LoadState';
 import { useApi } from './Providers';
 import { SetupHousehold } from './SetupHousehold';
-import { SignInForm } from './SignInForm';
+import { Landing } from './Landing';
 
 type GateState =
   | { kind: 'checking' }
@@ -90,13 +90,7 @@ export function AuthGate({ children, offerDemo = false }: { children: ReactNode;
         </main>
       );
     case 'signedOut':
-      return (
-        <main className="page">
-          <h1>{copy.appName}</h1>
-          <p>{copy.gate.tagline}</p>
-          <SignInForm onSignedIn={(email) => void loadHousehold(email)} offerDemo={offerDemo} />
-        </main>
-      );
+      return <Landing onSignedIn={(email) => void loadHousehold(email)} offerDemo={offerDemo} />;
     case 'loadingHousehold':
       return (
         <main className="page">

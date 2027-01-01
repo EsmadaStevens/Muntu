@@ -13,19 +13,19 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-/** The top bar and the page around every signed-in screen. */
+/** The top bar across the window, and the page around every signed-in screen. */
 export function AppShell({ email, isDemo, expiresAt = null, onSignOut, children }: AppShellProps) {
   return (
-    <div className="page">
-      <TopBar user={{ isDemo, onSignOut }} />
-      {isDemo && expiresAt ? (
-        <p className="demo-banner no-print" role="note">
-          {copy.shell.demoBanner(expiresAt)}
-        </p>
-      ) : (
-        <p className="muted no-print signed-in">{copy.shell.signedInAs(email)}</p>
-      )}
-      <main>{children}</main>
-    </div>
+    <>
+      <TopBar user={{ isDemo, onSignOut, email: isDemo ? undefined : email }} />
+      <div className="page">
+        {isDemo && expiresAt ? (
+          <p className="demo-banner no-print" role="note">
+            {copy.shell.demoBanner(expiresAt)}
+          </p>
+        ) : null}
+        <main>{children}</main>
+      </div>
+    </>
   );
 }

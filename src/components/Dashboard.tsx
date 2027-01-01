@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import type { AdvanceRow, ApiResult, PayRunListItem, WorkerWithPay } from '@/lib/api';
 import { copy } from '@/lib/copy';
 import { formatKwacha } from '@/lib/kwacha';
 import { buildTodo, monthlyPayTotal, type TodoItem } from '@/lib/todo';
 import { HouseholdName } from './HouseholdName';
+import { Icon, type IconName } from './Icon';
 import { LoadState } from './LoadState';
 import { useApi, useClock } from './Providers';
 import { StatusBadge } from './StatusBadge';
@@ -58,23 +59,25 @@ function Ready({ data, thisMonth }: { data: DashboardData; thisMonth: string }) 
   return (
     <div>
       <section className="tiles" aria-label={D.heading}>
-        <div className="tile card">
-          <p className="tile-label">{D.tiles.workers}</p>
-          <p className="tile-value">{data.workers.length}</p>
-        </div>
-        <div className="tile card">
-          <p className="tile-label">{D.tiles.payTotal}</p>
-          <p className="tile-value">{total === null ? D.payTotalUnknown : formatKwacha(total)}</p>
-          <p className="muted">{D.payTotalNote}</p>
-        </div>
-        <div className="tile card">
-          <p className="tile-label">{D.tiles.actions}</p>
-          <p className="tile-value">{todo.length}</p>
-          {todo.length > 0 ? <StatusBadge kind="actionNeeded" /> : null}
-        </div>
+        <Tile icon="people" label={D.tiles.workers} href="/workers" value={String(data.workers.length)} />
+        <Tile
+          icon="wallet"
+          label={D.tiles.payTotal}
+          href="/pay"
+          value={total === null ? D.payTotalUnknown : formatKwacha(total)}
+          note={<p className="muted">{D.payTotalNote}</p>}
+        />
+        <Tile
+          icon="alert"
+          tone={todo.length > 0 ? 'caution' : 'calm'}
+          label={D.tiles.actions}
+          href="#todo"
+          value={String(todo.length)}
+          note={todo.length > 0 ? <StatusBadge kind="actionNeeded" /> : null}
+        />
       </section>
       {data.workers.length === 0 ? <p>{D.emptyPrompt}</p> : null}
-      <section className="card">
+      <section className="card" id="todo">
         <h2>{D.todoHeading}</h2>
         {todo.length === 0 ? (
           <p>{D.todoNone}</p>
@@ -93,6 +96,25 @@ function Ready({ data, thisMonth }: { data: DashboardData; thisMonth: string }) 
           {D.addWorker}
         </Link>
       </p>
+    </div>
+  );
+}
+
+/** A dashboard tile: a small icon, the label, one large figure, and an arrow to the page it comes from. */
+function Tile({ icon, label, value, href, note = null, tone = 'calm' }: { icon: IconName; label: string; value: string; href: string; note?: ReactNode; tone?: 'calm' | 'caution' }) {
+  return (
+    <div className="tile card">
+      <div className="tile-head">
+        <span className={`tile-icon tile-icon-${tone}`}>
+          <Icon name={icon} />
+        </span>
+        <p className="tile-label">{label}</p>
+        <Link className="tile-arrow" href={href} aria-label={D.openTile(label)}>
+          <Icon name="arrow" size={18} />
+        </Link>
+      </div>
+      <p className="tile-value">{value}</p>
+      {note}
     </div>
   );
 }

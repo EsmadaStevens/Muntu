@@ -11,7 +11,7 @@ export function RegisterGuide({ guide = REGISTER_GUIDE }: { guide?: readonly Reg
     <div>
       <h1>{R.heading}</h1>
       <p>{R.intro}</p>
-      <p className="muted">{copy.law.notLegalAdvice}</p>
+      <p className="muted">{R.notAdvice}</p>
       {guide.map((g) => {
         const shown = g.parts.filter(isApproved);
         return (

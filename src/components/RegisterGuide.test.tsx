@@ -34,7 +34,7 @@ describe('How to register', () => {
     expect(html).toContain('href="https://www.napsa.co.zm/?p=7223"');
     expect(html).toContain('href="https://www.napsa.co.zm"');
     expect(html).toContain('id="napsa"');
-    expect(t).toContain(copy.law.notLegalAdvice);
+    expect(t).toContain(copy.law.register.notAdvice);
   });
 
   it('NHIMA shows the approved content: four parts and the source, no "Not yet available"', () => {
@@ -61,7 +61,7 @@ describe('How to register', () => {
   });
 
   it('passes the wording scan', () => {
-    const strings = [R.heading, R.intro, R.notYet, R.sourceLabel, R.workerCardLink, R.indexLink, ...Object.values(R.schemes), R.workerCardLinkFor('Mary Banda')];
+    const strings = [R.heading, R.intro, R.notAdvice, R.notYet, R.sourceLabel, R.workerCardLink, R.indexLink, ...Object.values(R.schemes), R.workerCardLinkFor('Mary Banda')];
     for (const g of REGISTER_GUIDE) strings.push(...g.parts.flatMap((p) => [p.heading, p.text]), ...(g.whileDraft ? [g.whileDraft] : []), ...g.portals.map((p) => p.label), ...(g.source ? [g.source.label] : []));
     // All NHIMA text now passes the scan directly; no exemptions needed.
     for (const s of strings) expect(wordProblems(s), s).toEqual([]);

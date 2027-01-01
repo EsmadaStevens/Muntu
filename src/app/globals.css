@@ -94,38 +94,6 @@ a {
   color: var(--color-muted);
 }
 
-/* The top bar: the name (and the sample badge) on the left, the tabs, and Sign out on the right. */
-.shell-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-3);
-  padding: 0 var(--space-3);
-  background: var(--color-card);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-}
-
-.shell-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 1.125rem;
-}
-
-.shell-nav {
-  flex: 1;
-  min-width: 0;
-}
-
-.shell-header > button {
-  margin-left: auto;
-}
-
-.signed-in {
-  margin: 0 0 var(--space-3);
-}
-
 .badge {
   display: inline-block;
   padding: var(--space-1) var(--space-2);
@@ -134,36 +102,6 @@ a {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   font-weight: 700;
-}
-
-.nav {
-  display: flex;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A tab: no underline; the page you are on has the primary colour and a bar under it. */
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  border-bottom: 3px solid transparent;
-}
-
-.nav-link:hover {
-  color: var(--color-primary);
-}
-
-.nav-link[aria-current='page'] {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
 }
 
 .field {
@@ -345,26 +283,6 @@ button.secondary:hover:not(:disabled) {
 }
 
 @media (max-width: 30rem) {
-  .shell-header {
-    flex-wrap: wrap;
-    padding: var(--space-1) var(--space-2);
-  }
-  .shell-brand {
-    font-size: 1rem;
-  }
-  .shell-brand .badge {
-    padding: 0 var(--space-1);
-    font-size: 0.8125rem;
-  }
-  .shell-nav {
-    order: 3;
-    flex-basis: 100%;
-  }
-  /* On a narrow phone the tabs scroll sideways rather than wrap. */
-  .nav {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
   .row > * {
     flex: 1 1 auto;
   }
@@ -850,10 +768,6 @@ button.link {
   white-space: nowrap;
 }
 
-.brand-link {
-  color: inherit;
-  text-decoration: none;
-}
 
 /* Status pills: small, rounded, the status in words. */
 .status-badge {
@@ -1066,9 +980,430 @@ button.link {
   }
 }
 
-/* A small text link that is a button, for example "Change the household name" next to the name. */
-.small-link {
-  margin-left: var(--space-1);
-  font-size: 0.9375rem;
+/* ---------------------------------------------------------------------------------------------------------------
+ * The top bar: across the whole window. The name on the left, the tabs in the middle, the account on the right.
+ * On a phone the tabs and the account fold into a menu behind one button.
+ * ------------------------------------------------------------------------------------------------------------- */
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-bottom: var(--space-4);
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(41, 53, 47, 0.04);
+}
+
+.shell-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 70rem;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 var(--page-margin);
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  min-width: 0;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.sample-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  color: var(--color-caution);
+  background: var(--color-caution-bg);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Wide screens: the menu wrapper steps aside, so the tabs and the account sit in the bar's grid. */
+.shell-menu {
+  display: contents;
+}
+
+.shell-nav {
+  justify-self: center;
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-page);
+  border-radius: var(--radius-pill);
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--color-muted);
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+}
+
+.nav-link:hover {
+  color: var(--color-text);
+}
+
+.nav-link[aria-current='page'] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.shell-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  justify-self: end;
+  min-width: 0;
+}
+
+.header-email {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+@media (max-width: 1040px) {
+  .header-email {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell-inner {
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--space-2);
+    min-height: 56px;
+  }
+  .menu-toggle {
+    display: inline-flex;
+    justify-self: end;
+    width: 44px;
+    padding: 0;
+    color: var(--color-text);
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .menu-toggle:hover:not(:disabled) {
+    color: var(--color-text);
+    background: var(--color-page);
+    border-color: var(--color-border-control);
+  }
+  .shell-menu {
+    display: none;
+  }
+  .menu-open .shell-menu {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    gap: var(--space-3);
+    padding: var(--space-2) 0 var(--space-3);
+  }
+  .shell-nav {
+    justify-self: stretch;
+  }
+  .nav {
+    flex-direction: column;
+    padding: 0;
+    background: none;
+  }
+  .nav-link {
+    display: flex;
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+  }
+  .shell-account {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    justify-self: stretch;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .header-email {
+    display: block;
+  }
+}
+
+/* The sample household's banner: one quiet line. */
+.demo-banner {
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.9375rem;
+}
+
+/* A text button never turns into a filled block on hover. */
+button.link:hover:not(:disabled) {
+  color: var(--color-primary);
+  background: none;
+  border: 0;
+}
+
+/* A larger primary button for the one main action on a page. */
+button.large,
+.button.large {
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  font-size: 1.0625rem;
+}
+
+/* The household's name and its button on one line. */
+.household-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+/* Dashboard tiles: a small icon, the label and an arrow on top; one large figure below. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tile-head .tile-label {
+  flex: 1;
+  margin: 0;
+}
+
+.tile-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+}
+
+.tile-icon-calm {
+  color: var(--color-primary);
+  background: var(--color-panel);
+}
+
+.tile-icon-caution {
+  color: var(--color-caution);
+  background: var(--color-caution-bg);
+}
+
+.tile-arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.tile-arrow:hover {
+  background: var(--color-page);
+}
+
+.tile-value {
+  font-size: 2rem;
+}
+
+/* How to register: the label in its own column beside the text on a wide screen, above it on a phone. */
+.register-parts {
+  margin: 0 0 var(--space-3);
+}
+
+.register-parts > div {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.register-parts dt {
+  font-weight: 700;
+}
+
+.register-parts dd {
+  margin: var(--space-1) 0 0;
+}
+
+@media (min-width: 900px) {
+  .register-parts > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .register-parts dd {
+    margin: 0;
+  }
+}
+
+/* The landing page. */
+.page.landing {
+  max-width: 70rem;
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+  padding: var(--space-3) 0 var(--space-6);
+}
+
+.hero h1 {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lead {
+  max-width: 36rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.demo-hero {
+  margin-top: var(--space-4);
+}
+
+.demo-hint {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9375rem;
+}
+
+.hero-card {
+  padding: var(--space-4);
+}
+
+.hero-card h2 {
+  margin-top: 0;
+}
+
+.feature-grid {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  margin: 0;
+}
+
+.feature h3 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.feature p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.landing-footer {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    padding-top: var(--space-5);
+  }
 }

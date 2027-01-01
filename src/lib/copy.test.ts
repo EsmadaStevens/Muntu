@@ -9,6 +9,7 @@ const SAMPLES: Record<string, unknown[][]> = {
   'shell.signedInAs': [['mary@example.org']],
   'householdName.show': [['Zimba household']],
   'dashboard.workerCount': [[0], [1], [2], [50]],
+  'dashboard.openTile': [['Workers'], ['Actions needed']],
   'dashboard.todoNapsa': [['Mary Banda']],
   'dashboard.todoAdvance': [['Mary Banda', 30000, '2026-12-05']],
   'dashboard.todoPayRun': [['Mary Banda', '2026-11-01']],

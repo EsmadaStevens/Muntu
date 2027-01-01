@@ -52,12 +52,15 @@ export function HouseholdName() {
   }
 
   if (!editing) {
+    // The sample household's stored name ends in "(made-up data)" so every payslip it makes says so. On screen the
+    // "Sample household" tag and banner already say it, so the name is shown without the note.
+    const shownName = household.displayName && household.isDemo ? household.displayName.replace(/\s*\(made-up data\)$/, '') : household.displayName;
     return (
-      <p>
-        {household.displayName ? <span>{copy.householdName.show(household.displayName)} </span> : null}
+      <div className="household-line">
+        {shownName ? <span>{copy.householdName.show(shownName)}</span> : null}
         <button
           type="button"
-          className="link small-link"
+          className="secondary small"
           onClick={() => {
             setText(household.displayName ?? '');
             setEditing(true);
@@ -65,7 +68,7 @@ export function HouseholdName() {
         >
           {household.displayName ? copy.householdName.change : copy.householdName.add}
         </button>
-      </p>
+      </div>
     );
   }
 

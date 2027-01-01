@@ -26,16 +26,19 @@ export function LawShell({ children }: { children: ReactNode }) {
       }
       const household = await api.household.get();
       if (!alive) return;
-      setUser({ isDemo: household.ok && household.data !== null && household.data.isDemo, onSignOut: () => void signOut() });
+      const isDemo = household.ok && household.data !== null && household.data.isDemo;
+      setUser({ isDemo, email: isDemo ? undefined : session.data.email, onSignOut: () => void signOut() });
     })();
     return () => {
       alive = false;
     };
   }, [api]);
   return (
-    <div className="page">
+    <>
       <TopBar user={user} />
-      <main>{children}</main>
-    </div>
+      <div className="page">
+        <main>{children}</main>
+      </div>
+    </>
   );
 }

@@ -26,7 +26,7 @@ describe('signed out', () => {
     const api = signedOutApi();
     renderWithProviders(<AuthGate><Page /></AuthGate>, { api });
     expect(await screen.findByRole('button', { name: copy.signIn.signInButton })).toBeTruthy();
-    expect(screen.getByText(copy.gate.tagline)).toBeTruthy();
+    expect(screen.getByText(copy.landing.heading)).toBeTruthy();
     expect(screen.queryByText(/page for/)).toBeNull();
     expect(api.household.get).not.toHaveBeenCalled();
     expect(api.household.create).not.toHaveBeenCalled();

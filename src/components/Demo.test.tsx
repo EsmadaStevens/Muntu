@@ -74,7 +74,7 @@ describe('the banner of a sample household', () => {
         x
       </AppShell>,
     );
-    expect(html).toContain('Sample household. Made-up data. Deleted at 14:05 on 31 December.');
+    expect(html).toContain('Sample household · deleted at 14:05 on 31 December.');
     expect(html).not.toContain('demo-x@demo.muntu.invalid');
   });
   it('is not there for a real household', () => {
@@ -83,11 +83,11 @@ describe('the banner of a sample household', () => {
         x
       </AppShell>,
     );
-    expect(html).not.toContain('Sample household. Made-up data.');
+    expect(html).not.toContain('Sample household ·');
     expect(html).toContain('Signed in as mary@example.org');
   });
   it('rolls the day over at Lusaka midnight', () => {
-    expect(copy.shell.demoBanner('2026-12-31T22:30:00Z')).toBe('Sample household. Made-up data. Deleted at 00:30 on 1 January.');
+    expect(copy.shell.demoBanner('2026-12-31T22:30:00Z')).toBe('Sample household · deleted at 00:30 on 1 January.');
   });
 });
 

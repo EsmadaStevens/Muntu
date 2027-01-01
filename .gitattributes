@@ -1,0 +1,4 @@
+# SQL is stored and checked out with LF line endings on every machine. The platform records a checksum of each
+# migration file as it applied it; a CRLF picked up on Windows changes that checksum and the next deploy is refused.
+*.sql text eol=lf
+migrations/*.sql text eol=lf

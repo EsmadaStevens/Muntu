@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkFunctions,
@@ -31,6 +33,14 @@ describe('migration files', () => {
     expect(new Set(names.map((n) => n.slice(0, 14))).size).toBe(names.length); // no two share a timestamp
   });
 
+  it('uses LF line endings only (a CRLF changes the checksum the platform recorded, and the next deploy is refused)', () => {
+    for (const m of migrations) expect(m.sql.includes('\r'), m.name).toBe(false);
+  });
+  it('is covered by .gitattributes, so git checks every .sql file out with LF', () => {
+    const attributes = readFileSync(join(__dirname, '..', '..', '.gitattributes'), 'utf8');
+    expect(attributes).toMatch(/^\*\.sql\s+text\s+eol=lf$/m);
+    expect(attributes).toMatch(/^migrations\/\*\.sql\s+text\s+eol=lf$/m);
+  });
   it('starts with no byte order mark (a mark makes the first statement a syntax error)', () => {
     for (const m of migrations) expect(m.sql.charCodeAt(0), m.name).not.toBe(0xfeff);
   });

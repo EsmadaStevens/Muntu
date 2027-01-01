@@ -1,27 +1,30 @@
-// demo-household: a check of the deployed sample-household route on preview.
-//   $env:AWS_REGION='eu-north-1'; node scripts/demo-smoke.mjs --confirm preview     (needs `aws login`)
+// demo-household: a check of the deployed sample-household route.
+//   $env:AWS_REGION='eu-north-1'; node scripts/demo-smoke.mjs --confirm preview        (needs `aws login`)
+//   $env:AWS_REGION='eu-north-1'; node scripts/demo-smoke.mjs --confirm production     (the same check on the live site)
 // It makes sample households from this machine until the rate limit refuses one, checks each one as its user would see it,
-// then deletes every user it made and the rate-limit rows of the last 15 minutes. Sign-in details stay in memory and are
+// then deletes every user it made and the rate-limit rows made while it ran. Sign-in details stay in memory and are
 // never printed.
 import { execFile } from 'node:child_process';
 import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { createServerAdmin, defaultChainCredentialsProvider } from '@aws-amplifygen3/auth-js/server';
 
-if (!process.argv.includes('--confirm') || process.argv[process.argv.indexOf('--confirm') + 1] !== 'preview') {
-  console.error('Refusing to run: pass --confirm preview.');
+const ENV = process.argv[process.argv.indexOf('--confirm') + 1];
+if (!process.argv.includes('--confirm') || (ENV !== 'preview' && ENV !== 'production')) {
+  console.error('Refusing to run: pass --confirm preview or --confirm production.');
   process.exit(2);
 }
-const SITE = process.env.DEMO_PREVIEW_SITE || 'https://preview-cmti--muntu.amplify.app';
+const SITE = ENV === 'production' ? 'https://muntu.amplify.app' : process.env.DEMO_PREVIEW_SITE || 'https://preview-cmti--muntu.amplify.app';
 const aws = (args) =>
   new Promise((resolve, reject) =>
     execFile('aws', ['amplifygen3', ...args], { env: { ...process.env, AWS_PAGER: '', CI: 'true' }, timeout: 180_000, windowsHide: true }, (e, out, err) =>
       e ? reject(new Error(String(err || e.message).split('\n')[0])) : resolve(out),
     ),
   );
-const info = await aws(['backend', 'info', '--env', 'preview']);
+const info = await aws(['backend', 'info', '--env', ENV]);
 const url = /URL:\s+(\S+)/.exec(info)?.[1];
 const key = /Publishable key:\s+(\S+)/.exec(info)?.[1];
-if (!url || !key) throw new Error('Could not read the preview backend address.');
+if (!url || !key) throw new Error(`Could not read the ${ENV} backend address.`);
+const started = JSON.parse((await aws(['db', 'query', 'select now() as t', '--env', ENV, '--output', 'json'])).trim())[0].t;
 const admin = createServerAdmin({ baseUrl: `${url.replace(/\/$/, '')}/auth`, awsCredentialsProvider: defaultChainCredentialsProvider() });
 
 const results = [];
@@ -78,13 +81,13 @@ try {
   step('no unexpected error', false, e instanceof Error ? e.message : 'failed');
 } finally {
   for (const email of made) {
-    const rows = JSON.parse((await aws(['db', 'query', `select id from auth."user" where email = '${email.replace(/[^a-z0-9@.-]/g, '')}'`, '--env', 'preview', '--output', 'json'])).trim() || '[]');
+    const rows = JSON.parse((await aws(['db', 'query', `select id from auth."user" where email = '${email.replace(/[^a-z0-9@.-]/g, '')}'`, '--env', ENV, '--output', 'json'])).trim() || '[]');
     const id = rows[0]?.id;
     const removed = id ? await admin.deleteUser({ userId: id }) : { error: 'no id' };
     step('removed a sample user this check made', !removed.error);
   }
-  await aws(['db', 'query', "delete from public.demo_slots where created_at > now() - interval '15 minutes'", '--env', 'preview', '--output', 'json']);
-  console.log('Removed the rate-limit rows of the last 15 minutes.');
+  await aws(['db', 'query', `delete from public.demo_slots where created_at >= '${String(started).replace(/[^0-9 :.+\-T]/g, '')}'`, '--env', ENV, '--output', 'json']);
+  console.log('Removed the rate-limit rows made while the check ran.');
 }
 const failed = results.filter((ok) => !ok).length;
 console.log(`${results.length - failed} of ${results.length} steps passed.`);

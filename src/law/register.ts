@@ -1,6 +1,7 @@
 ﻿// "How to register": NAPSA and NHIMA. Each part is shown only once the owner has approved it here: status 'approved',
 // approvedBy 'Esmada Zimba' and approvedAt 'YYYY-MM-DD'. A part that is still a draft is not shown.
-// NAPSA: written and approved by the owner on 2026-12-31, from the NAPSA Domestic Workers FAQ. NHIMA: still a draft.
+// NAPSA: written and approved by the owner on 2026-12-31, from the NAPSA Domestic Workers FAQ.
+// NHIMA: written and approved by the owner on 2027-01-01, from guidance by a NAPSA and NHIMA practitioner.
 import type { Approval } from '@/lib/law';
 
 export type RegisterScheme = 'napsa' | 'nhima';
@@ -41,8 +42,29 @@ export const REGISTER_GUIDE: readonly RegisterGuideEntry[] = [
   },
   {
     scheme: 'nhima',
-    parts: [],
-    whileDraft: 'Check with NHIMA how your worker should be registered.',
+    parts: [
+      {
+        heading: 'Who',
+        text: "You, the employer. We recommend you register as a household employer and pay your worker's NHIMA each month.",
+        status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: '2027-01-01',
+      },
+      {
+        heading: 'Why',
+        text: "It's the most formal route and protects both of you. If a dispute ever reaches court, an employer who didn't pay may be penalised.",
+        status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: '2027-01-01',
+      },
+      {
+        heading: 'How much',
+        text: '1% of basic pay from you and 1% from the worker. Muntu works these out on each payslip.',
+        status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: '2027-01-01',
+      },
+      {
+        heading: 'How to pay',
+        text: 'NHIMA contributions can be paid through Airtel Money.',
+        status: 'approved', approvedBy: 'Esmada Zimba', approvedAt: '2027-01-01',
+      },
+    ],
+    source: { label: 'Guidance from a NAPSA and NHIMA practitioner. Check the details with NHIMA.', url: 'https://www.nhima.co.zm' },
     portals: [{ label: 'NHIMA website', url: 'https://www.nhima.co.zm' }],
   },
 ];

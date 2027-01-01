@@ -37,13 +37,19 @@ describe('How to register', () => {
     expect(t).toContain(copy.law.notLegalAdvice);
   });
 
-  it('keeps NHIMA a draft: only the note to check with NHIMA, and its website', () => {
-    expect(nhima.parts.every((p) => !isApproved(p))).toBe(true);
+  it('NHIMA shows the approved content: four parts and the source, no "Not yet available"', () => {
+    expect(nhima.parts.every((p) => isApproved(p))).toBe(true);
+    expect(nhima.parts.map((p) => p.heading)).toEqual(['Who', 'Why', 'How much', 'How to pay']);
+    for (const p of nhima.parts) {
+      expect(p.approvedBy).toBe('Esmada Zimba');
+      expect(p.approvedAt).toBe('2027-01-01');
+    }
     const html = renderToStaticMarkup(<RegisterGuide />);
     const section = html.slice(html.indexOf('id="nhima"'));
-    expect(text(section)).toContain('Check with NHIMA how your worker should be registered.');
+    expect(text(section)).toContain('You, the employer. We recommend you register');
+    expect(text(section)).toContain('Guidance from a NAPSA and NHIMA practitioner');
     expect(section).toContain('href="https://www.nhima.co.zm"');
-    expect(text(section)).not.toMatch(/Who|When|Contributions/);
+    expect(text(section)).not.toContain('Not yet available');
   });
 
   it('does not show a part approved without both fields, and shows the note when nothing is approved', () => {
@@ -57,10 +63,7 @@ describe('How to register', () => {
   it('passes the wording scan', () => {
     const strings = [R.heading, R.intro, R.notYet, R.sourceLabel, R.workerCardLink, R.indexLink, ...Object.values(R.schemes), R.workerCardLinkFor('Mary Banda')];
     for (const g of REGISTER_GUIDE) strings.push(...g.parts.flatMap((p) => [p.heading, p.text]), ...(g.whileDraft ? [g.whileDraft] : []), ...g.portals.map((p) => p.label), ...(g.source ? [g.source.label] : []));
-    // The NHIMA note is the owner's exact sentence. It tells the employer to ask NHIMA; it does not say NHIMA registered anyone,
-    // so the claim pattern (an agency name followed by "registered") does not apply to it.
-    const EXACT = new Set(['Check with NHIMA how your worker should be registered.']);
-    for (const s of strings.filter((x) => !EXACT.has(x))) expect(wordProblems(s), s).toEqual([]);
-    expect(strings).toContain('Check with NHIMA how your worker should be registered.');
+    // All NHIMA text now passes the scan directly; no exemptions needed.
+    for (const s of strings) expect(wordProblems(s), s).toEqual([]);
   });
 });
